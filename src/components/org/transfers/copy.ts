@@ -1,5 +1,5 @@
 import { defineCopy, pluralOf } from "@/lib/locale";
-import type { HandoverProblem, OrgRowState } from "@/lib/transfers";
+import type { HandoverProblem, OrgRowState, Waits } from "@/lib/transfers";
 
 /** نصوص الجهة الميدانية: موظّفٌ على هاتفه، يسجّل ما وصل ثم أسرةً أسرة. ما يُرفض في `codes.ts`. */
 /** الصفّ تسليمٌ لا طفل: لطفلٍ واحد شهران في تحويلٍ واحد أحياناً. */
@@ -35,13 +35,20 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     currency: "عملة حسابكم",
     save1: "احفظ ما وصل",
     saved1: "حُفظ. سجّلوا الآن التسليم أسرةً أسرة.",
+    savedWaits: "حُفظ، والإدارة تراجعه.",
     arrived: (amount: string, day: string) => `وصل ${amount} في ${day}`,
     edit: "صحّح",
     bounced: (back: string, expected: string) =>
       `أعاد البنك ${back} قبل أن يصلكم، فأكثر ما ينتظركم ${expected}.`,
     less: (missing: string) => `نقص ${missing} في الطريق إليكم، والإدارة تراجعه.`,
-    lessDo:
-      "سلّموا كلّ أسرةٍ نصيبها كاملاً، ولا تنقصوا من نصيب أحد. ومن لم يكفه المبلغ فسجّلوا «تعذّر التسليم» ثم «سببٌ آخر»، وتتواصل معكم الإدارة.",
+    waits: {
+      rate: "وصلكم المبلغ بعملتكم، والإدارة تراجع سعره.",
+      over: "أخذت أسرةٌ أكثر من نصيبها، والإدارة تراجع أنصبة الباقين.",
+      lowered: "أنقصتم ما كُتب أنه وصل، والإدارة تراجعه.",
+      late: "وصل مالٌ بعد أن اكتمل التحويل، والإدارة تراجعه.",
+    } as Record<Exclude<Waits, "short">, string>,
+    waitsDo:
+      "لا تبدؤوا تسليماً جديداً حتى تقبله، فيظهر هنا نصيب كلّ أسرة. وما سلّمتموه من قبل فسجّلوه الآن كما وقع: بمبلغه ويومه وإيصاله.",
     restCame: "وصل الباقي؟ صحّحوا المبلغ",
     cancel: "تراجع",
 
@@ -60,6 +67,8 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       todo: "لم يُسجَّل بعد",
       refused: "أُعيد الإيصال إليكم، سجّلوه من جديد",
       short: "سُجّل أقلّ من المستحقّ",
+      more: "بقي للأسرة مبلغٌ لم يُسلَّم",
+      empty: "لم يصل لهذه الأسرة شيء، والإدارة تحسمه",
       sent: "سُجّل",
       problem: "تعذّر التسليم",
       confirmed: "أُكّد الوصول",
@@ -68,8 +77,10 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       return_pending: "عاد المال، وتراجعه الإدارة",
     } as Record<OrgRowState, string>,
     handed: (amount: string, day: string) => `سُلّم ${amount} في ${day}`,
-    shortNote: (given: string, due: string) =>
-      `سُلّم ${given} والمستحقّ ${due}. سلّموا الباقي، ثم سجّلوا المبلغ كاملاً بإيصالٍ جديد.`,
+    handedAt: (amount: string, day: string) => `${amount} في ${day}`,
+    rest: (rest: string) => `بقي للأسرة ${rest}. سلّموه، ثم سجّلوه وحده بيومه وإيصاله.`,
+    addAgain: "سجّلوا تسليماً آخر للأسرة نفسها",
+    fix: "صحّحوا ما سُجّل",
 
     photo: "صورة الإيصال الموقّع",
     shoot: "صوّر الإيصال",
@@ -153,14 +164,22 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     currency: "Currency of your account",
     save1: "Save what arrived",
     saved1: "Saved. Now record the handover family by family.",
+    savedWaits: "Saved. The administration is reviewing it.",
     arrived: (amount: string, day: string) => `${amount} arrived on ${day}`,
     edit: "Correct it",
     bounced: (back: string, expected: string) =>
       `The bank returned ${back} before it reached you, so ${expected} is the most that can arrive.`,
     less: (missing: string) =>
       `${missing} was lost on the way to you, and the administration is looking into it.`,
-    lessDo:
-      "Give each family its full amount, and take nothing from anyone's share. For a family the money does not cover, choose “Could not hand it over”, then “Another reason”. The administration contacts you.",
+    waits: {
+      rate: "The money arrived in your currency, and the administration is checking its rate.",
+      over: "A family received more than its share, and the administration is reviewing the other shares.",
+      lowered:
+        "You lowered the amount recorded as arrived, and the administration is reviewing it.",
+      late: "Money arrived after the transfer was complete, and the administration is reviewing it.",
+    } as Record<Exclude<Waits, "short">, string>,
+    waitsDo:
+      "Start no new handover until it is accepted. Each family's share then shows here. What you already handed over, record it now as it happened: its amount, its day and its slip.",
     restCame: "Did the rest arrive? Correct the amount",
     cancel: "Go back",
 
@@ -180,6 +199,8 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       todo: "Not recorded yet",
       refused: "The slip came back to you. Record it again",
       short: "Recorded below the amount due",
+      more: "The family has an amount left to receive",
+      empty: "Nothing arrived for this family, and the administration settles it",
       sent: "Recorded",
       problem: "Not handed over",
       confirmed: "Receipt confirmed",
@@ -188,8 +209,11 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       return_pending: "Money returned, under review",
     } as Record<OrgRowState, string>,
     handed: (amount: string, day: string) => `${amount} handed over on ${day}`,
-    shortNote: (given: string, due: string) =>
-      `${given} was handed over and ${due} is due. Hand over the rest, then record the full amount with a new slip.`,
+    handedAt: (amount: string, day: string) => `${amount} on ${day}`,
+    rest: (rest: string) =>
+      `${rest} is left for the family. Hand it over, then record it on its own with its day and slip.`,
+    addAgain: "Record another handover to the same family",
+    fix: "Correct what is recorded",
 
     photo: "Photo of the signed slip",
     shoot: "Take a photo of the slip",

@@ -14,7 +14,7 @@ import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/c
 import type { Refused } from "@/components/admin/transfers/use-transfer";
 import { Name } from "@/components/kit/Name";
 import { Button } from "@/components/ui/button";
-import { formatMoneyExact } from "@/lib/format";
+import { formatDate, formatMoneyExact } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
@@ -85,8 +85,12 @@ export function RefusalNote({ refused, id }: { refused: Refused | null; id?: str
   const t = useCopy(TRANSFER_CODES_COPY);
   const locale = useLocale();
   if (!refused) return null;
-  const text = refusalText(t, refused.code, refused.more, (a, cur) =>
-    formatMoneyExact(a, cur, locale),
+  const text = refusalText(
+    t,
+    refused.code,
+    refused.more,
+    (a, cur) => formatMoneyExact(a, cur, locale),
+    (d) => formatDate(d, locale),
   );
   return (
     <div

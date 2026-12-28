@@ -22,6 +22,7 @@ import {
   Signature,
 } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
+import { SETTLE_COPY } from "@/components/admin/transfers/settle.copy";
 import {
   focusSoon,
   refusedBy,
@@ -52,6 +53,7 @@ import {
   bankMoney,
   batchSums,
   childrenIn,
+  decidable,
   gapOf,
   nextAction,
   rateGap,
@@ -378,6 +380,7 @@ function RecordForm({
 /** المال العائد الذي سجّله غيره: وصل أو لم يصل، ومعه ما رآه في كشف البنك. وما قيل إنه لن يعود: يوافق أو لا. */
 function Returns({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
   const c = useCopy(TRANSFERS_COPY);
+  const x = useCopy(SETTLE_COPY);
   const locale = useLocale();
   const yes = useSend();
   const no = useSend();
@@ -404,8 +407,7 @@ function Returns({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
         {screen.returns.map((r) => {
           const gap = r.kind === "shortfall";
           // ما عاد بعد وصول المبلغ محسوبٌ منه: ينتظر قبوله، ورفضه لا ينتظر.
-          const later =
-            screen.batch.received_state === "unverified" && r.currency !== screen.batch.currency;
+          const later = !decidable(r, screen);
           return (
             <li
               key={r.id}
@@ -414,14 +416,20 @@ function Returns({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <p className="leading-7">
-                  <b>
-                    <Cash amount={r.amount} currency={r.currency} />
-                  </b>{" "}
-                  {r.line_no === null
-                    ? c.returnRest
-                    : gap
-                      ? c.returnGap(r.line_no)
-                      : c.returnLine(r.line_no)}
+                  {gap && r.amount === 0 && r.line_no !== null ? (
+                    <b>{x.noneOf(r.line_no)}</b>
+                  ) : (
+                    <>
+                      <b>
+                        <Cash amount={r.amount} currency={r.currency} />
+                      </b>{" "}
+                      {r.line_no === null
+                        ? c.returnRest
+                        : gap
+                          ? c.returnGap(r.line_no)
+                          : c.returnLine(r.line_no)}
+                    </>
+                  )}
                   <span className="block text-muted-foreground">
                     {formatDate(r.returned_on, locale)} ·{" "}
                     {r.bank_ref && (
@@ -591,6 +599,7 @@ function NextCard({
 }) {
   const c = useCopy(TRANSFERS_COPY);
   const codes = useCopy(TRANSFER_CODES_COPY);
+  const x = useCopy(SETTLE_COPY);
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const [ask, setAsk] = useState(false);
@@ -609,6 +618,11 @@ function NextCard({
   const act = next.action;
   const mine = MINE.includes(act);
   const gap = act === "remainder" ? gapOf(screen) : null;
+  // أُكّد كلّ صفّ وبقي لأسرةٍ مبلغٌ زاد لها: يُنتظر تسليمه، ومن لا تُوصل إليه أسرتُه يُعاد باقيه.
+  const rest =
+    act === "wait_handover" && screen.can.propose_return && screen.account?.open_rows === 0
+      ? gapOf(screen)
+      : null;
   const waiting = screen.lines.filter((l) => l.row?.status === "waiting_family").length;
   return (
     <section
@@ -751,6 +765,20 @@ function NextCard({
         </>
       )}
       {act === "shortfall" && <ShortfallCard screen={screen} onDone={onDone} />}
+      {rest && (
+        <div className="mt-4 space-y-1">
+          <p className="text-small">{x.unreachable}</p>
+          <ReturnForm
+            quiet
+            target={{ batch: b.id }}
+            currency={rest.currency}
+            amount={0}
+            button={c.restBack}
+            lead={c.recordRestLead(formatMoneyExact(rest.amount, rest.currency, locale))}
+            onDone={onDone}
+          />
+        </div>
+      )}
       {gap && (
         <div className="mt-4">
           <ReturnForm

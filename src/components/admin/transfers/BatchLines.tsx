@@ -5,6 +5,7 @@ import { countLines, TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { HoldForm, type HoldTarget } from "@/components/admin/transfers/HoldForm";
 import { Cash, Field, RefusalNote, Signature } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
+import { SETTLE_COPY } from "@/components/admin/transfers/settle.copy";
 import { ShortfallStep } from "@/components/admin/transfers/ShortfallStep";
 import { useSend } from "@/components/admin/transfers/use-transfer";
 import { Name } from "@/components/kit/Name";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 import {
   awaitsConfirm,
   childrenIn,
+  lastHanded,
   nextAction,
   readMoney,
   riyadhToday,
@@ -146,11 +148,16 @@ export function ReturnForm({
  */
 function Slip({
   line,
+  part,
+  parts = [],
   can,
   onDone,
   onClose,
 }: {
   line: BatchLine;
+  /** إيصالُ تسليمٍ سبق الأخير: يُقرأ وحده، ولا يُؤكَّد من هنا. */
+  part?: Part | undefined;
+  parts?: Part[] | undefined;
   /** ينتظر تأكيد القارئ الآن. */
   can: boolean;
   onDone: Settled;
@@ -170,7 +177,9 @@ function Slip({
   const asked = useRef(false);
   const load = () =>
     void open
-      .send(() => openTransferSlip({ data: { row: row?.id ?? "" } }))
+      .send(() =>
+        openTransferSlip({ data: { row: row?.id ?? "", ...(part && { part: part.id }) } }),
+      )
       .then((s) => {
         setBroken(false);
         if (!s) return;
@@ -188,20 +197,26 @@ function Slip({
     return () => clearTimeout(t);
   }, [slip]);
   if (!row) return null;
+  // الإيصال يشهد لتسليمه وحده: مبلغُه ويومُه، لا مجموعُ ما سُلّم.
+  const of = part ?? {
+    handed_on: row.handed_on,
+    amount: row.handed_amount === null ? null : lastHanded(row.handed_amount, parts),
+    currency: row.handed_currency,
+  };
   return (
     <div className="space-y-3 rounded-2xl border border-border bg-muted/40 p-4" data-slip>
       <p className="text-small font-bold">
         {c.slipOf(line.child)}
-        {row.handed_on && row.handed_amount !== null && row.handed_currency && (
+        {of.handed_on && of.amount !== null && of.currency && (
           <span className="block font-normal">
             {c.handedOn(
-              formatDate(row.handed_on, locale),
-              formatMoneyExact(row.handed_amount, row.handed_currency, locale),
+              formatDate(of.handed_on, locale),
+              formatMoneyExact(of.amount, of.currency, locale),
             )}
-            {row.due !== null && (
+            {row.due !== null && parts.length === 0 && (
               <>
                 {" · "}
-                {c.dueIs(formatMoneyExact(row.due, row.handed_currency, locale))}
+                {c.dueIs(formatMoneyExact(row.due, of.currency, locale))}
               </>
             )}
           </span>
@@ -243,7 +258,7 @@ function Slip({
         )}
       </div>
       <RefusalNote refused={confirm.refused} />
-      {!can && row.status !== "delivered" && (
+      {!can && !part && row.status !== "delivered" && (
         <p className="text-small leading-7">{row.short ? c.shortBy : c.confirmLater}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -291,6 +306,8 @@ function Slip({
   );
 }
 
+type Part = NonNullable<BatchScreen["parts"]>[string][number];
+
 function stateOf(line: BatchLine): {
   key:
     "todo" | "handed" | "problem" | "delivered" | "waiting_family" | "returned" | "return_pending";
@@ -318,12 +335,16 @@ function LineItem({
 }) {
   const c = useCopy(TRANSFERS_COPY);
   const locale = useLocale();
-  const [slip, setSlip] = useState(false);
+  const x = useCopy(SETTLE_COPY);
+  /** إيصال آخر تسليم، أو رقم تسليمٍ سبقه. */
+  const [slip, setSlip] = useState<"last" | string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const wait = useSend();
   const { batch: b, can } = screen;
   const ref = screen.refs[line.id];
   const r = line.row;
+  const parts = (r && screen.parts?.[r.id]) ?? [];
   const state = stateOf(line);
   const canConfirm = can.confirm && !screen.why.confirm;
   const mine = r !== null && canConfirm && awaitsConfirm(r, screen);
@@ -409,7 +430,33 @@ function LineItem({
         <p className="text-small leading-7">
           {c.handedOn(
             formatDate(r.handed_on, locale),
-            formatMoneyExact(r.handed_amount, r.handed_currency, locale),
+            formatMoneyExact(lastHanded(r.handed_amount, parts), r.handed_currency, locale),
+          )}
+          {parts.map((p) => (
+            <span key={p.id} className="flex flex-wrap items-center gap-x-3" data-part>
+              {x.part(
+                formatDate(p.handed_on, locale),
+                formatMoneyExact(p.amount, p.currency, locale),
+              )}
+              {can.confirm && (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto min-h-11 min-w-11 px-0 underline"
+                  onClick={(e) => {
+                    opener.current = e.currentTarget;
+                    setSlip(p.id);
+                  }}
+                >
+                  {x.partSlip}
+                </Button>
+              )}
+            </span>
+          ))}
+          {!!r.more && (
+            <span className="block" data-more>
+              {x.more(formatMoneyExact(r.more, r.handed_currency, locale))}
+            </span>
           )}
           {r.short && r.due !== null && r.status !== "delivered" && (
             <span className="block font-semibold">
@@ -418,7 +465,7 @@ function LineItem({
           )}
         </p>
       )}
-      {r?.slip_refused && r.handed_on === null && (
+      {r?.slip_refused && (
         <p className="text-small leading-7" data-slip-refused>
           {c.slipRefused(isolate(r.slip_refused))}
         </p>
@@ -447,11 +494,16 @@ function LineItem({
       {slip ? (
         <Slip
           line={line}
-          can={mine}
+          part={parts.find((p) => p.id === slip)}
+          parts={parts}
+          can={mine && slip === "last"}
           onDone={onDone}
           onClose={() => {
-            setSlip(false);
-            queueMicrotask(() => button.current?.focus());
+            const part = slip !== "last";
+            setSlip(null);
+            queueMicrotask(() =>
+              (part && opener.current?.isConnected ? opener : button).current?.focus(),
+            );
           }}
         />
       ) : (
@@ -467,7 +519,7 @@ function LineItem({
               type="button"
               variant={mine ? "default" : "outline"}
               data-open-slip
-              onClick={() => setSlip(true)}
+              onClick={() => setSlip("last")}
             >
               {c.openSlip}
             </Button>

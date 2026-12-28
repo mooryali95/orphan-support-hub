@@ -51,6 +51,7 @@ SAVEPOINT tf;
 DO $$
 DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-01'); _d UUID[] := pg_temp.rows_of(_b); _j JSONB;
 BEGIN
+  PERFORM left(pg_temp.got(_b, 27000, 'LKR', 3), 0);
   PERFORM pg_temp.is('وصل تسعون من مئة', pg_temp.got(_b, 90, 'USD', 3), 'ok short');
   PERFORM pg_temp.is('لا مستحقّ يُعرض', pg_temp.shown(_b) || ' / ' || (pg_temp.screen(_b)->>'waits'), '؟ | ؟ / short');
   -- سُلّمت الأولى خمسين يوم وصل المال، قبل أن يُكتب شيء.
@@ -63,6 +64,8 @@ BEGIN
   _j := pg_temp.admin_sees(_b)->'asks';
   PERFORM pg_temp.is('من يقبل يرى لماذا', (_j->>'why') || ' ' || (_j->'over')::text || ' ' || (_j->>'less') || ' ' || (_j->>'empty'),
     'short [{"share": 45.00, "handed": 50.00, "line_no": ' || (SELECT line_no FROM public.transfer_batch_lines WHERE disbursement_id = _d[1]) || '}] 1 0');
+  -- كُتب أوّلاً بعملةٍ أخرى: رقمُها لا يُقارَن بهذا، فلا يُعرض «كان المكتوب قبله».
+  PERFORM pg_temp.is('والمكتوب قبله بعملةٍ أخرى لا يُعرض بهذه', COALESCE(_j->>'before', '-'), '-');
   PERFORM pg_temp.is('القبول', pg_temp.accepts(_b), 'ok');
   PERFORM pg_temp.is('لكلٍّ ما سُلّم له', pg_temp.shown(_b), '50.00 | 40.00');
   PERFORM pg_temp.is('ثم يُؤكَّد ويُغلق', pg_temp.confirms(_d[1]) || ' ' || pg_temp.confirms(_d[2]), 'ok ok closed');

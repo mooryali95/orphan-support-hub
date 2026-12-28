@@ -9,8 +9,10 @@ import type { HoldCode, SettlementRowCode, TransferCode } from "@/lib/transfers"
 export type Refusal = {
   /** ما حدث. `count` عددٌ جاء مع الرفض، و`a` و`b` مبلغان مكتوبان بعملتهما. */
   what: string | ((count: number, a: string, b: string) => string);
-  next: string;
+  /** ما يُفعل. وما قاله الرفض ممّا يُكتب (مبلغٌ أو يوم أو عملة) يدخل الجملة، وإلا فالجملة بلا رقم. */
+  next: string | ((h: Hint) => string);
 };
+type Hint = Partial<Record<"left" | "least" | "most" | "write" | "from" | "currency", string>>;
 
 type Codes = {
   /** زرّ «يلزم التحقّق بخطوتين». */
@@ -194,7 +196,13 @@ const ar: Codes = {
       what: "تغيّر إعداد التحويل بعد أن جُهّز.",
       next: "ألغِ هذا التحويل وجهّزه من جديد بالإعداد القائم.",
     },
-    bad_currency: { what: "العملة غير صالحة.", next: "اختر عملةً من القائمة." },
+    bad_currency: {
+      what: "العملة غير صالحة.",
+      next: (h) =>
+        h.currency
+          ? `سُجّل ما وصل بـ${h.currency}. حدّثوا الصفحة، ثم اكتبوا التسليم بها.`
+          : "اختر عملةً من القائمة.",
+    },
     bad_month: { what: "الشهر غير صالح.", next: "اختر هذا الشهر أو شهراً قبله." },
     batch_open: {
       what: "لهذه الجهة تحويلٌ مفتوح بالعملة نفسها.",
@@ -240,11 +248,19 @@ const ar: Codes = {
     },
     bad_date: {
       what: "التاريخ غير مقبول.",
-      next: "لا يكون بعد اليوم، ولا قبل الخطوة السابقة.",
+      next: (h) =>
+        h.from
+          ? `اكتبوا يوماً بين ${h.from}، يوم أُرسل المال، وهذا اليوم.`
+          : "لا يكون بعد اليوم، ولا قبل الخطوة السابقة.",
     },
     bad_amount: {
       what: "المبلغ غير مقبول.",
-      next: "اكتبه رقماً بخانتين على الأكثر، ولا يزيد على ما أُرسل.",
+      next: (h) =>
+        h.write
+          ? `ما استلمته الأسرة يُكتب بخانتين: اكتبوا ${h.write}، ويبقى الكسر في هذا التحويل.`
+          : h.most
+            ? `لا يصل أكثر ممّا أُرسل، فاكتبوا ${h.most} على الأكثر. وما زدتموه من عندكم لا يُكتب.`
+            : "اكتبه رقماً بخانتين على الأكثر، ولا يزيد على ما أُرسل.",
     },
     amount_mismatch: {
       what: (_n, bank, total) => `المبلغ في إشعار البنك ${bank} ومجموع التحويل ${total}.`,
@@ -256,8 +272,9 @@ const ar: Codes = {
       next: "راجع «المحجوز بقرار». يُرفع الأوّل قبل أن يُكتب غيره.",
     },
     locked: {
-      what: "لا يُعدَّل ما وصل بعد أن بدأ التسليم.",
-      next: "إن وصلكم أكثر فسجّلوا الزيادة، وإن وصل أقلّ فتواصلوا مع الإدارة.",
+      what: "سُجّل تسليمٌ من هذا المبلغ، فلا تتغيّر عملته.",
+      next: (h) =>
+        `اكتبوا ما وصل ${h.currency ? `بـ${h.currency}` : "بعملته الأولى"}. وإن كانت هي الخطأ فاسحبوا أولاً ما سُجّل من تسليم، ثم صحّحوها.`,
     },
     received_first: {
       what: "لم يُسجَّل وصول المبلغ إلى حسابكم بعد.",
@@ -265,8 +282,20 @@ const ar: Codes = {
     },
     bad_problem: { what: "لم يُحدَّد سبب تعذّر التسليم.", next: "اختاروا سبباً من القائمة." },
     over_received: {
-      what: "مجموع ما سُجّل تسليمه أكبر مما وصل إلى حسابكم.",
-      next: "راجعوا المبلغ المكتوب لهذا الطفل، ثم مبالغ من قبله.",
+      what: "هذا أكثر ممّا بقي ممّا وصل حسابكم.",
+      next: (h) =>
+        h.left
+          ? `اكتبوا ${h.left} على الأكثر. وإن وصلكم مالٌ أكثر فصحّحوا ما وصل أولاً. وما زدتموه من عندكم لا يُكتب.`
+          : "راجعوا المبلغ المكتوب لهذا الطفل، ثم مبالغ من قبله.",
+    },
+    below_handed: {
+      what: "هذا أقلّ ممّا سُجّل خروجه من حسابكم.",
+      next: (h) =>
+        `${h.least ? `سُجّل ${h.least} بين ما سُلّم وما عاد، فاكتبوه أو أكثر منه.` : "راجعوا ما سُجّل من تسليم."} وإن سُجّل تسليمٌ خطأً فصحّحوه أو اسحبوه أولاً.`,
+    },
+    batch_closed: {
+      what: "اكتمل هذا التحويل، فلا يُصحَّح ما وصل فيه.",
+      next: "إن وصلكم منه مالٌ بعد ذلك فسجّلوه من «وصل من هذا التحويل مالٌ آخر؟» تحته.",
     },
     slip_type: {
       what: "نوع الملفّ غير مقبول.",
@@ -307,11 +336,15 @@ const ar: Codes = {
     },
     short_handover: {
       what: (_n, handed, due) => `سُلّم ${handed} والمستحقّ ${due}.`,
-      next: "اطلب من الجهة تسليم الباقي وتعديل التسجيل بإيصالٍ جديد، ثم أكّد.",
+      next: "اطلب من الجهة تسليم الباقي وتسجيله بإيصاله، ثم أكّد.",
     },
     received_unverified: {
-      what: "المبلغ الذي وصل الجهة لم يُقبل بعد: نقص عمّا أُرسل، أو لا يكفي سعر المنصّة ليُصدَّق سعره.",
+      what: "المبلغ الذي وصل الجهة لم يُقبل بعد، فلا يُعرف نصيب كلّ أسرة.",
       next: "يقبله مشرفٌ لم يشارك في هذا التحويل بعد أن يرى إشعار البنك، ثم أعد هذه الخطوة.",
+    },
+    share_empty: {
+      what: "لم يصل من نصيب هذه الأسرة شيء، فلا شيء تنتظره.",
+      next: "يقترح المعتمِد تسجيل النقص، ويقرّه شخصٌ آخر.",
     },
     return_pending: {
       what: "في هذا التحويل مالٌ قيل إنه عاد، ولم يُحسم بعد.",
@@ -574,7 +607,13 @@ const en: Codes = {
       what: "The transfer settings changed after this was prepared.",
       next: "Cancel this transfer and prepare it again with the current settings.",
     },
-    bad_currency: { what: "The currency is not valid.", next: "Choose a currency from the list." },
+    bad_currency: {
+      what: "The currency is not valid.",
+      next: (h) =>
+        h.currency
+          ? `What arrived was recorded in ${h.currency}. Refresh the page, then record the handover in it.`
+          : "Choose a currency from the list.",
+    },
     bad_month: { what: "The month is not valid.", next: "Choose this month or an earlier one." },
     batch_open: {
       what: "This organization already has an open transfer in the same currency.",
@@ -613,11 +652,19 @@ const en: Codes = {
     },
     bad_date: {
       what: "The date is not accepted.",
-      next: "It cannot be after today, or before the previous step.",
+      next: (h) =>
+        h.from
+          ? `Enter a day between ${h.from}, when the money was sent, and today.`
+          : "It cannot be after today, or before the previous step.",
     },
     bad_amount: {
       what: "The amount is not accepted.",
-      next: "Use a number with two decimals at most, and no more than what was sent.",
+      next: (h) =>
+        h.write
+          ? `What a family received is written with two decimals: enter ${h.write}, and the fraction stays in this transfer.`
+          : h.most
+            ? `No more can arrive than was sent, so enter ${h.most} at most. What you added yourselves is not recorded.`
+            : "Use a number with two decimals at most, and no more than what was sent.",
     },
     amount_mismatch: {
       what: (_n, bank, total) => `The bank advice says ${bank} and the transfer total is ${total}.`,
@@ -629,8 +676,9 @@ const en: Codes = {
       next: "See Held by decision. Lift the first one before writing another.",
     },
     locked: {
-      what: "What arrived cannot be edited once handover has started.",
-      next: "If more arrived, record the increase. If less arrived, contact the administration.",
+      what: "A handover is recorded from this amount, so its currency does not change.",
+      next: (h) =>
+        `Enter what arrived in ${h.currency ?? "its first currency"}. If that currency is the mistake, withdraw the recorded handovers first, then correct it.`,
     },
     received_first: {
       what: "The amount has not been recorded as received in your account yet.",
@@ -641,8 +689,20 @@ const en: Codes = {
       next: "Choose a reason from the list.",
     },
     over_received: {
-      what: "The recorded handovers add up to more than what reached your account.",
-      next: "Check the amount for this child, then the amounts before it.",
+      what: "This is more than what is left of the money that reached your account.",
+      next: (h) =>
+        h.left
+          ? `Enter ${h.left} at most. If more money arrived, correct the arrived amount first. What you added yourselves is not recorded.`
+          : "Check the amount for this child, then the amounts before it.",
+    },
+    below_handed: {
+      what: "This is less than what is recorded as gone from your account.",
+      next: (h) =>
+        `${h.least ? `${h.least} is recorded as handed over or returned, so enter that or more.` : "Check the recorded handovers."} If a handover was recorded by mistake, correct or withdraw it first.`,
+    },
+    batch_closed: {
+      what: "This transfer is complete, so its arrived amount is not corrected.",
+      next: "If more of its money reached you later, record it under “Did more of this transfer arrive?” below it.",
     },
     slip_type: {
       what: "This file type is not accepted.",
@@ -686,11 +746,15 @@ const en: Codes = {
     },
     short_handover: {
       what: (_n, handed, due) => `${handed} was handed over and ${due} is due.`,
-      next: "Ask the organization to hand over the rest and record it again with a new slip. Then confirm.",
+      next: "Ask the organization to hand over the rest and record it with its slip. Then confirm.",
     },
     received_unverified: {
-      what: "The amount that reached the organization is not accepted yet: it is less than what was sent, or the platform rate cannot vouch for its rate.",
+      what: "The amount that reached the organization is not accepted yet, so no family's share is known.",
       next: "An admin who took no part in this transfer accepts it after seeing the bank advice. Then repeat this step.",
+    },
+    share_empty: {
+      what: "Nothing of this family's share arrived, so there is nothing to wait for.",
+      next: "The approver proposes the shortfall, and another person agrees to it.",
     },
     return_pending: {
       what: "This transfer has returned money that nobody has settled yet.",
@@ -818,6 +882,7 @@ export function refusalText(
   code: string,
   more: RefusalMore = {},
   money: (amount: number, currency: string) => string = (a, c) => `${a} ${c}`,
+  day: (iso: string) => string = (d) => d,
 ): { what: string; next: string } {
   const hit =
     (Object.hasOwn(t.errors, code) ? t.errors[code as TransferCode] : null) ?? t.errors.failed;
@@ -832,5 +897,11 @@ export function refusalText(
           cash(more["total"] ?? more["due"]),
         )
       : hit.what;
-  return { what, next: hit.next };
+  if (typeof hit.next === "string") return { what, next: hit.next };
+  const hint: Hint = {};
+  for (const k of ["left", "least", "most", "write"] as const)
+    if (more[k] !== undefined && more[k] !== null && cur) hint[k] = cash(more[k]);
+  if (more["from"]) hint.from = day(String(more["from"]));
+  if (cur) hint.currency = cur;
+  return { what, next: hit.next(hint) };
 }

@@ -4,6 +4,7 @@ import { ReturnForm, type Settled } from "@/components/admin/transfers/BatchLine
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { Cash, Signature } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
+import { SETTLE_COPY } from "@/components/admin/transfers/settle.copy";
 import { ShortfallStep } from "@/components/admin/transfers/ShortfallStep";
 import { useSend } from "@/components/admin/transfers/use-transfer";
 import { Name } from "@/components/kit/Name";
@@ -39,22 +40,29 @@ export function RateGap({ screen }: { screen: BatchScreen }) {
  */
 export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
   const c = useCopy(TRANSFERS_COPY);
+  const x = useCopy(SETTLE_COPY);
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const b = screen.batch;
   const a = c.arrived;
+  const asks = screen.asks;
   const cur = b.received_currency ?? b.currency;
   const sent = screen.expected ?? b.total ?? 0;
   const got = b.received_amount ?? 0;
-  const far = b.received_state === "unverified";
+  // لِمَ يُسأل، لا حالُ السعر وحده: قد يصل المبلغ كلّه وقد أخذت أسرةٌ أكثر من نصيبها.
+  const why = asks?.why ?? (b.received_state === "unverified" ? "rate" : "short");
+  const far = cur !== b.currency;
   const rate = (n: number) => formatRate({ from: b.currency, to: cur, rate: n }, locale);
   const facts: [string, ReactNode][] = [
     [a.sent, <Cash amount={sent} currency={b.currency} />],
     [a.got, <Cash amount={got} currency={cur} />],
   ];
-  if (!far)
-    facts.push([a.missing, <Cash amount={(sent * 100 - got * 100) / 100} currency={cur} />]);
-  else {
+  if (asks?.before != null && asks.before !== got)
+    facts.push([x.before, <Cash amount={asks.before} currency={cur} />]);
+  if (!far) {
+    if (got < sent)
+      facts.push([a.missing, <Cash amount={(sent * 100 - got * 100) / 100} currency={cur} />]);
+  } else {
     if (b.received_rate !== null) facts.push([a.rate, rate(b.received_rate)]);
     facts.push([
       a.platform,
@@ -83,8 +91,27 @@ export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: 
   return (
     <div className="mt-2 space-y-4" data-arrived={b.received_state}>
       <p className="max-w-3xl text-body leading-8">
-        {far ? `${a.doubt[b.rate_doubt ?? "far"]} ${a.waits}` : a.short}
+        {why === "rate"
+          ? `${a.doubt[b.rate_doubt ?? "far"]} ${a.waits}`
+          : why === "short"
+            ? a.short
+            : `${x.why[why]} ${x.until}`}
       </p>
+      {asks && (asks.over.length > 0 || asks.less > 0 || asks.empty > 0) && (
+        <ul className="max-w-3xl space-y-1 text-body leading-8" data-asks>
+          {asks.over.map((o) => (
+            <li key={o.line_no} className="font-semibold">
+              {x.over(
+                o.line_no,
+                formatMoneyExact(o.handed, cur, locale),
+                formatMoneyExact(o.share, cur, locale),
+              )}
+            </li>
+          ))}
+          {asks.less > 0 && <li>{x.less(asks.less)}</li>}
+          {asks.empty > 0 && <li>{x.empty(asks.empty)}</li>}
+        </ul>
+      )}
       <dl className="grid gap-4 rounded-2xl bg-muted/50 p-4 text-small sm:grid-cols-2 lg:grid-cols-3">
         {facts.map(([k, v]) => (
           <div key={k}>
@@ -101,7 +128,7 @@ export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: 
         <ReasonStep
           main
           button={a.button}
-          lead={far ? a.leadRate : a.lead}
+          lead={a.lead}
           yes={a.yes}
           label={a.reason}
           busy={busy}

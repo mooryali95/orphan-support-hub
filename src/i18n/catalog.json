@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9166,
+ "count": 9236,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -20585,6 +20585,13 @@
    "hash": "97c25f2a71f8",
    "file": "src/components/admin/transfers/BatchLog.copy.ts"
   },
+  "components/admin/transfers/BatchLog.action.handover_withdrawn": {
+   "en": "The organization withdrew a recorded handover",
+   "ar": "سحبت الجهة تسجيل تسليم",
+   "kind": "text",
+   "hash": "d2c07d8500ef",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
   "components/admin/transfers/BatchLog.action.not_sent": {
    "en": "Said the money did not leave",
    "ar": "قال إن المال لم يخرج",
@@ -20611,6 +20618,20 @@
    "ar": "قبِل المبلغ الذي وصل",
    "kind": "text",
    "hash": "dd3fd1a5547e",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.received_again": {
+   "en": "The organization corrected the amount that arrived",
+   "ar": "صحّحت الجهة المبلغ الذي وصل",
+   "kind": "text",
+   "hash": "ba5f8d7fe8ad",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.received_late": {
+   "en": "The organization recorded money that arrived after the transfer was complete",
+   "ar": "سجّلت الجهة مالاً وصل بعد أن اكتمل",
+   "kind": "text",
+   "hash": "ce82a9f09aa3",
    "file": "src/components/admin/transfers/BatchLog.copy.ts"
   },
   "components/admin/transfers/BatchLog.action.record": {
@@ -21016,13 +21037,6 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.arrived.lead": {
-   "en": "WAMY bears this difference. No child's share is reduced.",
-   "ar": "تتحمّل الندوة هذا الفرق، ولا يُنقص من نصيب طفل.",
-   "kind": "text",
-   "hash": "df80ba44b769",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.leadRate": {
    "en": "Each child's share is counted from the amount that arrived, and the slips are confirmed against it.",
    "ar": "يُحسب نصيب كلّ طفلٍ من المبلغ الذي وصل، ثم تُؤكَّد الإيصالات عليه.",
    "kind": "text",
@@ -22236,10 +22250,10 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.decide_shortfall.text": {
-   "en": "A child's amount came back short, and someone recorded that the rest will not come back. Agreeing means WAMY bears it, so a person other than the one who proposed it decides.",
-   "ar": "عاد نصيب طفلٍ ناقصاً، وقال غيرك إن الباقي لن يعود. موافقتك تعني أن الندوة تتحمّله، ولذلك يقرّره شخصٌ غير من اقترحه.",
+   "en": "A child's share is short, and someone recorded that what is missing will not come back. Agreeing means WAMY bears it, so a person other than the one who proposed it decides.",
+   "ar": "نصيب طفلٍ ناقص، وقال غيرك إن ما نقص منه لن يعود. موافقتك تعني أن الندوة تتحمّله، ولذلك يقرّره شخصٌ غير من اقترحه.",
    "kind": "text",
-   "hash": "9ff79988f48e",
+   "hash": "3f2325badf62",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.decide_shortfall.title": {
@@ -22376,17 +22390,17 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.shortfall.text": {
-   "en": "The child's payment is not sent again until the whole amount is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), record it as a shortfall that WAMY bears.",
-   "ar": "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) فسجّله نقصاً تتحمّله الندوة.",
+   "en": "The child's payment is not sent again until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
+   "ar": "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
    "kind": "text",
-   "hash": "e74ce90b1081",
+   "hash": "61e49bdf747a",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.shortfall.title": {
-   "en": "A child's amount came back short",
-   "ar": "عاد نصيب طفلٍ ناقصاً",
+   "en": "A child's share is short",
+   "ar": "نصيب طفلٍ ناقص",
    "kind": "text",
-   "hash": "28adc843a124",
+   "hash": "d5a2e4c573fe",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.submit.button": {
@@ -24209,6 +24223,143 @@
    "kind": "text",
    "hash": "a5850d88786c",
    "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/settle.before": {
+   "en": "Recorded before it",
+   "ar": "كان المكتوب قبله",
+   "kind": "text",
+   "hash": "9f7911a839cd",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.empty.one": {
+   "en": "Nothing is left for one child: once accepted, the approver proposes the shortfall and another person agrees to it.",
+   "ar": "ولا يبقى لطفلٍ واحد شيء: بعد القبول يقترح المعتمِد نقصه، ويقرّه شخصٌ آخر.",
+   "kind": "plural",
+   "hash": "cb2d699854b9",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.empty.other": {
+   "en": "Nothing is left for {0} children: once accepted, the approver proposes each shortfall and another person agrees to it.",
+   "ar": "ولا يبقى لـ{0} طفل شيء: بعد القبول يقترح المعتمِد نقصهم، ويقرّه شخصٌ آخر.",
+   "kind": "plural",
+   "hash": "01e8e47958c4",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.less.one": {
+   "en": "One child's share is reduced by it.",
+   "ar": "وينقص بذلك نصيب طفلٍ واحد.",
+   "kind": "plural",
+   "hash": "c46b05e28475",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.less.other": {
+   "en": "{0} children's shares are reduced by it.",
+   "ar": "وينقص بذلك نصيب {0} طفل.",
+   "kind": "plural",
+   "hash": "7e3b977efa33",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.more": {
+   "en": "{0} is left for the family and not handed over yet.",
+   "ar": "بقي للأسرة {0} لم يُسلَّم بعد.",
+   "kind": "template",
+   "params": 1,
+   "hash": "56d4b376df0e",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.none": {
+   "en": "Nothing of this child's share arrived, so the family is not waited for.",
+   "ar": "لم يصل من نصيبه شيء، فلا تُنتظر أسرته.",
+   "kind": "text",
+   "hash": "de5d07f01529",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.noneButton": {
+   "en": "Record that the share did not arrive",
+   "ar": "سجّل أن نصيبه لم يصل",
+   "kind": "text",
+   "hash": "e1d0401e938d",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.noneLead": {
+   "en": "WAMY bears this share. Another person agrees to it, then the child's payment is ready to be sent again.",
+   "ar": "تتحمّل الندوة هذا النصيب. يوافق عليه شخصٌ آخر، ثم تصير دفعة الطفل جاهزةً لتُرسل من جديد.",
+   "kind": "text",
+   "hash": "b9f691af153b",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.noneOf": {
+   "en": "Nothing of line {0}'s share arrived",
+   "ar": "لم يصل من نصيب السطر {0} شيء",
+   "kind": "template",
+   "params": 1,
+   "hash": "0eba315e75ce",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.noneWhy": {
+   "en": "Why did the share not arrive?",
+   "ar": "لماذا لم يصل نصيبه؟",
+   "kind": "text",
+   "hash": "f419935e69d0",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.over": {
+   "en": "Line {0}: {1} was handed over, and its share is {2}.",
+   "ar": "السطر {0}: سُلّم له {1}، ونصيبه {2}.",
+   "kind": "template",
+   "params": 3,
+   "hash": "818e9fc89ada",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.part": {
+   "en": "Before it: {1} handed over on {0}.",
+   "ar": "وقبله: سُلّم {1} في {0}.",
+   "kind": "template",
+   "params": 2,
+   "hash": "98bc09e86ec7",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.partSlip": {
+   "en": "Open its slip",
+   "ar": "افتح إيصاله",
+   "kind": "text",
+   "hash": "c546e8b75cca",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.unreachable": {
+   "en": "If a family cannot be reached, what is left for it is returned:",
+   "ar": "ومن تعذّر الوصول إلى أسرته فباقيه يُعاد:",
+   "kind": "text",
+   "hash": "8f86082f0f2c",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.until": {
+   "en": "The transfer does not close until the amount is accepted.",
+   "ar": "ولا يُغلق التحويل حتى يُقبل المبلغ.",
+   "kind": "text",
+   "hash": "a657c0756605",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.why.late": {
+   "en": "More money reached the organization after the transfer was complete, so the shares are counted again.",
+   "ar": "وصل الجهةَ مالٌ آخر بعد أن اكتمل التحويل، فتُحسب الأنصبة من جديد.",
+   "kind": "text",
+   "hash": "11cae3e690e8",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.why.lowered": {
+   "en": "The organization lowered the amount it had recorded, so the shares are counted again.",
+   "ar": "أنقصت الجهة المبلغ الذي سجّلت أنه وصل، فتُحسب الأنصبة من جديد.",
+   "kind": "text",
+   "hash": "599d6dfb4dd6",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.why.over": {
+   "en": "A family received more than its share, so the other shares are counted from what is left.",
+   "ar": "سُلّم لأسرةٍ أكثر من نصيبها، فيُحسب نصيب الباقين ممّا بقي.",
+   "kind": "text",
+   "hash": "8767c231f793",
+   "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/team.title": {
    "en": "Sponsorship transfers to field organizations",
@@ -32184,6 +32335,13 @@
    "hash": "300a704eecd1",
    "file": "src/components/org/OrgPledges.tsx"
   },
+  "components/org/transfers/copy.addAgain": {
+   "en": "Record another handover to the same family",
+   "ar": "سجّلوا تسليماً آخر للأسرة نفسها",
+   "kind": "text",
+   "hash": "54bf15876488",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.again": {
    "en": "Take it again",
    "ar": "صوّر من جديد",
@@ -32301,6 +32459,13 @@
    "hash": "71d3431f9ecf",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.fix": {
+   "en": "Correct what is recorded",
+   "ar": "صحّحوا ما سُجّل",
+   "kind": "text",
+   "hash": "3073b5f3843c",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.handed": {
    "en": "{0} handed over on {1}",
    "ar": "سُلّم {0} في {1}",
@@ -32315,6 +32480,14 @@
    "kind": "template",
    "params": 1,
    "hash": "62f7331b32bd",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.handedAt": {
+   "en": "{0} on {1}",
+   "ar": "{0} في {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "af8928fe8f71",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.handedOn": {
@@ -32373,13 +32546,6 @@
    "kind": "template",
    "params": 1,
    "hash": "3dc1166ef24c",
-   "file": "src/components/org/transfers/copy.ts"
-  },
-  "components/org/transfers/copy.lessDo": {
-   "en": "Give each family its full amount, and take nothing from anyone's share. For a family the money does not cover, choose “Could not hand it over”, then “Another reason”. The administration contacts you.",
-   "ar": "سلّموا كلّ أسرةٍ نصيبها كاملاً، ولا تنقصوا من نصيب أحد. ومن لم يكفه المبلغ فسجّلوا «تعذّر التسليم» ثم «سببٌ آخر»، وتتواصل معكم الإدارة.",
-   "kind": "text",
-   "hash": "606629a9107b",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.line": {
@@ -32540,6 +32706,14 @@
    "hash": "767b058a3718",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.rest": {
+   "en": "{0} is left for the family. Hand it over, then record it on its own with its day and slip.",
+   "ar": "بقي للأسرة {0}. سلّموه، ثم سجّلوه وحده بيومه وإيصاله.",
+   "kind": "template",
+   "params": 1,
+   "hash": "019238a88881",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.restCame": {
    "en": "Did the rest arrive? Correct the amount",
    "ar": "وصل الباقي؟ صحّحوا المبلغ",
@@ -32613,6 +32787,13 @@
    "hash": "aff4a41a72d7",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.savedWaits": {
+   "en": "Saved. The administration is reviewing it.",
+   "ar": "حُفظ، والإدارة تراجعه.",
+   "kind": "text",
+   "hash": "d6d70a422937",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.saving": {
    "en": "Uploading and saving the photo…",
    "ar": "تُرفع الصورة وتُحفظ…",
@@ -32633,14 +32814,6 @@
    "ar": "صوّر الإيصال",
    "kind": "text",
    "hash": "24e320ef8a28",
-   "file": "src/components/org/transfers/copy.ts"
-  },
-  "components/org/transfers/copy.shortNote": {
-   "en": "{0} was handed over and {1} is due. Hand over the rest, then record the full amount with a new slip.",
-   "ar": "سُلّم {0} والمستحقّ {1}. سلّموا الباقي، ثم سجّلوا المبلغ كاملاً بإيصالٍ جديد.",
-   "kind": "template",
-   "params": 2,
-   "hash": "749e1d8a7735",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.slip.amount": {
@@ -32728,6 +32901,20 @@
    "hash": "a2b966f84d0e",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.state.empty": {
+   "en": "Nothing arrived for this family, and the administration settles it",
+   "ar": "لم يصل لهذه الأسرة شيء، والإدارة تحسمه",
+   "kind": "text",
+   "hash": "668c4ce5ae7c",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.state.more": {
+   "en": "The family has an amount left to receive",
+   "ar": "بقي للأسرة مبلغٌ لم يُسلَّم",
+   "kind": "text",
+   "hash": "37df6e6e1aec",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.state.problem": {
    "en": "Not handed over",
    "ar": "تعذّر التسليم",
@@ -32812,12 +32999,106 @@
    "hash": "513f5cc0e993",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.waits.late": {
+   "en": "Money arrived after the transfer was complete, and the administration is reviewing it.",
+   "ar": "وصل مالٌ بعد أن اكتمل التحويل، والإدارة تراجعه.",
+   "kind": "text",
+   "hash": "e2ce14b4264d",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.waits.lowered": {
+   "en": "You lowered the amount recorded as arrived, and the administration is reviewing it.",
+   "ar": "أنقصتم ما كُتب أنه وصل، والإدارة تراجعه.",
+   "kind": "text",
+   "hash": "c45c2850d0b7",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.waits.over": {
+   "en": "A family received more than its share, and the administration is reviewing the other shares.",
+   "ar": "أخذت أسرةٌ أكثر من نصيبها، والإدارة تراجع أنصبة الباقين.",
+   "kind": "text",
+   "hash": "30b3fa03f7c3",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.waits.rate": {
+   "en": "The money arrived in your currency, and the administration is checking its rate.",
+   "ar": "وصلكم المبلغ بعملتكم، والإدارة تراجع سعره.",
+   "kind": "text",
+   "hash": "a39be47b6a14",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.waitsDo": {
+   "en": "Start no new handover until it is accepted. Each family's share then shows here. What you already handed over, record it now as it happened: its amount, its day and its slip.",
+   "ar": "لا تبدؤوا تسليماً جديداً حتى تقبله، فيظهر هنا نصيب كلّ أسرة. وما سلّمتموه من قبل فسجّلوه الآن كما وقع: بمبلغه ويومه وإيصاله.",
+   "kind": "text",
+   "hash": "9e89a88d3a27",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.wentBack": {
    "en": "All of it went back to WAMY. There is nothing for you to do.",
    "ar": "عاد كلّه إلى الندوة، ولا شيء عليكم فيه.",
    "kind": "text",
    "hash": "68eaf9fafe21",
    "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/extras.late": {
+   "en": "Did more of this transfer arrive?",
+   "ar": "وصل من هذا التحويل مالٌ آخر؟",
+   "kind": "text",
+   "hash": "a86ebd7b028d",
+   "file": "src/components/org/transfers/extras.copy.ts"
+  },
+  "components/org/transfers/extras.lateAmount": {
+   "en": "Amount that arrived now ({0})",
+   "ar": "المبلغ الذي وصل الآن ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "d8d4c6d6be16",
+   "file": "src/components/org/transfers/extras.copy.ts"
+  },
+  "components/org/transfers/extras.lateLead": {
+   "en": "Enter only what arrived now, not the total. The transfer opens again until the administration accepts it.",
+   "ar": "اكتبوا ما وصل الآن وحده، لا المجموع. يُفتح التحويل من جديد حتى تقبله الإدارة.",
+   "kind": "text",
+   "hash": "794a4a823451",
+   "file": "src/components/org/transfers/extras.copy.ts"
+  },
+  "components/org/transfers/extras.withdraw": {
+   "en": "Did the family not receive it? Withdraw the record",
+   "ar": "لم تستلمه الأسرة؟ اسحبوا التسجيل",
+   "kind": "text",
+   "hash": "6ce910aceaa2",
+   "file": "src/components/org/transfers/extras.copy.ts"
+  },
+  "components/org/transfers/extras.withdrawBack": {
+   "en": "The record whose slip came back to you is withdrawn, and the amount stays with you until it is handed over.",
+   "ar": "يُسحب ما أُعيد إيصاله إليكم، ويبقى المبلغ عندكم حتى يُسلَّم.",
+   "kind": "text",
+   "hash": "aee76c710344",
+   "file": "src/components/org/transfers/extras.copy.ts"
+  },
+  "components/org/transfers/extras.withdrawLead": {
+   "en": "The record of {0} is withdrawn, and the amount stays with you until it is handed over.",
+   "ar": "يُسحب تسجيل {0}، ويبقى المبلغ عندكم حتى يُسلَّم.",
+   "kind": "template",
+   "params": 1,
+   "hash": "775289dff4a6",
+   "file": "src/components/org/transfers/extras.copy.ts"
+  },
+  "components/org/transfers/extras.withdrawYes": {
+   "en": "Withdraw the record",
+   "ar": "اسحب التسجيل",
+   "kind": "text",
+   "hash": "7de42fa4ab99",
+   "file": "src/components/org/transfers/extras.copy.ts"
+  },
+  "components/org/transfers/extras.withdrawn": {
+   "en": "The record for {0} is withdrawn.",
+   "ar": "سُحب تسجيل {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "1d5c5b774428",
+   "file": "src/components/org/transfers/extras.copy.ts"
   },
   "components/org/transfers/head.empty": {
    "en": "No transfer is recorded for you yet. It appears here as soon as WAMY sends it from the bank.",
@@ -52522,6 +52803,209 @@
    "hash": "5f7db0d39af5",
    "file": "src/lib/notification-text.ts"
   },
+  "notifications/kinds.kinds.other:transfer_accept.bare": {
+   "en": "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+   "ar": "",
+   "kind": "text",
+   "hash": "1c158b25dd93",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept.body": {
+   "en": "Transfer {batch}: {amount} was sent, and {second} reached the organization. No handover in it is confirmed until you accept it.",
+   "ar": "",
+   "kind": "text",
+   "hash": "25070e0856d8",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept.title": {
+   "en": "An amount that reached the organization waits for you to accept it",
+   "ar": "",
+   "kind": "text",
+   "hash": "4fcd216839a7",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_late.bare": {
+   "en": "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+   "ar": "",
+   "kind": "text",
+   "hash": "1c158b25dd93",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_late.body": {
+   "en": "Transfer {batch}: {amount} was sent, and {second} reached the organization. Part of it arrived after the transfer was complete. No handover in it is confirmed until you accept it.",
+   "ar": "",
+   "kind": "text",
+   "hash": "dbb69b8fa982",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_late.title": {
+   "en": "An amount that reached the organization waits for you to accept it",
+   "ar": "",
+   "kind": "text",
+   "hash": "4fcd216839a7",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_lowered.bare": {
+   "en": "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+   "ar": "",
+   "kind": "text",
+   "hash": "1c158b25dd93",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_lowered.body": {
+   "en": "Transfer {batch}: {amount} was sent, and {second} reached the organization. The organization lowered the amount it had recorded before. No handover in it is confirmed until you accept it.",
+   "ar": "",
+   "kind": "text",
+   "hash": "ca4d558fc981",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_lowered.title": {
+   "en": "An amount that reached the organization waits for you to accept it",
+   "ar": "",
+   "kind": "text",
+   "hash": "4fcd216839a7",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_nobody.bare": {
+   "en": "Every admin took part in the transfer or owns the organization, so a new admin is needed to accept the amount.",
+   "ar": "",
+   "kind": "text",
+   "hash": "8310dc3e05dd",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_nobody.body": {
+   "en": "Transfer {batch}: {amount} was sent, and {second} reached the organization. Every admin took part in it or owns the organization, so a new admin is needed to accept it.",
+   "ar": "",
+   "kind": "text",
+   "hash": "3dd46080a802",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_nobody.title": {
+   "en": "An amount reached the organization and no admin can accept it",
+   "ar": "",
+   "kind": "text",
+   "hash": "c1558a28accc",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_over.bare": {
+   "en": "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+   "ar": "",
+   "kind": "text",
+   "hash": "1c158b25dd93",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_over.body": {
+   "en": "Transfer {batch}: {amount} was sent, and {second} reached the organization. The organization gave a family more than its share, so the shares changed. No handover in it is confirmed until you accept it.",
+   "ar": "",
+   "kind": "text",
+   "hash": "7c4d82bc83b3",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_over.title": {
+   "en": "An amount that reached the organization waits for you to accept it",
+   "ar": "",
+   "kind": "text",
+   "hash": "4fcd216839a7",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_rate.bare": {
+   "en": "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+   "ar": "",
+   "kind": "text",
+   "hash": "1c158b25dd93",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_rate.body": {
+   "en": "Transfer {batch}: {amount} was sent, and {second} reached the organization. The platform rate cannot vouch for this amount. No handover in it is confirmed until you accept it.",
+   "ar": "",
+   "kind": "text",
+   "hash": "99edfa84fd86",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accept_rate.title": {
+   "en": "An amount that reached the organization waits for you to accept it",
+   "ar": "",
+   "kind": "text",
+   "hash": "4fcd216839a7",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accepted.bare": {
+   "en": "The administration accepted the amount that reached you. Each family's share is on your page.",
+   "ar": "",
+   "kind": "text",
+   "hash": "0e4d9d57c17e",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accepted.body": {
+   "en": "Transfer {batch}: the administration accepted {amount}. Each family's share is on your page.",
+   "ar": "",
+   "kind": "text",
+   "hash": "ebd1759fa150",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_accepted.title": {
+   "en": "The amount that reached you is accepted",
+   "ar": "",
+   "kind": "text",
+   "hash": "bbcd192a4388",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_batch_overdue.body": {
+   "en": "Transfer {batch} is past its time, and some of its handovers are not confirmed yet.",
+   "ar": "",
+   "kind": "text",
+   "hash": "684bd87de712",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_batch_overdue.title": {
+   "en": "Confirmation of receipt is late",
+   "ar": "",
+   "kind": "text",
+   "hash": "c11f41440149",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_batch_overdue_accept.body": {
+   "en": "Transfer {batch} is past its time. What reached the organization waits for an admin to accept it, and no handover in it is confirmed before that.",
+   "ar": "",
+   "kind": "text",
+   "hash": "0a92deeb2927",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_batch_overdue_accept.title": {
+   "en": "An amount reached the organization and is not accepted yet",
+   "ar": "",
+   "kind": "text",
+   "hash": "b1d2643e444c",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_batch_overdue_gap.body": {
+   "en": "Transfer {batch} is past its time. Every handover in it is settled, but part of its amount is not accounted for, so it is still open.",
+   "ar": "",
+   "kind": "text",
+   "hash": "1ef5e8c25aa4",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_batch_overdue_gap.title": {
+   "en": "Part of a transfer is not accounted for",
+   "ar": "",
+   "kind": "text",
+   "hash": "1ee58d0e0da6",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_family_waiting.body": {
+   "en": "In transfer {batch}, some amounts have not reached their families yet. The field organization has held them past the limit.",
+   "ar": "",
+   "kind": "text",
+   "hash": "c3c650db4936",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_family_waiting.title": {
+   "en": "Amounts are waiting for their families",
+   "ar": "",
+   "kind": "text",
+   "hash": "0a1e6589caf1",
+   "file": "src/lib/notification-text.ts"
+  },
   "notifications/kinds.kinds.other:transfer_moved.body": {
    "en": "They were paid for children who then moved to another organization. They are not sent until an admin says if the first organization settled them by hand. You will find them under Transfers.",
    "ar": "",
@@ -52534,6 +53018,20 @@
    "ar": "",
    "kind": "text",
    "hash": "8d22f48ba210",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_slip_refused.body": {
+   "en": "Transfer {batch}, line {line}: the administration returned the photo of the slip. The reason is on your page.",
+   "ar": "",
+   "kind": "text",
+   "hash": "9c21b4ddede8",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_slip_refused.title": {
+   "en": "A slip needs a new photo",
+   "ar": "",
+   "kind": "text",
+   "hash": "57755cf08e39",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed.body": {

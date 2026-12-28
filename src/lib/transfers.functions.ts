@@ -20,6 +20,7 @@ import {
   type TransferBoard,
   type TransferCode,
   type Turn,
+  type Waits,
 } from "@/lib/transfers";
 import {
   parseSettlementCsv,
@@ -31,7 +32,7 @@ import { TRANSFER_SLIPS_BUCKET } from "@/lib/transfer-slips-retention";
 /**
  * خادم تحويل كفالات الأطفال إلى الجهات الميدانية. كلّ قرارٍ في القاعدة: هنا يُفحص شكل المدخل، وتُردّ الجلسة الضعيفة قبل
  * النداء، ويصل الرفض برمزه وما جاء معه (المبلغان، العدد). عميل الخدمة لأمرين وحدهما: توقيع رابط رفعٍ
- * لمسارٍ أعطته `org_slip_upload_path`، وتوقيع رابط قراءةٍ لمسارٍ أعطته `transfer_slip_open`.
+ * لمسارٍ أعطته `org_slip_upload_path`، وتوقيع رابط قراءةٍ لمسارٍ أعطته `transfer_slip_open` أو `transfer_slip_open_part`.
  */
 export type TransferFailure = {
   ok: false;
@@ -543,11 +544,23 @@ export const recordOrgReceived = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(parse(z.object({ id, on: day, amount: money, currency })))
   .handler(({ data, context }) =>
-    callTransfer<Done>(context.supabase, "org_batch_received", {
+    callTransfer<Done & { waits?: Waits | null }>(context.supabase, "org_batch_received", {
       _batch: data.id,
       _received_on: data.on,
       _amount: data.amount,
       _currency: data.currency,
+    }),
+  );
+
+/** مالٌ وصل من تحويلٍ أُغلق: يُضاف إلى ما وصل، ويُفتح حتى يقبله مدير. */
+export const recordOrgLate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ id, on: day, amount: money })))
+  .handler(({ data, context }) =>
+    callTransfer<Done>(context.supabase, "org_batch_late", {
+      _batch: data.id,
+      _received_on: data.on,
+      _amount: data.amount,
     }),
   );
 
@@ -601,13 +614,33 @@ export const markHandover = createServerFn({ method: "POST" })
   .validator(
     parse(
       z.union([
-        z.object({ row: id, on: day, amount: money, currency, path: z.string().max(200) }),
+        z.object({
+          row: id,
+          on: day,
+          amount: money,
+          currency,
+          path: z.string().max(200),
+          // تسليمٌ ثانٍ للأسرة نفسها: يُضاف بيومه وإيصاله، ولا يُبدَّل به الأوّل.
+          again: z.boolean().optional(),
+        }),
         z.object({ row: id, problem: z.enum(HANDOVER_PROBLEMS) }),
       ]),
     ),
   )
   .handler(({ data, context }) => {
     const given = "problem" in data ? null : data;
+    if (given?.again)
+      return callTransfer<Done & { short?: boolean; problem?: string }>(
+        context.supabase,
+        "org_add_handover",
+        {
+          _disbursement: given.row,
+          _handed_on: given.on,
+          _amount: given.amount,
+          _currency: given.currency,
+          _slip_path: given.path,
+        },
+      );
     return callTransfer<Done & { short?: boolean; problem?: string }>(
       context.supabase,
       "org_mark_handover",
@@ -622,16 +655,28 @@ export const markHandover = createServerFn({ method: "POST" })
     );
   });
 
-/* ── الشخص الثالث، والمال العائد ────────────────────────────────────── */
-
-/** رابطٌ لدقيقةٍ واحدة، بعد أن سجّلت القاعدة من فتحه. */
-export const openTransferSlip = createServerFn({ method: "POST" })
+/** سُجّل تسليمٌ لم يقع: يُسحب آخرُه ما لم يُؤكَّد، ويبقى في السجلّ. */
+export const withdrawHandover = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(parse(z.object({ row: id })))
+  .handler(({ data, context }) =>
+    callTransfer<Done>(context.supabase, "org_undo_handover", { _disbursement: data.row }),
+  );
+
+/* ── الشخص الثالث، والمال العائد ────────────────────────────────────── */
+
+/** رابطٌ لدقيقةٍ واحدة، بعد أن سجّلت القاعدة من فتحه. و`part` إيصالُ تسليمٍ سبق الأخير. */
+export const openTransferSlip = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ row: id, part: id.optional() })))
   .handler(async ({ data, context }): Promise<TransferResult<{ url: string; pdf: boolean }>> => {
-    const res = await strongCall<{ bucket: string; path: string }>(context, "transfer_slip_open", {
-      _disbursement: data.row,
-    });
+    const res = data.part
+      ? await strongCall<{ bucket: string; path: string }>(context, "transfer_slip_open_part", {
+          _part: data.part,
+        })
+      : await strongCall<{ bucket: string; path: string }>(context, "transfer_slip_open", {
+          _disbursement: data.row,
+        });
     if (!res.ok) return res;
     if (!ownPath(res.data, data.row)) return fail("failed");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

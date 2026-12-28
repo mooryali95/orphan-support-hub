@@ -206,7 +206,7 @@ BEGIN
   IF public.transfer_received_state(_batch) = 'ok' AND EXISTS (SELECT 1 FROM public.transfer_batch_shares(_batch, 'ok') s WHERE s.took) THEN
     PERFORM public.transfer_ask_again(_batch, 'over'); END IF;
   PERFORM public.transfer_log('received', 'batch', _batch, _b.country_code, NULL, jsonb_build_object('on', _received_on,
-    'amount', _amount, 'currency', _currency, 'before', _b.received_amount, 'platform_rate', _fx, 'state', public.transfer_received_state(_batch),
+    'amount', _amount, 'currency', _currency, 'before', CASE WHEN _b.received_currency = _currency THEN _b.received_amount END, 'platform_rate', _fx, 'state', public.transfer_received_state(_batch),
     'doubt', public.transfer_rate_doubt(_batch)));
   PERFORM public.transfer_close_check(_batch);
   PERFORM public.transfer_accept_tell(_batch);

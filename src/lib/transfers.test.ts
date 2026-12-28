@@ -17,6 +17,7 @@ import {
   orgKept,
   orgMissing,
   orgProgress,
+  lastHanded,
   orgRowState,
   photoState,
   rateGap,
@@ -30,6 +31,7 @@ import {
   type BatchScreen,
   type LineRow,
   type OrgRow,
+  type Waits,
   type TransferBoard,
   type TransferReturn,
 } from "@/lib/transfers";
@@ -378,9 +380,43 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       { action: "decide_return", count: 1 },
     ],
     [
-      "وصل ناقصاً بعملته: يُؤكَّد ما سُلّم كاملاً",
+      // نصيبُ كلّ أسرةٍ صار أقلّ ممّا أُرسل: ما سُلّم كاملاً أكثر من نصيبه، فينتظر من يقبل المبلغ.
+      "وصل ناقصاً بعملته: لا يُؤكَّد تسليمٌ حتى يُقبل",
       { batch: less, can: { confirm: true }, lines: [line(1, { row: handed })] },
-      { action: "confirm", count: 1 },
+      { action: "wait_accept" },
+    ],
+    [
+      "وتسليمٌ لم يُكتب بعد لا يؤخّر القبول",
+      { batch: less, can: { accept_received: true }, lines: [line(1, { row: row() })] },
+      { action: "accept" },
+    ],
+    [
+      "نقصٌ لن يعود لا يُقرّ قبل أن يُقبل ما وصل",
+      {
+        batch: less,
+        can: { confirm: true },
+        returns: [back({ kind: "shortfall", bank_ref: null, amount: 5 })],
+      },
+      { action: "wait_accept" },
+    ],
+    [
+      "لم يصل من نصيب أسرةٍ شيء: لا تُنتظر، ويُقترح نقصها",
+      {
+        batch: { ...less, received_state: "accepted" },
+        can: { propose_return: true },
+        lines: [line(1, { row: row({ due: 0, empty: true }) }), line(2, { row: row() })],
+      },
+      { action: "shortfall", count: 1 },
+    ],
+    [
+      "زاد نصيب أسرةٍ بعد أن أُكّد: يُنتظر باقيها",
+      {
+        batch: { ...less, received_state: "accepted" },
+        can: { propose_return: true },
+        lines: [line(1, { row: row({ status: "delivered", handed_on: "2026-12-05", more: 5 }) })],
+        account: money(5),
+      },
+      { action: "wait_handover", count: 1 },
     ],
     [
       "ثم لا يُغلق حتى يُقبل",
@@ -620,12 +656,22 @@ describe("صفّ الطفل عند الجهة", () => {
     slip: false,
     problem: null,
     return_pending: false,
+    short: false,
+    more: null,
+    parts: [],
     ...over,
   });
 
   it("ما ينقصه أوّلاً: لم يُسجَّل، أو سُلّم أقلّ من المستحقّ", () => {
     expect(orgRowState(r())).toBe("todo");
-    expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 49.99 }))).toBe("short");
+    // النقص تقوله القاعدة: قد يزيد النصيب بعد أن سُلّم، فما سُلّم كاملاً يومها ليس ناقصاً.
+    expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 49.99, short: true }))).toBe(
+      "short",
+    );
+    expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 49, more: 1 }))).toBe("more");
+    expect(orgRowState(r({ status: "delivered", handed_on: "2026-12-05", more: 1 }))).toBe("more");
+    expect(orgRowState(r({ due: 0 }))).toBe("empty");
+    expect(orgRowState(r({ due: null }))).toBe("todo");
     expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 50 }))).toBe("sent");
     expect(orgRowState(r({ problem: "other" }))).toBe("problem");
     expect(orgRowState(r({ status: "waiting_family", problem: "family_unreachable" }))).toBe(
@@ -639,14 +685,33 @@ describe("صفّ الطفل عند الجهة", () => {
   it("كم بقي، ومن التالي", () => {
     const rows = [
       r({ id: "a", status: "delivered" }),
-      r({ id: "b", handed_on: "2026-12-05", handed_amount: 20 }),
+      r({ id: "b", handed_on: "2026-12-05", handed_amount: 20, short: true }),
       r({ id: "c" }),
     ];
-    expect(orgProgress({ rows })).toEqual({ done: 1, of: 3, left: 2, nextId: "b" });
+    const of = (rows: OrgRow[], waits: Waits | null = null) => ({ rows, waits });
+    expect(orgProgress(of(rows))).toEqual({ done: 1, of: 3, left: 2, nextId: "b" });
     // حُفظ «ب» ناقصاً: التالي «ج» لا «ب» نفسه؛ وبعد «ج» يعود إلى «ب».
-    expect(nextOrgRow(rows, "b")).toBe("c");
-    expect(nextOrgRow(rows, "c")).toBe("b");
-    expect(nextOrgRow([r({ id: "a" })], "a")).toBeNull();
+    expect(nextOrgRow(of(rows), "b")).toBe("c");
+    expect(nextOrgRow(of(rows), "c")).toBe("b");
+    expect(nextOrgRow(of([r({ id: "a" })]), "a")).toBeNull();
+  });
+
+  it("وما وصل ينتظر من يقبله: لا يُطلب تسليمٌ جديد، ويبقى العدد صادقاً", () => {
+    const rows = [
+      r({ id: "a", due: null, handed_on: "2026-12-05", handed_amount: 50 }),
+      r({ id: "b", due: null }),
+      r({ id: "c", due: null, slip_refused: "التوقيع ناقص" }),
+    ];
+    expect(orgProgress({ rows, waits: "short" })).toEqual({ done: 1, of: 3, left: 1, nextId: "c" });
+    expect(nextOrgRow({ rows, waits: "short" }, "a")).toBe("c");
+    expect(orgProgress({ rows, waits: null })).toMatchObject({ left: 2, nextId: "b" });
+  });
+
+  it("ما في الإيصال الأخير وحده: المجموع ناقصاً ما سُلّم قبله", () => {
+    const part = { handed_on: "2026-12-05", amount: 33.33, confirmed: true };
+    expect(lastHanded(50, [part])).toBe(16.67);
+    expect(lastHanded(50, undefined)).toBe(50);
+    expect(lastHanded(null, [])).toBe(0);
   });
   it("ما حُفظ لأسرةٍ لم يُوصل إليها يبقى ظاهراً بعد أن يكتمل التحويل", () => {
     const kept = r({ id: "b", problem: "family_unreachable" });
@@ -717,16 +782,23 @@ describe("إيصالٌ أُعيد إلى الجهة", () => {
     slip: false,
     problem: null,
     return_pending: false,
+    short: false,
+    more: null,
+    parts: [],
     ...over,
   });
   it("ينتظر الجهة كغير المسجَّل، ويُقال إنه أُعيد", () => {
     const back = r({ slip_refused: "التوقيع ناقص" });
     expect(orgRowState(back)).toBe("refused");
-    expect(orgProgress({ rows: [back] })).toMatchObject({ done: 0, left: 1, nextId: "r1" });
-    // وبعد تسجيلٍ جديد لا يبقى «أُعيد»، ولو بقي السبب في الصفّ.
-    expect(orgRowState(r({ slip_refused: "x", handed_on: "2026-12-06", handed_amount: 50 }))).toBe(
-      "sent",
-    );
+    expect(orgProgress({ rows: [back], waits: null })).toMatchObject({
+      done: 0,
+      left: 1,
+      nextId: "r1",
+    });
+    // إيصالُ تسليمٍ ثانٍ رُدّ والأوّل مؤكَّد: ينتظر الجهة أيضاً. والتسجيل الجديد تمحو به القاعدة السبب.
+    const first = { status: "delivered", handed_on: "2026-12-06", handed_amount: 30 } as const;
+    expect(orgRowState(r({ ...first, slip_refused: "التوقيع ناقص" }))).toBe("refused");
+    expect(orgRowState(r({ handed_on: "2026-12-06", handed_amount: 50 }))).toBe("sent");
   });
 });
 
@@ -734,7 +806,7 @@ describe("سجلّ التحويل", () => {
   it("كلّ خطوةٍ تكتبها القاعدة على تحويلٍ أو سطرٍ أو مالٍ عائد لها كلمتها", () => {
     const dir = "supabase/migrations";
     const sql = readdirSync(dir)
-      .filter((f) => /^202612302/.test(f) || /^202612303/.test(f))
+      .filter((f) => /^20261230[2-4]/.test(f))
       .map((f) => readFileSync(`${dir}/${f}`, "utf8"))
       .join("\n");
     const found = [...sql.matchAll(/transfer_log\(\s*'([a-z_]+)',\s*'(batch|line|return)'/g)].map(

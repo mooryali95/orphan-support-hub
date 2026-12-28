@@ -73,6 +73,8 @@ export const TRANSFER_CODES = [
   "received_first",
   "bad_problem",
   "over_received",
+  "below_handed",
+  "batch_closed",
   "slip_type",
   "slip_size",
   "slip_missing",
@@ -86,6 +88,7 @@ export const TRANSFER_CODES = [
   "handover_missing",
   "short_handover",
   "received_unverified",
+  "share_empty",
   "return_pending",
   "handover_marked",
   "problem_missing",
@@ -232,6 +235,10 @@ export type LineRow = {
   handed_currency: string | null;
   due: number | null;
   short: boolean | null;
+  /** زاد نصيبُه بعد أن سُلّم، أو رُدّت صورةُ تسليمه الثاني: ما بقي له عند الجهة. */
+  more?: number | null;
+  /** لم يصل من نصيبه شيء: يُقترح نقصه ويُقرّ، ولا يُنتظر له تسليم. */
+  empty?: boolean;
   problem: HandoverProblem | null;
   waiting_reason: string | null;
   slip: boolean;
@@ -329,9 +336,12 @@ export const LOG_ACTIONS = [
   "record",
   "record_refused",
   "received",
+  "received_again",
+  "received_late",
   "received_accept",
   "handover",
   "handover_problem",
+  "handover_withdrawn",
   "family_wait",
   "slip_open",
   "slip_refuse",
@@ -346,6 +356,11 @@ export const LOG_ACTIONS = [
   "batch_reopened",
 ] as const;
 export type LogAction = (typeof LOG_ACTIONS)[number];
+/** لِمَ ينتظر ما وصل مديراً يقبله: نقص، أو سعرٌ لا يُصدَّق، أو أسرةٌ أخذت أكثر من نصيبها، أو أُنقص المكتوب، أو وصل جزءٌ بعد الإغلاق. */
+export const WAITS = ["short", "rate", "over", "lowered", "late"] as const;
+export type Waits = (typeof WAITS)[number];
+/** تسليمٌ سبق هذا الذي في الصفّ: بيومه ومبلغه وإيصاله. */
+export type HandedPart = { handed_on: string; amount: number; confirmed: boolean };
 export type Said = { at: string; mine: boolean; who: string | null; reason: string | null };
 export type BatchScreen = {
   batch: {
@@ -405,6 +420,16 @@ export type BatchScreen = {
   named: { prepare: string[]; approve: string[]; confirm: string[] } | null;
   /** من كتب سعر المنصّة الذي يُقاس به ما وصل. */
   rate_by?: string | null;
+  /** ما يراه من يقبل قبل أن يقبل: لِمَ، وكم كان المكتوب قبله، ومن أخذ أكثر من نصيبه، وكم صفّاً يقلّ نصيبه أو لا يصله شيء. */
+  asks?: {
+    why: Waits;
+    before: number | null;
+    over: { line_no: number; handed: number; share: number }[];
+    less: number;
+    empty: number;
+  } | null;
+  /** تسليماتٌ سبقت الأخير، برقم الصفّ. */
+  parts?: Record<string, (HandedPart & { id: string; currency: string })[]> | null;
   refs: Record<
     string,
     {
@@ -435,6 +460,11 @@ export type OrgRow = {
   slip_refused?: string | null;
   problem: HandoverProblem | null;
   return_pending: boolean;
+  /** سُلّم أقلّ من نصيبٍ كان معروفاً يومها. تقوله القاعدة، ولا يُحسب هنا. */
+  short: boolean;
+  /** ما بقي لأسرةٍ سُلّم لها من قبل. */
+  more: number | null;
+  parts: HandedPart[];
 };
 export type OrgBatch = {
   id: string;
@@ -448,6 +478,10 @@ export type OrgBatch = {
   received_currency: string | null;
   /** المُرسل ناقصاً ما أعاده البنك قبل أن يصل الجهة. */
   expected: number;
+  /** ينتظر ما وصل من يقبله: لا نصيب يُعرض، ولا يُبدأ تسليمٌ جديد، وما سُلّم يُكتب. */
+  waits: Waits | null;
+  /** ما بقي ممّا وصل بعد ما كُتب تسليمُه وما عاد. */
+  left: number | null;
   undistributed: number | null;
   /** ما يُطلب إعادته: لا نصيب من لم يكتمل تسليمُه ولا باقي التقريب. */
   leftover: number | null;
@@ -529,10 +563,11 @@ export type StepView = {
   kept?: number;
 };
 
-/** صفٌّ لا ينتظر الجهة: سُلّم كاملاً، أو قالت لِمَ لم يُسلَّم، أو عاد ماله. */
+/** صفٌّ لا ينتظر الجهة: سُلّم كاملاً، أو قالت لِمَ لم يُسلَّم، أو عاد ماله، أو لم يصل من نصيبه شيء. */
 const handled = (r: LineRow) =>
   !(r.status !== "delivered" && r.short) &&
-  (r.status !== "transferred" || r.handed_on !== null || r.problem !== null);
+  !((r.more ?? 0) > 0) &&
+  (r.status !== "transferred" || r.handed_on !== null || r.problem !== null || r.empty === true);
 
 /** سطر الخطوات السبع: ما تمّ ومن عمله ومتى، وواحدةٌ فقط هي «الآن». */
 export function batchSteps(s: BatchScreen): StepView[] {
@@ -604,17 +639,19 @@ export type NextAction =
 /** `why`: لِمَ لا يعمل القارئ هذه الخطوة بنفسه، حين تنتظر غيره. */
 export type Next = { action: NextAction; count?: number; why?: TransferCode | null };
 
-/** ما وصل على غير سعره لا يُؤكَّد عليه تسليمٌ ولا عائد حتى يُقبل. */
-const unverified = (s: Pick<BatchScreen, "batch">) => s.batch.received_state === "unverified";
+/** ما وصل ناقصاً أو على غير سعره لا يُؤكَّد عليه تسليمٌ حتى يُقبل: لا يُعرف نصيب أحد. */
+const waiting = (s: Pick<BatchScreen, "batch">) =>
+  ["short", "unverified"].includes(s.batch.received_state ?? "");
 
 /** صفٌّ ينتظر المؤكِّد: سُلّم كاملاً بإيصال، أو قالت الجهة لِمَ لم يُسلَّم. الناقص تكمله الجهة أولاً. */
 export const awaitsConfirm = (r: LineRow, s: Pick<BatchScreen, "batch">) =>
   !r.return_pending &&
+  !r.empty &&
   ((r.status === "transferred" && r.problem !== null && r.handed_on === null) ||
     ((r.status === "transferred" || r.status === "waiting_family") &&
       r.handed_on !== null &&
       !r.short &&
-      !unverified(s)));
+      !waiting(s)));
 
 /**
  * ما وصل بعملةٍ أخرى مقيساً على سعر المنصّة: كم كان يجب أن يصل، والفرق بالعملتين، ونسبته. سالبٌ حين نقص.
@@ -663,10 +700,23 @@ export function gapOf(s: Pick<BatchScreen, "batch" | "account">): {
 }
 /** وصل ناقصاً ولم يُقبل: لا يُعرف كم نصيبُ كلّ طفلٍ ممّا وصل. وما عاد قبل أن يصل (لا مستحقّ له) لا يعنيه. */
 export const shareUnknown = (r: Pick<LineRow, "due">, s: Pick<BatchScreen, "batch">) =>
-  r.due !== null && ["short", "unverified"].includes(s.batch.received_state ?? "");
-/** صفوفٌ عاد نصيبها ناقصاً ولم يُقترح لنقصها شيء. */
+  r.due !== null && waiting(s);
+/** صفوفٌ عاد نصيبها ناقصاً أو لم يصل منه شيء، ولم يُقترح لنقصها شيء. */
 export const shortRows = (s: Pick<BatchScreen, "lines">) =>
-  s.lines.filter((l) => l.row && cents(l.row.missing) > 0 && !l.row.return_pending);
+  s.lines.filter(
+    (l) => l.row && (cents(l.row.missing) > 0 || l.row.empty === true) && !l.row.return_pending,
+  );
+
+/**
+ * يُؤكَّد هذا العائد الآن؟ ما عاد بعملة التحويل عاد قبل أن يصل الجهة، فلا علاقة له بسعر ما وصلها. ونقصٌ لن يعود لا يُعرف
+ * قدره حتى يُقبل ما وصل.
+ */
+export const decidable = (
+  r: Pick<TransferReturn, "kind" | "currency">,
+  s: Pick<BatchScreen, "batch">,
+) =>
+  !(s.batch.received_state === "unverified" && r.currency !== s.batch.currency) &&
+  !(s.batch.received_state === "short" && r.kind === "shortfall");
 
 /** خطوةٌ واحدة في كلّ لحظة: ما يعمله القارئ الآن، أو من ينتظره التحويل. */
 export function nextAction(s: BatchScreen): Next {
@@ -697,10 +747,7 @@ export function nextAction(s: BatchScreen): Next {
   // نصيبُ أسرةٍ كانت تنتظر قد يعود بعد أن اكتمل التحويل، فلا يُقال «اكتمل» وقرارٌ عليه ينتظر.
   if (s.batch.closed_at && pending.length === 0) return { action: "closed" };
   const canConfirm = s.can.confirm && !s.why.confirm;
-  // ما عاد بعملة التحويل عاد قبل أن يصل الجهة، فلا علاقة له بسعر ما وصلها.
-  const decide = pending.filter(
-    (r) => !r.mine && (!unverified(s) || r.currency === s.batch.currency),
-  );
+  const decide = pending.filter((r) => !r.mine && decidable(r, s));
   const onlyShort = (list: TransferReturn[]) => list.every((r) => r.kind === "shortfall");
   if (canConfirm && decide.length > 0)
     return {
@@ -710,20 +757,20 @@ export function nextAction(s: BatchScreen): Next {
   const ready = rows.filter((r) => awaitsConfirm(r, s)).length;
   if (ready > 0 && canConfirm) return { action: "confirm", count: ready };
   if (s.can.accept_received) return { action: "accept" };
-  if (arrived === "unverified") return { action: "wait_accept" };
+  if (waiting(s)) return { action: "wait_accept" };
   if (ready > 0) return { action: "wait_confirm", count: ready, why: s.why.confirm };
   if (pending.length > 0)
     return { action: onlyShort(pending) ? "wait_shortfall" : "wait_return", count: pending.length };
   const open = rows.some((r) => r.status === "transferred");
   if (!s.batch.received_on && open) return { action: "wait_received" };
+  // من لم يصل من نصيبه شيء لا ينتظر أحداً: يُحسم والبقيّةُ تُسلَّم.
+  const short = shortRows(s);
+  if (s.can.propose_return && short.some((l) => l.row?.empty))
+    return { action: "shortfall", count: short.length };
   const left = rows.filter((r) => !handled(r)).length;
   if (left > 0) return { action: "wait_handover", count: left };
-  if (gapOf(s) === null && arrived === "short") return { action: "wait_accept" };
   if (!s.can.propose_return) return { action: "wait_remainder" };
-  const short = shortRows(s);
-  const missing = short.filter((l) => l.row && !shareUnknown(l.row, s)).length;
-  if (missing > 0) return { action: "shortfall", count: missing };
-  return { action: short.length > 0 ? "wait_accept" : "remainder" };
+  return short.length > 0 ? { action: "shortfall", count: short.length } : { action: "remainder" };
 }
 
 /* ── ما يلزم قبل أوّل تحويل ─────────────────────────────────────────── */
@@ -830,45 +877,57 @@ export type OrgRowState =
   | "todo"
   | "refused"
   | "short"
+  | "more"
+  | "empty"
   | "sent"
   | "problem"
   | "confirmed"
   | "waiting"
   | "returned"
   | "return_pending";
-/** ما ينقصه فعلٌ من الجهة: لم يُسجَّل، أو أُعيد إيصاله، أو سُلّم أقلّ من المستحقّ. */
-const ORG_TODO: OrgRowState[] = ["todo", "refused", "short"];
+/** ما ينقصه فعلٌ من الجهة: لم يُسجَّل، أو أُعيد إيصاله، أو سُلّم أقلّ من المستحقّ، أو زاد نصيبه بعد تسليمه. */
+const ORG_TODO: OrgRowState[] = ["todo", "refused", "short", "more"];
+/** ما وصل ينتظر من يقبله: لا يُطلب تسليمٌ جديد. وإيصالٌ رُدّ يُصوَّر من جديد. */
+const orgAsks = (r: OrgRow, waits: Waits | null) => {
+  const state = orgRowState(r);
+  return waits === null ? ORG_TODO.includes(state) : state === "refused";
+};
 
 /** حالة صفّ الطفل كما تراه الجهة: ما ينقصه أوّلاً. */
 export function orgRowState(r: OrgRow): OrgRowState {
-  if (r.status === "delivered") return "confirmed";
   if (r.status === "returned") return "returned";
   if (r.return_pending) return "return_pending";
-  if (r.handed_on !== null)
-    return r.due !== null && cents(r.handed_amount) < cents(r.due) ? "short" : "sent";
+  if (r.slip_refused) return "refused";
+  if (r.short) return "short";
+  if ((r.more ?? 0) > 0) return "more";
+  if (r.status === "delivered") return "confirmed";
+  if (r.handed_on !== null) return "sent";
+  if (r.due === 0) return "empty";
   if (r.status === "waiting_family") return "waiting";
-  if (r.problem !== null) return "problem";
-  return r.slip_refused ? "refused" : "todo";
+  return r.problem !== null ? "problem" : "todo";
 }
+/** ما في الإيصال الأخير وحده: المجموع ناقصاً ما سُلّم قبله. */
+export const lastHanded = (total: number | null, parts: { amount: number }[] | undefined) =>
+  (cents(total) - (parts ?? []).reduce((a, p) => a + cents(p.amount), 0)) / 100;
 
 /** بعد حفظ صفّ: التالي الذي ينقصه شيء، بعده ثم من أوّل القائمة. الصفّ نفسه لا يعود فوراً. */
-export function nextOrgRow(rows: OrgRow[], after: string): string | null {
-  const at = rows.findIndex((r) => r.id === after);
-  const order = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))];
-  return order.find((r) => ORG_TODO.includes(orgRowState(r)))?.id ?? null;
+export function nextOrgRow(b: Pick<OrgBatch, "rows" | "waits">, after: string): string | null {
+  const at = b.rows.findIndex((r) => r.id === after);
+  const order = [...b.rows.slice(at + 1), ...b.rows.slice(0, Math.max(at, 0))];
+  return order.find((r) => orgAsks(r, b.waits))?.id ?? null;
 }
 
 export type OrgProgress = {
   done: number;
   of: number;
-  /** عدد ما ينقصه فعلٌ من الجهة (`ORG_TODO`). */
+  /** عدد ما ينقصه فعلٌ من الجهة الآن. */
   left: number;
   nextId: string | null;
 };
-export function orgProgress(b: Pick<OrgBatch, "rows">): OrgProgress {
-  const need = b.rows.filter((r) => ORG_TODO.includes(orgRowState(r)));
+export function orgProgress(b: Pick<OrgBatch, "rows" | "waits">): OrgProgress {
+  const need = b.rows.filter((r) => orgAsks(r, b.waits));
   return {
-    done: b.rows.length - need.length,
+    done: b.rows.filter((r) => !ORG_TODO.includes(orgRowState(r))).length,
     of: b.rows.length,
     left: need.length,
     nextId: need[0]?.id ?? null,
