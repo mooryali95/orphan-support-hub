@@ -338,7 +338,7 @@ BEGIN
      > (SELECT count(*) FROM public.notifications n WHERE n.entity_id = r.s AND n.entity IN ('sponsorship_charge_mistake', 'sponsorship_transfer_taken', 'sponsorship_transfer_back'));
   IF _t IS NOT NULL THEN PERFORM pg_temp.broken('هـ عاد مالُه ولم يُقل له', _t); END IF;
   -- د) ما يُعرض عن الطفل هو ما بقي.
-  FOR _k IN SELECT k.*, public.child_offer(k.id) AS o, pg_temp.others(k.id, NULL, NULL) AS on_it, pg_temp.others(k.id, NULL, NULL, true) AS paid, pg_temp.need_of(k.id) AS need FROM pg_temp.cp_kid k ORDER BY k.n LOOP
+  FOR _k IN SELECT k.*, public.child_offer(k.id) AS o, pg_temp.others(k.id, NULL, NULL) AS on_it, (SELECT COALESCE(sum(s.amount), 0) FROM public.sponsorships s WHERE s.orphan_id = k.id AND s.type <> 'one_time' AND s.status IN ('active', 'paused')) AS paid, pg_temp.need_of(k.id) AS need FROM pg_temp.cp_kid k ORDER BY k.n LOOP
     IF (_k.o->>'room')::numeric <> GREATEST(_k.need - _k.on_it, 0) OR (_k.o->>'guest')::boolean <> (_k.on_it = 0 AND (SELECT status = 'approved' FROM public.orphans WHERE id = _k.id))
        OR _k.o->>'state' <> (CASE WHEN _k.on_it = 0 THEN 'open' WHEN _k.on_it < _k.need THEN 'part' WHEN _k.paid < _k.need THEN 'reserved' ELSE 'full' END) THEN
       PERFORM pg_temp.broken('د ما تعرضه صفحة الطفل', 'طفل ' || _k.n || ' عليه ' || _k.on_it || ' من ' || _k.need || ' وتقول ' || _k.o::text); END IF;

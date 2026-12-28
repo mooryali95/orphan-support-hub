@@ -9,7 +9,7 @@ import { defineCopy, useCopy } from "@/lib/locale";
 const COPY = defineCopy("components/sponsorship/ChildOffer", {
   ar: {
     reserved:
-      "هذا الطفل محجوزٌ الآن: كافلٌ يُتمّ دفعه له. إن لم يُتمّه عاد الطفل ينتظر كافلاً. واختر الآن طفلاً آخر.",
+      "هذا الطفل محجوزٌ الآن لكافلٍ غيرك. إن لم تتمّ كفالته عاد ينتظر كافلاً. اختر الآن طفلاً آخر.",
     request: "لك طلبٌ لهذا الطفل لم تبدأ به الكفالة بعد.",
     sponsorship: "أنت تكفل هذا الطفل.",
     openMine: "افتحه في «أثري»",
@@ -22,7 +22,7 @@ const COPY = defineCopy("components/sponsorship/ChildOffer", {
   },
   en: {
     reserved:
-      "This child is reserved now: a sponsor is completing a payment. If it is not completed, the child waits for a sponsor again. Choose another child now.",
+      "This child is held for another sponsor now. If that sponsorship does not go through, the child will wait for a sponsor again. Choose another child now.",
     request: "You have a request for this child, and its sponsorship has not started yet.",
     sponsorship: "You sponsor this child.",
     openMine: "Open it in “My impact”",

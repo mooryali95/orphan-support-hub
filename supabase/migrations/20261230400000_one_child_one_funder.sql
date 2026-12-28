@@ -515,8 +515,9 @@ END $$;
 CREATE FUNCTION public.child_offer(_orphan uuid, _device text DEFAULT NULL) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT jsonb_build_object('need', o.monthly_need, 'currency', o.currency, 'room', r.room,
+           -- محجوزٌ لغيره كما تسمّيه بطاقته في الدليل، دفع من حجزه أو لم يدفع بعد.
            'state', CASE WHEN r.room > 0 THEN CASE WHEN r.room < o.monthly_need THEN 'part' ELSE 'open' END
-                         WHEN public.child_room(o.id, m.mine, true) > 0 THEN 'reserved' ELSE 'full' END,
+                         WHEN o.funded_monthly < o.monthly_need THEN 'reserved' ELSE 'full' END,
            -- كفالة الضيف للطفل كلّه.
            'guest', o.status = 'approved' AND r.room = o.monthly_need,
            'mine', (SELECT jsonb_build_object('id', s.id, 'state', CASE s.status WHEN 'pending_payment' THEN 'request' ELSE 'sponsorship' END)

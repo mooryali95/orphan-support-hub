@@ -281,6 +281,8 @@ BEGIN
     FROM truth t JOIN public.orphans o USING (id) LEFT JOIN cards c USING (id) LEFT JOIN open_list l USING (id)
    WHERE c.gap IS DISTINCT FROM t.room OR (public.child_offer(o.id)->>'room')::numeric <> t.room OR (l.id IS NOT NULL) <> (t.room > 0)
       OR c.reserved <> (t.room = 0 AND o.funded_monthly < o.monthly_need)
+      -- والصفحة تسمّيه كما تسمّيه بطاقته: محجوزٌ أو اكتمل، دفع من حجزه أو لم يدفع بعد.
+      OR public.child_offer(o.id)->>'state' <> CASE WHEN t.room = o.monthly_need THEN 'open' WHEN t.room > 0 THEN 'part' WHEN c.reserved THEN 'reserved' ELSE 'full' END
       OR public.guest_child_free(o.id) <> (t.room = o.monthly_need AND o.status = 'approved');
   PERFORM pg_temp.need(_bad IS NULL, 'ما يُعرض غيرُ ما يُقبل', _bad);
   -- والاقتراح: لا يُقترح من لا يسع أحداً، وما يُقال «بقي» هو ما بقي.
