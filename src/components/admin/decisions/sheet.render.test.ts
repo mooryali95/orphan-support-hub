@@ -100,9 +100,19 @@ it("ما يُغلقه خبرُ المزوّد وحده لا زرَّ يُغلق�
     qc.setQueryData(["money-issue-kind", "m1"], kind);
     return read(createElement(DecisionPanel, { item, onDone: () => {} }), qc);
   };
-  for (const kind of ["refund_due", "second_subscription"]) {
+  for (const kind of ["second_subscription", "charge_stop_failed"]) {
     expect(sheet(kind)).toContain("يُغلق البند وحده");
     expect(sheet(kind)).not.toContain("أُغلق: عولج");
   }
-  expect(sheet("child_exit")).toContain("أُغلق: عولج");
+  for (const kind of [
+    "child_exit",
+    "charge_after_end",
+    "charge_stop_lifted_quiet",
+    "refund_twice",
+  ]) {
+    expect(sheet(kind)).toContain("أُغلق: عولج");
+    expect(sheet(kind)).not.toContain("كسبنا المنازعة");
+  }
+  for (const kind of ["payment_disputed", "refund_twice_disputed"])
+    expect(sheet(kind)).toContain("كسبنا المنازعة");
 });

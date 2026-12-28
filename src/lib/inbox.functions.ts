@@ -12,7 +12,7 @@ type RpcClient = {
   rpc: (
     fn: string,
     args?: Record<string, unknown>,
-  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  ) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 };
 const rpc = (client: unknown) => client as RpcClient;
 
@@ -71,26 +71,38 @@ export const resolveMoneyIssue = createServerFn({ method: "POST" })
       _issue: data.id,
       _note: data.note,
     });
-    return error ? { ok: false as const, error: error.message } : { ok: true as const };
+    return error
+      ? { ok: false as const, error: refusedClose(error.code) ?? error.message }
+      : { ok: true as const };
   });
 
+/** بندٌ أُغلق أو تغيّر حاله بينما يكتب المدير: «حاول من جديد» لا تنفعه. */
+export function refusedClose(code: string | undefined): "gone" | "changed" | null {
+  return code === "P0002" ? "gone" : code === "55000" ? "changed" : null;
+}
+
 /**
- * نوع البند المالي، ليعرض الصندوق ما يخصّه (كسب منازعةٍ مثلاً). الإدارة وحدها تقرأ البنود.
- * ومبلغٌ يجب ردّه وقد وصل بتحويلٍ بنكي نوعٌ وحده: لا لوحةَ مزوّدٍ يُردّ منها.
+ * نوع البند كما يُعرض، بشرحه وأزراره. خصمٌ لم يؤكَّد إيقافه وزال سببه (`lifted`) يُغلقه مدير، بما قيل للكافل. وما خرج
+ * مرّتين بمنازعةٍ يُسجَّل كسبُها من بنده.
  */
+export function moneyIssueKind(row: { kind: string; detail: unknown }): string {
+  const d = (row.detail ?? {}) as { lifted?: string; over?: Record<string, unknown> };
+  if (row.kind === "charge_stop_failed" && d.lifted) return `charge_stop_lifted_${d.lifted}`;
+  if (row.kind === "refund_twice" && d.over?.["dispute"] != null) return "refund_twice_disputed";
+  return row.kind;
+}
+
+/** الإدارة وحدها تقرأ البنود. */
 export const getMoneyIssueKind = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("money_issues")
-      .select("kind, provider")
+      .select("kind, detail")
       .eq("id", data.id)
       .maybeSingle();
-    if (error || !row) return null;
-    return row.kind === "refund_due" && row.provider === "manual"
-      ? "bank_refund_due"
-      : (row.kind as string);
+    return error || !row ? null : moneyIssueKind(row);
   });
 
 /**
@@ -107,7 +119,9 @@ export const markDisputeWon = createServerFn({ method: "POST" })
       _issue: data.id,
       _note: data.note,
     });
-    return error ? { ok: false as const, error: error.message } : { ok: true as const };
+    return error
+      ? { ok: false as const, error: refusedClose(error.code) ?? error.message }
+      : { ok: true as const };
   });
 
 /** عطلُه عطل: لو عاد قائمةً فارغة لقرأ المدير «لا شيء ينتظرك» وفيه ردٌّ ومنازعة. */

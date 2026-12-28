@@ -6,7 +6,7 @@ import { Check, ExternalLink, Loader2, X } from "lucide-react";
 
 import { AccessDecision } from "@/components/protection/AccessDecision";
 import { contextFields } from "@/components/admin/decisions/context-fields";
-import { MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
+import { CLOSES_ITSELF, MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
 import { inboxLine } from "@/components/admin/today/inbox-line";
 import { TransferReconcile } from "@/components/admin/TransferReconcile";
 import { Button } from "@/components/ui/button";
@@ -42,18 +42,12 @@ const ChargeHoldDecision = lazy(() =>
   })),
 );
 
-/** لمبلغٍ يجب ردّه وقد وصل بتحويلٍ بنكي */
+/** لمبلغٍ وُعد صاحبه بردّه: من لوحة المزوّد، أو بتحويلٍ بنكي */
 const BankRefundDecision = lazy(() =>
   import("@/components/admin/decisions/BankRefundDecision").then((m) => ({
     default: m.BankRefundDecision,
   })),
 );
-
-/**
- * تُغلق بخبر المزوّد وحده. إغلاقها بملاحظة يُنسي مالاً وُعد صاحبه بردّه، أو اشتراكاً ثانياً ما زال يخصم:
- * لا يُطلب إلغاؤه حين تنتهي الكفالة، ويُقال لصاحبها «لا يُخصم منك شيء».
- */
-const CLOSES_ITSELF = new Set(["refund_due", "second_subscription"]);
 
 const FIELD_LABELS: Record<string, string> = {
   name: "الاسم",
@@ -339,7 +333,10 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
     const data = { id: item.id, note: note.trim() };
     const res = await (won ? disputeWon({ data }) : resolve({ data })).catch(() => null);
     setBusy(false);
-    if (!res?.ok) return setProblem(won ? c.wonFailed : c.closeFailed);
+    if (!res?.ok) {
+      const moved = res && { gone: c.gone, changed: c.changed }[res.error as "gone"];
+      return setProblem(moved ?? (won ? c.wonFailed : c.closeFailed));
+    }
     toast.success(won ? c.wonSaved : c.closed);
     await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
     onDone();
@@ -347,11 +344,11 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   // قبل أن يُعرف نوعه لا يُعرض زرٌّ قد لا يصحّ له.
   if (isPending) return <Skeleton className="mt-6 h-40 rounded-xl" />;
   // لوحاهما يقولان المبلغ وأشهره بأنفسهما، فلا يُعاد سطر القائمة فوقهما.
-  if (kind === "charge_held_month" || kind === "bank_refund_due")
+  if (kind === "charge_held_month" || kind === "refund_due")
     return (
       <div className="mt-6">
         <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
-          {kind === "bank_refund_due" ? (
+          {kind === "refund_due" ? (
             <BankRefundDecision issueId={item.id} onDone={onDone} />
           ) : (
             <ChargeHoldDecision issueId={item.id} onDone={onDone} />
@@ -359,6 +356,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
         </Suspense>
       </div>
     );
+  const disputed = kind === "payment_disputed" || kind === "refund_twice_disputed";
   const spinner = busy ? (
     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
   ) : (
@@ -393,7 +391,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
             {problem}
           </div>
           <div className="flex flex-wrap gap-2">
-            {kind === "payment_disputed" && (
+            {disputed && (
               <Button
                 className="min-h-11"
                 disabled={busy || note.trim().length < 3}
@@ -404,7 +402,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
               </Button>
             )}
             <Button
-              variant={kind === "payment_disputed" ? "outline" : "default"}
+              variant={disputed ? "outline" : "default"}
               className="min-h-11"
               disabled={busy || note.trim().length < 3}
               onClick={() => act(false)}

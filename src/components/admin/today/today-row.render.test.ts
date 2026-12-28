@@ -27,7 +27,7 @@ const { Row } = await import("./TodayRow");
 
 const NOW = Date.parse("2026-12-23T09:00:00Z");
 const subtitle =
-  "غادر الطفل ولم يُرسل ما دُفع له · ردّوه إلى صاحبه، أو انتظروا بسبب · 45.50 USD · شهر 2026-11";
+  "غادر الطفل ولم يُرسل ما دُفع له · رُدّه إلى صاحبه، أو انتظر بسبب · 45.50 USD · شهر 2026-11";
 const item: QueueItem = {
   key: "inbox:1",
   source: "inbox",

@@ -82,6 +82,30 @@ describe("ردٌّ بتحويلٍ بنكي", () => {
     }
   });
 
+  it("ما دُفع لدى مزوّدٍ يُردّ من لوحته أوّلاً، والبنك بضغطةٍ تقول إن المزوّد لا يردّه", () => {
+    const html = show({ by_provider: true });
+    expect(html).toContain("من لوحة مزوّد الدفع. يُغلق البند وحده");
+    expect(html).toContain("المزوّد لا يردّه: سجّل تحويلًا بنكيًا");
+    expect(html).toContain("يخرج المبلغ مرتين");
+    expect(html).not.toContain("<form");
+    // وما سُجّل خروجه يُؤكَّد، أيّاً كان بابُه الأوّل.
+    const written_ = show({ by_provider: true, amount: 30, recorded: written });
+    expect(written_).toContain("أؤكّد أنه خرج");
+    expect(written_).not.toContain("سجّل تحويلًا بنكيًا");
+  });
+
+  it("تحويلٌ واحد لدفعاتٍ معاً: من يؤكّد يرى مبلغه كلَّه كما في كشف الحساب", () => {
+    const html = show({ amount: 30, recorded: { ...written, payments: 2, total: 80 } });
+    expect(html).toMatch(/بهذا المرجع دفعتان، ومبلغ التحويل كله في كشف الحساب [^.]*80/);
+    expect(show({ amount: 30, recorded: written })).not.toContain("data-bank-refund-whole");
+  });
+
+  it("وما لم يعد مطلوباً وقد خرج لا يُقال عنه إن صفراً مطلوب", () => {
+    const html = show({ amount: 0, recorded: written });
+    expect(html).toContain("لم يعد هذا المبلغ مطلوبًا");
+    expect(html).not.toContain("المطلوب رده الآن");
+  });
+
   it("ولا نقطتان بعد عملةٍ تنتهي بنقطة", () => {
     const sar = show({ currency: "SAR", recorded: null });
     const both = show({ currency: "SAR", recorded: written });
