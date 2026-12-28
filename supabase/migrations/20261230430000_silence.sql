@@ -914,3 +914,23 @@ BEGIN
   IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: admin_safeguarding_candidates'; END IF;
   EXECUTE replace(_def, _old, 'ORDER BY q.name NULLS LAST, q.mail, q.id)');
 END $patch$;
+
+-- §8) اليوم والشهر في الإشعار بالكلام وبيوم الرياض. كان الإيقاف والإنهاء يكتبان «2027-01-25» بيوم UTC، والتقرير «2026-10».
+CREATE OR REPLACE FUNCTION public.notice_day(_day DATE)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $$
+  SELECT extract(day FROM _day)::int || ' ' || public.notice_month(_day);
+$$;
+REVOKE ALL ON FUNCTION public.notice_day(DATE) FROM PUBLIC, anon, authenticated;
+DO $patch$
+DECLARE _p RECORD; _def TEXT;
+BEGIN
+  FOR _p IN SELECT * FROM (VALUES
+      ('public.sponsor_cancel_sponsorship(uuid,text,text)', $a$'تنتهي الكفالة في ' || to_char(_effective AT TIME ZONE 'UTC', 'YYYY-MM-DD')$a$, $a$'تنتهي الكفالة في ' || public.notice_day(public.cc_local_day(_effective))$a$),
+      ('public.sponsor_cancel_sponsorship(uuid,text,text)', $a$'تبقى الكفالة جاريةً حتى ' || to_char(_effective AT TIME ZONE 'UTC', 'YYYY-MM-DD')$a$, $a$'تبقى الكفالة جاريةً حتى ' || public.notice_day(public.cc_local_day(_effective))$a$),
+      ('public.sponsor_pause_sponsorship(uuid,integer)', $a$to_char(_until AT TIME ZONE 'UTC', 'YYYY-MM-DD')$a$, $a$public.notice_day(public.cc_local_day(_until))$a$),
+      ('public.review_progress_report(uuid,text,text)', $a$THEN ' ' || _period ELSE$a$, $a$THEN ' ' || public.notice_month((_period || '-01')::date) ELSE$a$)) v(fn, old, new) LOOP
+    _def := pg_get_functiondef(_p.fn::regprocedure);
+    IF length(_def) - length(replace(_def, _p.old, '')) <> length(_p.old) THEN RAISE EXCEPTION 'patch failed: %', _p.fn; END IF;
+    EXECUTE replace(_def, _p.old, _p.new);
+  END LOOP;
+END $patch$;
