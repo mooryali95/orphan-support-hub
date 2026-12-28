@@ -380,6 +380,22 @@ const ar: Codes = {
       what: "تغيّر النقص بعد أن اقتُرح هذا المبلغ.",
       next: "ارفض هذا الاقتراح. ثم يقترحه المعتمِد من جديد بمبلغه اليوم، أو تعيد الجهة ما بقي عندها.",
     },
+    nothing_recorded: {
+      what: "لا تحويل مسجَّلاً لهذا الطلب، أو أكّده مديرٌ ثانٍ.",
+      next: "حدّث الصفحة لترى أين صار.",
+    },
+    money_recorded: {
+      what: "لهذا الطلب تحويلٌ مسجَّل.",
+      next: "يؤكّده مديرٌ ثانٍ، أو يُسحب التسجيل أوّلاً إن كان لغير صاحبه.",
+    },
+    not_pending: {
+      what: "لم يعد هذا الطلب ينتظر دفعاً.",
+      next: "حدّث الصفحة لترى أين صار.",
+    },
+    page_open: {
+      what: "صفحة الدفع بالبطاقة لهذا الطلب ما زالت مفتوحة، وقد يكون صاحبه يدفع الآن.",
+      next: "تُغلق خلال يومٍ من فتحها. عد بعدها.",
+    },
     failed: { what: "تعذّر الإجراء، ولم يُحفظ شيء.", next: "أعد المحاولة. ما كتبته باقٍ." },
   },
   hold: {
@@ -782,6 +798,22 @@ const en: Codes = {
     gap_changed: {
       what: "The missing amount changed after this proposal was made.",
       next: "Refuse this proposal. The approver then proposes it again at today's amount, or the organization returns what it still holds.",
+    },
+    nothing_recorded: {
+      what: "No transfer is recorded for this request, or a second admin already confirmed it.",
+      next: "Refresh the page to see where it stands now.",
+    },
+    money_recorded: {
+      what: "A transfer is recorded for this request.",
+      next: "A second admin confirms it, or withdraw the record first if it belongs to someone else.",
+    },
+    not_pending: {
+      what: "This request is no longer waiting for a payment.",
+      next: "Refresh the page to see where it stands now.",
+    },
+    page_open: {
+      what: "The card payment page of this request is still open, and its sponsor may be paying.",
+      next: "It closes within a day of being opened. Come back then.",
     },
     failed: {
       what: "That did not work, and nothing was saved.",

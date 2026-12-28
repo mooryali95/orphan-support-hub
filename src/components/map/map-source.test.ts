@@ -13,6 +13,7 @@ const real: Geo = {
       code: "AL",
       total: 12,
       sponsored: 5,
+      waiting: 7,
       small: false,
       gap: 300,
       currency: "EUR",

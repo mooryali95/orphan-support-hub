@@ -269,6 +269,8 @@ export type GeoRegionRow = {
   small: boolean;
   total: number | null;
   sponsored: number | null;
+  /** من تفتحهم قائمة «ينتظرون» (20261230400000). */
+  waiting?: number | null;
   /** طبقات الخريطة (هجرة 0929): الفجوة بالعملة الغالبة، والتسليمات الموثّقة خلال ٩٠ يوماً. */
   gap?: number | string | null;
   currency?: string | null;

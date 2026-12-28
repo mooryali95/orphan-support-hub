@@ -30,16 +30,16 @@ const { GuestReviewPanel } = await import("@/components/admin/GuestReviewPanel")
 const { QuietPanels } = await import("@/components/admin/QuietPanels");
 const { default: FundAllocationsAdmin } = await import("@/components/admin/FundAllocationsAdmin");
 
-const none = async () => ({ allowed: true, rows: [], more: false });
+const none = async () => ({ allowed: true, total: 0, rows: [], more: false });
 const row = {
   id: "s1",
-  orphanName: "طفل",
-  orphanCode: "LK-0101",
+  name: "طفل",
+  code: "LK-0101",
   amount: 35,
   currency: "USD",
   type: "monthly",
-  reference: "ABCD1234",
-  createdAt: "2026-12-01T00:00:00Z",
+  created_at: "2026-12-01T00:00:00Z",
+  mark: "recorded",
 };
 
 /** تبويب التحويلات تحت الدفعة المفتوحة، بما يجيب به الخادم. */
@@ -101,8 +101,10 @@ describe("اللوحات الخاوية تحت الدفعة المفتوحة", (
   });
 
   it("ما فيه عملٌ يظهر كاملاً ولا يُسمّى خاوياً", async () => {
-    const seen = await tab({ awaiting: async () => ({ allowed: true, rows: [row] }) });
-    expect(seen.text).toContain("تحويلات بانتظار التأكيد (1)");
+    const seen = await tab({ awaiting: async () => ({ allowed: true, total: 140, rows: [row] }) });
+    // العدد عددُ من ينتظر كلّهم، لا ما اتّسعت له القائمة
+    expect(seen.text).toContain("تحويلات بانتظار التأكيد (140)");
+    expect(seen.text).toContain("سُجّل من كشف البنك، وينتظر مديراً ثانياً");
     expect(seen.line).not.toContain("تحويلات بانتظار التأكيد");
   });
 

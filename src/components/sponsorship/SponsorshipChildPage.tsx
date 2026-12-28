@@ -44,7 +44,7 @@ import {
   learnedByMonth,
   type SponsorQualification,
 } from "@/lib/scopes.functions";
-import { deliveredShare } from "@/lib/sponsor-center";
+import { deliveredShare, mayPay } from "@/lib/sponsor-center";
 import { sponsorFileLead } from "@/lib/sponsor-file";
 import { listMySponsorships, type MySponsorship } from "@/lib/sponsorships.functions";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
@@ -59,6 +59,9 @@ const LazyPayRoutePanel = lazy(() =>
 const ChargeStopNotice = lazy(() =>
   import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopNotice })),
 );
+
+/** لطلبٍ لم تبدأ به كفالة وحده */
+const RequestNote = lazy(() => import("@/components/sponsorship/RequestState"));
 
 const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
   ar: {
@@ -190,6 +193,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   const s: MySponsorship | undefined = list?.sponsorships.find((x) => x.id === sponsorshipId);
   const { data: verification } = usePublicVerification(orphanId ?? "");
 
+  /** يُدفع له الآن: لم يسبقه غيره ولم يصل تحويله (`my_requests`). */
+  const payable = s ? mayPay(s) : l?.sponsorship.status === "pending_payment";
   const pastDueMonth = usePastDue()[sponsorshipId] ?? null;
   const pay = useDataFn("sponsor.pay", startCheckout);
   const [paying, setPaying] = useState(false);
@@ -280,6 +285,11 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         />
       )}
 
+      {s?.request && (
+        <Suspense fallback={<Skeleton className="h-20 rounded-2xl" />}>
+          <RequestNote s={s} />
+        </Suspense>
+      )}
       <JustResumed id={sponsorshipId} name={l.orphan.display_name} />
       {s && pausedOpenly(s) && (
         <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
@@ -319,7 +329,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
             heading={<Name>{l.orphan.display_name}</Name>}
             seal={(draw) => <VerificationBadge orphanId={l.orphan.id} draw={draw} />}
           >
-            {!ends && (
+            {!ends && (!s?.request || payable) && (
               <Badge variant={sp.status === "active" ? "default" : "secondary"}>
                 {statusLabel(sp.status)}
               </Badge>
@@ -428,7 +438,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
       {moment && <MomentCard moment={moment} sample={demo} />}
 
-      {s?.status === "pending_payment" && !demo && (
+      {payable && s && !demo && (
         <Suspense fallback={null}>
           <LazyPayRoutePanel
             audience="account"
@@ -446,8 +456,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         ledger={l}
         reports={reports}
         learned={learnedByMonth(qualification)}
-        onPay={sp.status === "pending_payment" ? onPay : undefined}
-        paying={paying || (s?.status === "pending_payment" && !demo && !payPanel.loaded)}
+        onPay={payable ? onPay : undefined}
+        paying={paying || (Boolean(s) && payable && !demo && !payPanel.loaded)}
         pastDueMonth={pastDueMonth}
       />
 

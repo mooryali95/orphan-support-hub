@@ -521,6 +521,25 @@ export const liftTransferHold = createServerFn({ method: "POST" })
     }),
   );
 
+/** تحويلُ كافلٍ سُجّل على غير طلبه: يُسحب التسجيل ما لم يؤكّده الثاني. */
+export const withdrawRecording = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ id, reason })))
+  .handler(({ data, context }) =>
+    strongCall<Done>(context, "admin_transfer_recording_withdraw", {
+      _sponsorship: data.id,
+      _reason: data.reason,
+    }),
+  );
+
+/** طلبُ كفالةٍ لم يصل منه شيء يُغلق، فلا يبقى مفتوحاً بلا نهاية. */
+export const endRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ id, reason })))
+  .handler(({ data, context }) =>
+    strongCall<Done>(context, "admin_request_end", { _sponsorship: data.id, _reason: data.reason }),
+  );
+
 /** وعدٌ بالرد قيل لصاحبه لا يُرفع حجزه وحده: يُطلب قرار شهره من جديد، ويجيبه في الصندوق غيرُ من وعد. */
 export const askRefundAgain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

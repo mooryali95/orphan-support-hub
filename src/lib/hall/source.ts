@@ -121,16 +121,16 @@ export const hallLiveRows = (geo: Geo): GeoCountry[] => (geo.available ? geo.cou
 
 /**
  * what the live hall writes of one directory row, and nothing else of it: the country's count of
- * children and how many of them wait for a sponsor, exactly as the map's country sheet derives
- * them (`total`, and `total − sponsored`), or no number at all when the cohort is small or the
- * count is withheld. The only real figures in the live hall pass through here.
+ * children and how many of them wait for a sponsor, exactly as the map's country sheet writes
+ * them (`total` and `waiting`), or no number at all when the cohort is small or the count is
+ * withheld. The only real figures in the live hall pass through here.
  */
 export function hallDirectory(row: GeoCountry) {
   const counted = !row.small && row.total != null && row.total > 0;
   return {
     /** null: the cohort is hidden, and the hall says so instead of a number */
     total: counted ? row.total : null,
-    waiting: counted && row.sponsored != null ? Math.max(0, row.total! - row.sponsored) : null,
+    waiting: counted ? row.waiting : null,
     /** the directory itself, filtered to this country by the value it filters on */
     href: `/orphans?country=${encodeURIComponent(row.value)}`,
   };

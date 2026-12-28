@@ -13,6 +13,8 @@ import { DEMO_MODE, demoGeography } from "@/lib/demo-network";
 export type GeoCount = {
   total: number | null;
   sponsored: number | null;
+  /** من ينتظر كافلاً الآن: هم أنفسهم من تفتحهم قائمة «ينتظرون»، ويُحجب مع العدد. */
+  waiting: number | null;
   small: boolean;
   /** الحاجة الشهرية غير المغطّاة بالعملة الغالبة — تُحجب كالعدد إن صغر الحشد. */
   gap: number | null;
@@ -25,6 +27,7 @@ export type GeoCount = {
 function countOf(r: {
   total: number | null;
   sponsored: number | null;
+  waiting?: number | null;
   small: boolean;
   gap?: number | string | null;
   currency?: string | null;
@@ -33,6 +36,7 @@ function countOf(r: {
   return {
     total: r.total,
     sponsored: r.sponsored,
+    waiting: r.waiting ?? null,
     small: r.small,
     gap: r.gap == null ? null : Number(r.gap),
     currency: r.currency ?? null,

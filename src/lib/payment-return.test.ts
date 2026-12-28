@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PENDING_TTL_MS, POLL_DELAYS_MS, paymentReturnState } from "./payment-return";
 
@@ -17,6 +18,19 @@ describe("paymentReturnState", () => {
     expect(paymentReturnState({ status: "pending", created_at: at(PENDING_TTL_MS + 1) }, now)).toBe(
       "expired",
     );
+  });
+
+  it("never says nothing was charged when the money arrived and no sponsorship started", () => {
+    // سبقه غيره إلى الطفل: صفّ دفعته معلّقٌ أو فاشلٌ أو مدفوع، والحال واحدة
+    for (const status of ["pending", "failed", "paid", "refunded"])
+      for (const state of ["checking", "returning", "returned"] as const)
+        expect(paymentReturnState({ status, created_at: at(0) }, now, { state })).toBe("arrived");
+    expect(
+      paymentReturnState({ status: "failed", created_at: at(0) }, now, { state: "taken" }),
+    ).toBe("failed");
+    const src = readFileSync("src/lib/payment-return.functions.ts", "utf8");
+    expect(src).toContain('callRpc<MyRequest[]>(supabase, "my_requests")');
+    expect(src).toContain('if (!asked.ok) throw new Error("my_requests")');
   });
 
   it("polls with bounded backoff", () => {

@@ -524,6 +524,8 @@ SELECT pg_temp.patch('public.sponsorship_balance()', $a$AND r.kind = 'return' AN
 -- وعاد النصيب كلّه حين يبلغ ما كان له قبل أن يأخذ غيره منه: ما نقصه به غيره سُلّم لأسرةٍ ولم يعد.
 SELECT pg_temp.patch('public.sponsorship_balance()', $a$WHEN r.amount >= public.transfer_row_due(d.id) THEN d.amount$a$,
   $b$WHEN r.amount >= (SELECT s.first FROM public.transfer_batch_shares(b.id, 'accepted') s WHERE s.id = d.id) THEN d.amount$b$);
+-- سؤالُ الأنصبة رفع تقدير كلفة القراءة فصارت تُترجَم قبل أن تُنفَّذ، والترجمة أطول منها: النظرة العامّة بخمسة آلاف كفالة 2100 إلى 3200 م.ث، وبلا ترجمة 1100 إلى 1200 كما كانت.
+ALTER FUNCTION public.sponsorship_balance() SET jit = off;
 
 -- ═══════════════════════════════════════════════════════════════
 -- ٧) الدور والتنبيه

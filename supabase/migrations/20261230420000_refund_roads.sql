@@ -13,7 +13,7 @@ BEGIN
     ('public.admin_bank_refund_context(uuid)', '9d4ce383bd484b8ed4c299c2a646f4cd'),
     ('public.admin_bank_refund_decide(uuid,boolean,text,uuid)', 'd35aa89ae67ce0dd560bd8c6c94106d0'),
     ('public.admin_bank_refund_record(uuid,date,text,text,numeric)', '0801873e81e873facf0d8a67292f5c68'),
-    ('public.admin_decision_inbox()', 'ababf73f7da68a430bf008b0b211b1cc'),
+    ('public.admin_decision_inbox()', 'bb2a8bfe10f229b6ea12040dc155430e'),
     ('public.admin_money_issue_dispute_won(uuid,text)', '7a4b8350779b86e04ab3ea249cd5a665'),
     ('public.admin_resolve_money_issue(uuid,text)', '27e655714d6c9706b946985eea5c9197'),
     ('public.bank_refund_target(uuid)', 'bb775019842873b756afddb43b9fac63'),
@@ -134,7 +134,7 @@ BEGIN
                  || ' · مرجع ' || upper(left(s.id::text, 8)),
                s.created_at
           FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
-         WHERE s.status = 'pending_payment' AND public.awaits_manual_transfer(s.id)
+         WHERE s.status = 'pending_payment' AND public.awaits_manual_transfer(s.id) OR s.id IN (SELECT r.sponsorship_id FROM public.manual_transfer_recordings r)
         UNION ALL
         SELECT 'access', a.id, o.display_name, 'طلب اطّلاع · ' || left(a.reason, 80), a.created_at
           FROM public.orphan_access_requests a JOIN public.orphans o ON o.id = a.orphan_id

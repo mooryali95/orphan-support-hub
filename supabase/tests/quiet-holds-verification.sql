@@ -411,4 +411,55 @@ BEGIN
   RAISE NOTICE 'PASS — المراجعة والحماية لا يرفعهما إلا المسؤول، والأوراق للإدارة كلّها';
 END $$;
 
+-- ٥) وما بقي من طفلٍ ومن يحجزه (20261230400000): صاحب طلبٍ لم يُدفع، والزائر، ومن يطلبه الآن، يقرؤون عن طفلٍ مجمّد
+-- (أوراقٌ أو مراجعةٌ أو حماية) ومحتجزٍ ماله الحروف نفسها. وما يُعرض للزائر عنه هو ما كان يُعرض وهو كغيره.
+INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status)
+VALUES ('c1a30000-0000-4000-8000-000000000005', 'c1a00000-0000-4000-8000-000000000012', 'c1a20000-0000-4000-8000-000000000001', 120, 'EUR', 'pending_payment');
+INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_checkout_id)
+VALUES ('c1a30000-0000-4000-8000-000000000005', 'c1a00000-0000-4000-8000-000000000012', 120, 'EUR', 'pending', 'creem', 'ch_spv_5');
+DO $$
+DECLARE _o UUID := 'c1a20000-0000-4000-8000-000000000001'; _me UUID := 'c1a00000-0000-4000-8000-000000000012'; _kind TEXT; _in JSONB; _all JSONB := '{}';
+        _diff TEXT; _said TEXT;
+BEGIN
+  FOREACH _kind IN ARRAY ARRAY['plain', 'documents', 'documents again', 'review', 'safeguarding', 'child'] LOOP
+    BEGIN
+      IF _kind LIKE 'documents%' OR _kind IN ('review', 'safeguarding') THEN
+        INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by) VALUES (_o, 'سببٌ لا يُعرض', split_part(_kind, ' ', 1), pg_temp.u(1));
+      ELSIF _kind <> 'plain' THEN
+        INSERT INTO public.transfer_exclusions (orphan_id, reason, note, created_by) VALUES (_o, 'amount', 'سببٌ لا يُعرض', pg_temp.u(1));
+      END IF;
+      _in := pg_temp.reads(_me, 'aal1');
+      -- الزائر: صفحة الطفل، والقائمتان، والخارطة، والاقتراح.
+      PERFORM set_config('request.jwt.claims', '{"role":"anon"}', true); PERFORM set_config('role', 'anon', true);
+      _in := _in || jsonb_build_object('visitor page', public.child_offer(_o), 'visitor list', public.list_orphan_cards(_country => 'السودان'),
+        'visitor open', public.list_orphan_cards(_country => 'السودان', _funding => 'open')->'total', 'visitor map', public.geo_stats());
+      _in := _in || jsonb_build_object('visitor suggestions', (SELECT jsonb_agg(to_jsonb(x)) FROM public.suggest_orphans_for_amount(50, NULL, 48) x));
+      PERFORM set_config('role', 'postgres', true);
+      -- وباب الدفع: طلبُه المفتوح، وطلبٌ جديد من غيره، وضيف.
+      _in := _in || jsonb_build_object('door', public.request_door('c1a30000-0000-4000-8000-000000000005'));
+      BEGIN INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency) VALUES ('c1a00000-0000-4000-8000-000000000013', _o, 200, 'EUR'); _said := 'ok';
+      EXCEPTION WHEN OTHERS THEN _said := SQLERRM; END;
+      _in := _in || jsonb_build_object('new request', _said);
+      BEGIN PERFORM public.create_guest_child_support(_o, 200, 'EUR', 'creem', repeat('a', 64), repeat('b', 64), NULL); _said := 'ok';
+      EXCEPTION WHEN OTHERS THEN _said := SQLERRM; END;
+      _in := _in || jsonb_build_object('guest', _said);
+      RAISE EXCEPTION USING ERRCODE = 'ZZ006', MESSAGE = 'undo';
+    EXCEPTION WHEN SQLSTATE 'ZZ006' THEN _all := _all || jsonb_build_object(_kind, _in); END;
+  END LOOP;
+  FOREACH _kind IN ARRAY ARRAY['review', 'safeguarding', 'child'] LOOP
+    _diff := pg_temp.reads_differ(_all->'documents', _all->'documents again', _all->_kind);
+    IF _diff IS NOT NULL THEN RAISE EXCEPTION E'FAIL — من يطلب الطفل أو يزوره يميّز (%) من:\n%', _kind, _diff; END IF;
+  END LOOP;
+  IF (_all->'documents'->>'my_requests() <- ') NOT LIKE '%"review"%' OR (_all->'plain'->>'my_requests() <- ') NOT LIKE '%"state"%'
+     OR (_all->'plain'->>'my_requests() <- ') LIKE '%"review"%' THEN
+    RAISE EXCEPTION 'FAIL — المقارنة لم تقرأ حال الطلب: % ثم %', _all->'plain'->>'my_requests() <- ', _all->'documents'->>'my_requests() <- ';
+  END IF;
+  -- صفحة الطفل قبل المبلغ والقائمة والخارطة لا تقول شيئاً عن التجميد: كما كانت قبله.
+  FOREACH _said IN ARRAY ARRAY['visitor page', 'visitor open', 'visitor map', 'door', 'child_offer(uuid,text) <- ''c1a20000-0000-4000-8000-000000000001''::uuid'] LOOP
+    IF _all->'plain'->_said IS NULL OR _all->'plain'->_said IS DISTINCT FROM _all->'safeguarding'->_said THEN
+      RAISE EXCEPTION 'FAIL — «%» يقول ما لا يُقال: % ثم %', _said, _all->'plain'->_said, _all->'safeguarding'->_said; END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS — صاحب الطلب والزائر يقرآن المجمّد والمحتجز ماله بالحروف نفسها، من كلّ باب (% قراءة)', (SELECT count(*) FROM jsonb_object_keys(_all->'documents'));
+END $$;
+
 ROLLBACK;

@@ -106,17 +106,17 @@ describe("طابور الدعم بلا حساب", () => {
   it("كلّ سببٍ تكتبه القاعدة له كلامٌ باللغتين", () => {
     const dir = join(process.cwd(), "supabase/migrations");
     const sql = readdirSync(dir)
-      .filter((f) => /guest|payment_truth/.test(f))
+      .filter((f) => /guest|payment_truth|one_funder/.test(f))
       .map((f) => readFileSync(join(dir, f), "utf8"))
       .join("\n");
     const written = new Set(
       [
         ...sql.matchAll(
-          /'((?:amount|currency|provider|checkout)_mismatch|child_taken|child_flagged|email_reservation_limit|past_due_before_claim|charge_(?:before|after)_claim)'/g,
+          /'((?:amount|currency|provider|checkout)_mismatch|child_taken|paid_twice|child_flagged|email_reservation_limit|past_due_before_claim|charge_(?:before|after)_claim)'/g,
         ),
       ].map((m) => m[1]!),
     );
-    expect(written.size).toBe(10);
+    expect(written.size).toBe(11);
     for (const code of [
       ...written,
       "first_payment_refunded_after_claim",

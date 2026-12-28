@@ -543,8 +543,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT COALESCE(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', s.id, 'orphan_id', s.orphan_id,
            'state', CASE WHEN c.id IS NOT NULL THEN CASE WHEN c.kind = 'currency_mismatch' THEN 'checking' WHEN c.status = 'open' THEN 'returning' ELSE 'returned' END
                          WHEN b.paid > 0 THEN CASE WHEN b.back < b.paid THEN 'returning' ELSE 'returned' END
-                         WHEN s.status <> 'pending_payment' THEN 'ended'
+                         -- ومن ألغى طلبه وتحويلُه عندنا لم ينته أمره بعد.
                          WHEN w.sponsorship_id IS NOT NULL THEN 'recorded'
+                         WHEN s.status <> 'pending_payment' THEN 'ended'
                          WHEN NOT public.golden_accepts_new_support(s.orphan_id) THEN 'review'
                          WHEN f.code = 'child_taken' THEN 'taken' WHEN f.code <> 'ok' THEN 'too_big'
                          WHEN NOT public.transfer_support_open(s.orphan_id) THEN 'not_open' ELSE 'may_pay' END,
@@ -627,7 +628,12 @@ BEGIN
     ('admin_transfer_context', $a$'awaiting', public.awaits_manual_transfer(s.id))$a$,
      $b$'awaiting', public.transfer_recordable(s), 'goes_back', s.status <> 'pending_payment' OR public.request_overtaken(s, now()),
       'announced', EXISTS (SELECT 1 FROM public.sponsorship_payments y WHERE y.sponsorship_id = s.id AND y.status = 'pending' AND COALESCE(y.provider, 'manual') = 'manual'))$b$),
-    ('admin_search', $a$public.awaits_manual_transfer(sp.id)$a$, $b$public.transfer_recordable(sp)$b$)) v(fn, old, new) GROUP BY fn LOOP
+    ('admin_search', $a$public.awaits_manual_transfer(sp.id)$a$, $b$public.transfer_recordable(sp)$b$),
+    -- وإيصال من دفع مرّتين يقول ذلك، لا «لم يعد الطفل متاحاً»: الطفل محفوظٌ له هو.
+    ('public_guest_receipt', $a$    'by_account', _mine,$a$, $b$    'by_account', _mine, 'paid_twice', _g.review_reason IS NOT DISTINCT FROM 'paid_twice',$b$),
+    -- وما سُجّل من مالٍ ينتظر الثاني في الصندوق وإن أغلق صاحبه طلبه.
+    ('admin_decision_inbox', $a$         WHERE s.status = 'pending_payment' AND public.awaits_manual_transfer(s.id)$a$,
+     $b$         WHERE s.status = 'pending_payment' AND public.awaits_manual_transfer(s.id) OR s.id IN (SELECT r.sponsorship_id FROM public.manual_transfer_recordings r)$b$)) v(fn, old, new) GROUP BY fn LOOP
     SELECT pg_get_functiondef(p.oid) INTO STRICT _def FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = _x.fn;
     FOR _i IN 1..cardinality(_x.old) LOOP
       IF length(_def) - length(replace(_def, _x.old[_i], '')) <> length(_x.old[_i]) THEN RAISE EXCEPTION 'patch failed: % %', _x.fn, left(_x.old[_i], 60); END IF;
@@ -636,6 +642,26 @@ BEGIN
     EXECUTE _def;
   END LOOP;
 END $patch$;
+
+-- من ينتظر تحويلاً: ما سجّله مديرٌ وينتظر الثاني، ثم من أخذ بيانات التحويل، ثم الباقي، والأقدم أوّلاً. كان يقرأ أقدم مئة طلبٍ أيّاً
+-- كانت، فتُخفي المهجورةُ مالاً وصل.
+CREATE FUNCTION public.admin_awaiting_transfers() RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  RETURN (
+    WITH w AS (
+      SELECT s.id, s.orphan_id, s.type, s.created_at, COALESCE(s.charge_amount, s.amount) AS amount, COALESCE(s.charge_currency, s.currency) AS currency,
+             CASE WHEN r.sponsorship_id IS NOT NULL THEN 'recorded'
+                  WHEN EXISTS (SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = s.id AND p.status = 'pending' AND COALESCE(p.provider, 'manual') = 'manual') THEN 'announced'
+                  ELSE 'asked' END AS mark
+        FROM public.sponsorships s LEFT JOIN public.manual_transfer_recordings r ON r.sponsorship_id = s.id
+       WHERE s.status = 'pending_payment' OR r.sponsorship_id IS NOT NULL),
+    q AS (SELECT w.*, row_number() OVER (ORDER BY array_position(ARRAY['recorded', 'announced', 'asked'], w.mark), w.created_at, w.id) AS n FROM w)
+    SELECT jsonb_build_object('total', (SELECT count(*) FROM w), 'rows', COALESCE(jsonb_agg(jsonb_build_object('id', q.id, 'amount', q.amount, 'currency', q.currency,
+             'type', q.type, 'created_at', q.created_at, 'name', o.display_name, 'code', o.code, 'mark', q.mark) ORDER BY q.n), '[]'::jsonb))
+      FROM q JOIN public.orphans o ON o.id = q.orphan_id WHERE q.n <= 100);
+END $$;
 
 -- ═══ ٧. ما على القاعدة اليوم ═══
 
@@ -671,8 +697,8 @@ REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), p
   public.children_held(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
   public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.transfer_recordable(public.sponsorships),
-  public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.child_offer(uuid, text),
+  public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
   public.request_door(uuid), public.my_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_offer(uuid, text) TO anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.my_requests(), public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.my_requests(), public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers() TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.request_door(uuid) TO service_role;

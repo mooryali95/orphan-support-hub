@@ -9,7 +9,6 @@ import { contextFields } from "@/components/admin/decisions/context-fields";
 import { CLOSES_ITSELF, MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
 import { TODAY_COPY } from "@/components/admin/today/copy";
 import { inboxLine, inboxTitle } from "@/components/admin/today/inbox-line";
-import { TransferReconcile } from "@/components/admin/TransferReconcile";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -34,6 +33,11 @@ import {
 import { useCopy, useLocale } from "@/lib/locale";
 import { listAccessRequests } from "@/lib/protection.functions";
 import { setDonorEntityStatus } from "@/lib/workspaces.functions";
+
+/** لبند التحويل البنكي وحده */
+const TransferReconcile = lazy(() =>
+  import("@/components/admin/TransferReconcile").then((m) => ({ default: m.TransferReconcile })),
+);
 
 /** لبند «كفالة محتجزة منذ أكثر من شهر» وحده */
 const ChargeHoldDecision = lazy(() =>
@@ -200,7 +204,9 @@ export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () =>
       ) : item.kind === "transfer" ? (
         // التحويل لا يُعتمد بزرّ: يُطابَق بما وصل (UX-15).
         <div className="mt-6">
-          <TransferReconcile sponsorshipId={item.id} onDone={onDone} />
+          <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
+            <TransferReconcile sponsorshipId={item.id} onDone={onDone} />
+          </Suspense>
         </div>
       ) : item.kind === "access" ? (
         accessRow ? (

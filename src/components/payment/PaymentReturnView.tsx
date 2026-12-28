@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, Clock, Hourglass, Loader2, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
 import { DedicationLine } from "@/components/support/DedicationLine";
@@ -11,6 +11,11 @@ import { formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getMyPaymentReturn } from "@/lib/payment-return.functions";
 import { POLL_DELAYS_MS, type PaymentReturnState } from "@/lib/payment-return";
+
+/** لمن وصل مالُه ولم تبدأ به كفالة وحده */
+const RequestLine = lazy(() =>
+  import("@/components/sponsorship/RequestState").then((m) => ({ default: m.RequestLine })),
+);
 
 const COPY = defineCopy("components/payment/PaymentReturnView", {
   ar: {
@@ -51,6 +56,12 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
         label: "منتهية",
         text: "لم نجد دفعةً قائمة لهذه الكفالة، أو انتهت مهلتها. ابدأ الدفع من جديد إن أردت.",
         next: "ابدأ من كفالاتي",
+      },
+      arrived: {
+        title: "وصل مبلغك ولم تبدأ الكفالة",
+        label: "وصل المبلغ",
+        text: "",
+        next: "اذهب إلى كفالاتي",
       },
     } satisfies Record<PaymentReturnState, Record<string, string>>,
   },
@@ -93,6 +104,12 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
         text: "We found no open payment for this sponsorship, or its time ran out. Start the payment again if you wish.",
         next: "Start again from my sponsorships",
       },
+      arrived: {
+        title: "Your payment arrived, and the sponsorship did not start",
+        label: "Payment arrived",
+        text: "",
+        next: "Go to my sponsorships",
+      },
     } satisfies Record<PaymentReturnState, Record<string, string>>,
   },
 });
@@ -102,6 +119,7 @@ const ICON: Record<PaymentReturnState, ReactNode> = {
   pending: <Clock className="size-6" aria-hidden="true" />,
   failed: <CircleAlert className="size-6" aria-hidden="true" />,
   expired: <Hourglass className="size-6" aria-hidden="true" />,
+  arrived: <Clock className="size-6" aria-hidden="true" />,
 };
 
 const TONE: Record<PaymentReturnState, string> = {
@@ -109,6 +127,7 @@ const TONE: Record<PaymentReturnState, string> = {
   pending: "bg-bridge/10 text-bridge-ink",
   failed: "bg-destructive/10 text-destructive",
   expired: "bg-secondary text-foreground",
+  arrived: "bg-bridge/10 text-bridge-ink",
 };
 
 /**
@@ -208,14 +227,22 @@ export function PaymentReturnView({
           {s.title}
         </h2>
         <p className="mt-3 max-w-prose text-base leading-8 text-muted-foreground">
-          {d.state === "success" && d.cadence === "one_time" ? t.oneTimeText : s.text}
+          {d.request ? (
+            <Suspense fallback={null}>
+              <RequestLine request={d.request} />
+            </Suspense>
+          ) : d.state === "success" && d.cadence === "one_time" ? (
+            t.oneTimeText
+          ) : (
+            s.text
+          )}
         </p>
       </div>
 
       {(d.childName || d.reference || d.amount != null) && (
         <div className="mt-5 space-y-1 text-sm">
           {d.childName && <p className="font-semibold">{t.child(d.childName)}</p>}
-          {d.amount != null && d.currency && (
+          {d.amount != null && d.currency && !d.request && (
             <p data-paid-amount>
               {d.state !== "success"
                 ? formatMoneyPaid(d.amount, d.currency, locale)

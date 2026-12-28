@@ -79,6 +79,7 @@ const stats: MapStats = {
     value: "Albania",
     total: 20,
     sponsored: 8,
+    waiting: 12,
     small: false,
     gap: 420,
     currency: "EUR",

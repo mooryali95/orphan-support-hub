@@ -31,7 +31,8 @@ export function parseLayer(raw: unknown): MapLayer | undefined {
 
 /**
  * قيمة المكان في الطبقة، أو null حين تحجبها القاعدة:
- * - ينتظرون: من لم يُكفل بعد؛ وإن حُجب التقسيم فالعدد كلّه (ما يُعرض على الخريطة اليوم).
+ * - ينتظرون: ما تفتحه القائمة نفسها (`waiting` من القاعدة)، ولا يُحسب بالطرح: من يدفع له
+ *   كافلٌ الآن لم يُكفل بعدُ ولا ينتظر.
  * - الأثر: نسبة المكفولين ٪.
  * - الفجوة: الحاجة الشهرية غير المغطّاة.
  */
@@ -39,7 +40,7 @@ export function metricOf(layer: MapLayer, s: GeoCount | undefined): number | nul
   if (!s || s.total == null) return null;
   switch (layer) {
     case "waiting":
-      return s.sponsored == null ? s.total : s.total - s.sponsored;
+      return s.waiting;
     case "impact":
       return s.sponsored == null ? null : Math.round((s.sponsored / Math.max(1, s.total)) * 100);
     case "gap":

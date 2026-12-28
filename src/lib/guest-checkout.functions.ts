@@ -362,6 +362,8 @@ export type GuestReceipt = {
   fund_level?: string | null;
   /** دُفع من حسابٍ مسجَّل ورُبط به من نفسه: لا مطالبة ولا دعوة تسجيل. */
   by_account?: boolean;
+  /** دفع لهذا الطفل من قبل بهذا البريد، ومكانه محفوظٌ له: هذه دفعةٌ ثانية تُراجع. */
+  paid_twice?: boolean;
   /** عمّن أُعطي، كما اختاره قبل الدفع: صلةٌ بلا اسم، أو لا شيء («عنّي»). */
   dedication?: GiftRelation | null;
 };

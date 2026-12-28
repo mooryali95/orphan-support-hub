@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { lazy, Suspense, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ type TransferContext = {
   amount: number;
   currency: string;
   type: string;
+  status?: string;
   created_at: string;
   person_name: string | null;
   person_email: string | null;
@@ -41,7 +42,12 @@ type TransferContext = {
   awaiting: boolean;
   /** سجّله من كشف البنك القارئُ نفسه أو غيره، أو لم يُسجَّل بعد. */
   recorded: "mine" | "other" | null;
+  /** لا تبدأ به كفالة: سبقه غيره إلى الطفل، أو أُغلق طلبه. يُقيَّد ليُردّ إلى صاحبه. */
+  goes_back?: boolean;
 };
+
+/** طريق الرجوع: تسجيلٌ على غير صاحبه يُسحب، وطلبٌ لم يصل منه شيء يُغلق. */
+const TransferWayOut = lazy(() => import("./TransferWayOut"));
 
 /**
  * مطابقة التحويل البنكي قبل تفعيل الكفالة (UX-15).
@@ -128,7 +134,10 @@ export function TransferReconcile({
     setBusy(false);
     setAsking(false);
     if (!res?.ok) return setProblem(c.errors[res?.code ?? "failed"]);
-    toast.success(res.state === "recorded" ? c.recorded : c.confirmed);
+    await finish(c[res.state]);
+  }
+  async function finish(said: string) {
+    toast.success(said);
     await Promise.all(
       [["decision-inbox"], ["awaiting-transfers"], ["admin-overview"], ["decision-context"]].map(
         (queryKey) => qc.invalidateQueries({ queryKey }),
@@ -147,18 +156,37 @@ export function TransferReconcile({
       <Row k={c.since} v={formatDate(ctx.created_at, locale)} />
     </dl>
   );
+  const back = ctx.goes_back === true;
+  const wayOut = (
+    <Suspense fallback={null}>
+      <TransferWayOut
+        id={sponsorshipId}
+        recorded={ctx.recorded !== null}
+        ended={ctx.status !== "pending_payment"}
+        onDone={(said) => void finish(said)}
+      />
+    </Suspense>
+  );
   // من سجّل لا يؤكّد: لا تُعرض عليه حقولٌ ترفضها القاعدة بعد أن يملأها.
   if (ctx.recorded === "mine")
     return (
       <div className="space-y-4" data-transfer-recorded="mine">
-        <p className="rounded-xl bg-secondary/60 p-3 text-small leading-7">{c.mine}</p>
+        <p className="rounded-xl bg-secondary/60 p-3 text-small leading-7">
+          {back ? c.mineBack : c.mine}
+        </p>
         {facts}
+        {wayOut}
       </div>
     );
 
   return (
     <div className="space-y-4" data-transfer-recorded={ctx.recorded ?? "none"}>
-      <p className="text-small leading-7 text-muted-foreground">{second ? c.second : c.two}</p>
+      {back && !second && (
+        <p className="rounded-xl bg-secondary/60 p-3 text-small leading-7">{c.back2}</p>
+      )}
+      <p className="text-small leading-7 text-muted-foreground">
+        {!second ? c.two : back ? c.secondBack : c.second}
+      </p>
       {facts}
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -239,17 +267,22 @@ export function TransferReconcile({
         disabled={!ready || busy}
         onClick={() => setAsking(true)}
       >
-        {second ? c.confirm : c.record}
+        {!second ? c.record : back ? c.confirmBack : c.confirm}
       </Button>
+      {wayOut}
 
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent onCloseAutoFocus={() => button.current?.focus()}>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {second ? c.confirmTitle(ctx.name) : c.recordTitle(ctx.name)}
+              {!second
+                ? c.recordTitle(ctx.name)
+                : back
+                  ? c.confirmTitleBack
+                  : c.confirmTitle(ctx.name)}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {(second ? c.confirmText : c.recordText)(
+              {(!second ? c.recordText : back ? c.confirmTextBack : c.confirmText)(
                 amountOk ? money(received) : "—",
                 formatDate(valueDate, locale),
                 reference.trim(),

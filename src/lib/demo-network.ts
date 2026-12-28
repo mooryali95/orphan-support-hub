@@ -53,6 +53,7 @@ export function demoGeography() {
       value: name,
       total: 8,
       sponsored: null,
+      waiting: 8,
       small: false,
       gap: null,
       currency: null,

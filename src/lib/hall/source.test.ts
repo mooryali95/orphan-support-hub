@@ -147,6 +147,7 @@ describe("الحقيقي: القاعة تقرأ مسار الصفحات نفسه
           country: "ألبانيا",
           total: 128,
           sponsored: 40,
+          waiting: 88,
           small: false,
           gap: 900,
           currency: "EUR",
@@ -186,11 +187,13 @@ describe("الحقيقي: القاعة تقرأ مسار الصفحات نفسه
       country: string,
       total: number | null,
       sponsored: number | null,
+      waiting: number | null,
       small = false,
     ) => ({
       country,
       total,
       sponsored,
+      waiting,
       small,
       gap: null,
       currency: null,
@@ -199,12 +202,12 @@ describe("الحقيقي: القاعة تقرأ مسار الصفحات نفسه
     });
     const geo = shapeGeo(
       [
-        row("ألبانيا", 128, 40),
-        row("Kosovo", null, null, true),
-        row("Senegal", 1, 0),
-        row("Egypt", 7, 7),
-        row("Turkey", 30, null),
-        row("Ghana", 0, 0),
+        row("ألبانيا", 128, 40, 86),
+        row("Kosovo", null, null, null, true),
+        row("Senegal", 1, 0, 1),
+        row("Egypt", 7, 7, 0),
+        row("Turkey", 30, null, 28),
+        row("Ghana", 0, 0, 0),
       ] as Parameters<typeof shapeGeo>[0],
       true,
     );
@@ -212,19 +215,19 @@ describe("الحقيقي: القاعة تقرأ مسار الصفحات نفسه
     for (const r of hallLiveRows(geo)) {
       const m = map[r.code!]!;
       // the map's country sheet (`WorldMap`): hidden when small or uncounted, else the total,
-      // and «ينتظرون» is total − sponsored when both are known
+      // and «ينتظرون» is what the list opens, never total − sponsored: a child being paid for now
+      // is neither sponsored nor waiting
       const hidden = m.small || m.total == null;
-      const waiting = m.total != null && m.sponsored != null ? m.total - m.sponsored : null;
       const hall = hallDirectory(r);
       expect(hall.total, r.value).toBe(hidden || !m.total ? null : m.total);
-      expect(hall.waiting, r.value).toBe(hall.total == null ? null : waiting);
+      expect(hall.waiting, r.value).toBe(hall.total == null ? null : m.waiting);
       expect(hall.href).toBe(`/orphans?country=${encodeURIComponent(m.value)}`);
     }
     const of = (code: string) => hallDirectory(hallLiveRows(geo).find((r) => r.code === code)!);
-    expect(of("AL")).toMatchObject({ total: 128, waiting: 88 });
+    expect(of("AL")).toMatchObject({ total: 128, waiting: 86 });
     expect(of("XK")).toMatchObject({ total: null, waiting: null }); // small cohort: no number
     expect(of("SN")).toMatchObject({ total: 1, waiting: 1 });
-    expect(of("TR")).toMatchObject({ total: 30, waiting: null });
+    expect(of("TR")).toMatchObject({ total: 30, waiting: 28 });
     // the scene writes the directory through this one selector, and reads no row field itself
     const scene = read("src/components/hall/hall-scene.js");
     expect(scene).toContain("const d = hallDirectory(r),");

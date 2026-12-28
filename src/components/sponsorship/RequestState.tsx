@@ -1,8 +1,11 @@
 import { Link } from "@tanstack/react-router";
 
+import { Name } from "@/components/kit/Name";
+import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshipLink";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { REQUEST_WITH_US } from "@/lib/sponsor-center";
 import type { MyRequest, MySponsorship } from "@/lib/sponsorships.functions";
 
 const COPY = defineCopy("components/sponsorship/RequestState", {
@@ -11,6 +14,7 @@ const COPY = defineCopy("components/sponsorship/RequestState", {
     transfer: "ننتظر وصول تحويلك",
     held: (what: string, until: string) => `${what}، ومكانك محفوظٌ حتى ${until}.`,
     taken: "سبقك كافلٌ إلى هذا الطفل، فلا تدفع لهذا الطلب. ألغِه واختر طفلاً آخر.",
+    sent: "وإن كنت حوّلت فسنردّ إليك ما يصل.",
     tooBig: (left: string) =>
       `المتبقّي الآن من حاجة هذا الطفل ${left} في الشهر، وطلبك أكبر منه. أنقص مبلغه، أو ألغِه وابدأ بمبلغٍ جديد.`,
     review: "ملفّ الطفل قيد التحقّق الآن، فلا يُدفع لهذا الطلب حتى تكتمل مراجعته.",
@@ -28,6 +32,7 @@ const COPY = defineCopy("components/sponsorship/RequestState", {
     held: (what: string, until: string) => `${what}, and your place is kept until ${until}.`,
     taken:
       "Another sponsor reached this child first, so do not pay for this request. Cancel it and choose another child.",
+    sent: "If you already sent a transfer, we will return what arrives.",
     tooBig: (left: string) =>
       `What remains of this child's need now is ${left} a month, and your request is larger. Lower its amount, or cancel it and start with a new one.`,
     review:
@@ -44,21 +49,18 @@ const COPY = defineCopy("components/sponsorship/RequestState", {
   },
 });
 
-/** يُدفع له الآن؟ وما لم تُعرف حاله يبقى الزرّ، والخادم يرفض عند البدء. */
-export const mayPay = (s: Pick<MySponsorship, "status" | "request">) =>
-  s.status === "pending_payment" && (!s.request || s.request.state === "may_pay");
-
 /** حال الطلب الذي لم يبدأ في جملةٍ واحدة، من قرار القاعدة نفسه (`my_requests`). */
 export function useRequestWords(): (r: MyRequest | undefined) => string {
   const c = useCopy(COPY);
   const locale = useLocale();
   return (r) => {
-    const paid = formatMoneyPaid(r?.amount ?? 0, r?.currency ?? "USD", locale);
+    const paid =
+      r?.amount != null && r.currency ? formatMoneyPaid(r.amount, r.currency, locale) : "";
     switch (r?.state) {
       case "taken":
-        return c.taken;
+        return r.announced ? `${c.taken} ${c.sent}` : c.taken;
       case "too_big":
-        return c.tooBig(formatMoneyPaid(r.room ?? 0, r.need_currency ?? "USD", locale));
+        return c.tooBig(formatMoneyPaid(r.room ?? 0, r.need_currency ?? "", locale));
       case "review":
         return c.review;
       case "not_open":
@@ -79,6 +81,11 @@ export function useRequestWords(): (r: MyRequest | undefined) => string {
       }
     }
   };
+}
+
+/** الجملة وحدها، حيث لا مكان لزرّ (بطاقةٌ كلُّها رابط). */
+export function RequestLine({ request }: { request: MyRequest }) {
+  return <>{useRequestWords()(request)}</>;
 }
 
 /** لمن سبقه غيره: الطريق إلى من ينتظر. */
@@ -105,5 +112,31 @@ export default function RequestNote({ s }: { s: Pick<MySponsorship, "status" | "
       <p>{say(s.request)}</p>
       {s.request?.state === "taken" && <OtherChildren />}
     </div>
+  );
+}
+
+/** طلباتٌ لا إجراء فيها بيد صاحبها الآن: تُقال ولا تُعدّ عليه في «يحتاج إجراءك». */
+export function QuietRequests({ list }: { list: readonly MySponsorship[] }) {
+  const say = useRequestWords();
+  const quiet = list.filter(
+    (s) => s.status === "pending_payment" && REQUEST_WITH_US.has(s.request?.state),
+  );
+  if (quiet.length === 0) return null;
+  return (
+    <ul className="mt-3 space-y-2">
+      {quiet.map((s) => (
+        <li
+          key={s.id}
+          data-request-state={s.request?.state}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-card p-4"
+        >
+          <p className="min-w-0 flex-1 basis-48 text-small">
+            <Name className="font-bold">{s.orphan?.display_name ?? "—"}</Name>
+            <span className="block text-muted-foreground">{say(s.request)}</span>
+          </p>
+          <ManageSponsorshipLink s={s} />
+        </li>
+      ))}
+    </ul>
   );
 }
