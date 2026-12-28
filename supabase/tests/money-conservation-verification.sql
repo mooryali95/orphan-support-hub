@@ -656,6 +656,20 @@ BEGIN
         _t := pg_temp.code(pg_temp.as_user('plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _s, public.transfer_today(), _t, 'رُدّ من حساب الندوة', pg_temp.tf_due(_s))));
         IF _t = 'reference_used' THEN PERFORM pg_temp.broken('C9 حوالةُ كافلٍ لا تردّ له دفعتين', 'p' || _x.n || ' وp' || _n); END IF;
         IF _t = 'ok' THEN PERFORM set_config('mc.shared', '1', true); _log := _log || ' ومعها p' || _n; END IF; END IF; END IF;
+    -- وواحدٌ من كلّ خمسة يردّ المزوّد معظمَه وينازعه صاحبه قبل أن يؤكَّد ما خرج من البنك، ثم نكسبها أو لا.
+    IF pg_temp.code(_j) = 'ok' AND _r % 5 = 4 THEN
+      SELECT m.*, v.paid, v.refunded, v.currency AS cur, _x.id AS issue INTO _x FROM pg_temp.mc_src m JOIN public.paid_sums v ON v.source_id = m.source WHERE m.source = _x.source;
+      _a := round((_x.paid - _x.refunded) * 0.8, 2);
+      FOREACH _t IN ARRAY CASE WHEN _r % 2 = 0 THEN ARRAY['refunded', 'disputed', 'confirm', 'dispute_won'] ELSE ARRAY['refunded', 'disputed', 'confirm'] END LOOP
+        IF _t = 'confirm' THEN _j := pg_temp.as_user('finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _x.issue, 'راجعت الكشف', pg_temp.tf_out(_x.issue)));
+        ELSIF _x.kind = 'payment' THEN _j := public.mark_provider_payment(_x.s, 'fake', _x.ref, NULL, _t, CASE _t WHEN 'refunded' THEN _a END, 'eo' || _r || _t || _x.ref, 'ro' || _r || _t || _x.ref, _x.cur);
+        ELSE _j := public.mark_guest_payment(_x.source, _t, CASE _t WHEN 'refunded' THEN _a END, _x.ref, 'eo' || _r || _t || _x.ref, 'ro' || _r || _t || _x.ref, _x.cur); END IF;
+        _log := concat(_log, ' ', _t, ' ', pg_temp.said(_j));
+      END LOOP;
+      INSERT INTO pg_temp.mc_told_back VALUES (_x.source, _a);
+      IF _r % 2 = 1 THEN INSERT INTO pg_temp.mc_fought VALUES (_x.source) ON CONFLICT DO NOTHING; END IF;
+      RETURN _log;
+    END IF;
     IF pg_temp.code(_j) <> 'ok' OR pg_temp.rnd(3) = 0 THEN RETURN _log; END IF;
     _n := pg_temp.rnd(4);
     RETURN _log || CASE WHEN _n > 0 THEN ' رآه ' ELSE ' لم يره ' END || pg_temp.said(pg_temp.as_user('finance', format('admin_bank_refund_decide(%L, %L, %L, %L)', _x.id, _n > 0, 'راجعت الكشف', pg_temp.tf_out(_x.id))));
@@ -743,12 +757,13 @@ END $$;
 CREATE FUNCTION pg_temp.check_all() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _bad TEXT; _x RECORD; _cov JSONB; _places BOOLEAN := current_setting('mc.places')::boolean;
 BEGIN
-  -- صورةٌ واحدة: كلّ دفعةٍ بحالها، وسطرها الحيّ، وما وُعد به صاحبها، وحكم التحويل عليها.
+  -- صورةٌ واحدة: كلّ دفعةٍ بحالها، وسطرها الحيّ، وما وُعد به صاحبها، وحكم التحويل عليها. وما سُجّل خروجه من البنك لا يبقى موعوداً
+  -- منه إلا ما لم يسبقه إليه المزوّد.
   DELETE FROM pg_temp.mc_now;
   INSERT INTO pg_temp.mc_now
   SELECT m.n, m.kind, m.source, m.s, m.road, x.org_id, x.paid_on, x.paid, x.refunded, x.state, x.paid - x.refunded AS net,
          l.id AS line, COALESCE(l.sent_amount, 0) AS line_amount, b.status AS batch, d.status AS row_status, b.recorded_at IS NOT NULL AS gone,
-         COALESCE(i.amount, 0) AS promised, COALESCE(r.recorded, 0) AS bank_recorded, COALESCE(r.confirmed, 0) AS bank_confirmed,
+         COALESCE(i.amount, 0) AS promised, LEAST(COALESCE(r.recorded, 0), x.paid - x.refunded) AS bank_recorded, COALESCE(r.confirmed, 0) AS bank_confirmed,
          c.verdict, c.hold, COALESCE(c.outside, false) AS outside, c.resent, a.approved, a.drafts, u.source_id IS NOT NULL AS alerted,
          -- الشاهد من الجداول: دُفعت عند جهةٍ لم يُفتح تحويلها ولم يُقل فيها شيء ولم تعد من بنك. فإن كان لجهة طفلها اليوم إعدادٌ،
          -- أيّاً كان شهرُ بدئه، فهي ما يُسأل عنه (`unsaid`)، وإلا فلا يُسأل عنها ولا يُوعد بردّها (`mute`).
@@ -1305,7 +1320,7 @@ DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := 
         -- بذورٌ كشفت خطأً من قبل خارج المئتين الأولى: تُعاد في كلّ تشغيلٍ كامل قبل غيرها.
         -- وتبقى خطواتُها كما كانت يوم كشفته: ما زيد من العمليات بعدها لا يُسحب فيها (`mc.old`).
         _old INTEGER[] := ARRAY[7080, 9511, 9583, 10031, 10279, 10655, 300537, 400152, 400187, 500122, 500175, 732037, 734075, 951006];
-        _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN _old ELSE '{}'::int[] END; _k INTEGER := 0; _shared INTEGER := 0;
+        _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN _old || 640052 ELSE '{}'::int[] END; _k INTEGER := 0; _shared INTEGER := 0;
 BEGIN
   LOOP
     _k := _k + 1; _seed := COALESCE(_known[_k], _from + _k - 1 - cardinality(_known));

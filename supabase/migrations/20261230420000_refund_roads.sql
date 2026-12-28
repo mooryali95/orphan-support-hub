@@ -457,6 +457,8 @@ BEGIN
   IF _confirm THEN
     -- ما سبقنا إليه المزوّد قبل أن يؤكَّد ليس ردّاً ثانياً يُقيَّد: هو ما خرج مرّتين.
     _now := LEAST(_b.amount, _x.paid - _x.refunded);
+    -- خبرُه إلى صاحبه يسمّي طريقه (`refund_road`).
+    PERFORM set_config('kahatayn.refund_by_bank', 'on', true);
     IF _now > 0 AND _x.kind = 'guest_support' THEN
       PERFORM public.mark_guest_payment(_x.source_id, 'refunded', _now, _t.ref, NULL, 'bank_refund:' || _b.id, _x.currency);
     ELSIF _now > 0 THEN
@@ -469,8 +471,10 @@ BEGIN
              status = CASE WHEN refunded_amount + _now >= amount THEN 'refunded' ELSE status END,
              status_before_dispute = CASE WHEN refunded_amount + _now >= amount THEN NULL ELSE status_before_dispute END WHERE id = _x.source_id;
     END IF;
-    IF _x.state = 'disputed' THEN PERFORM public.refund_twice_note(_x.source_id, 'dispute', _x.paid);
-    ELSE PERFORM public.refund_twice_note(_x.source_id, 'bank:' || _b.id, _b.amount - _now); END IF;
+    PERFORM set_config('kahatayn.refund_by_bank', '', true);
+    -- ما سبقنا إليه المزوّد يُكتب ولو كانت منازَعة: كسبُها يحذف ما أخذته هي وحدها.
+    PERFORM public.refund_twice_note(_x.source_id, 'bank:' || _b.id, _b.amount - _now);
+    IF _x.state = 'disputed' THEN PERFORM public.refund_twice_note(_x.source_id, 'dispute', _x.paid); END IF;
   END IF;
   PERFORM public.write_audit('bank_refund.' || CASE WHEN _confirm THEN 'confirm' ELSE 'reject' END, 'money_issue', _issue,
     jsonb_build_object('bank_refund', _b.id, 'payment', _x.source_id, 'amount', _b.amount, 'currency', _b.currency, 'note', btrim(_note)));
@@ -653,7 +657,21 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
     FROM (SELECT o.owed, COALESCE(_g.paid_amount, _g.amount) - _g.refunded_amount - o.owed AS kept, ' ' || COALESCE(_g.paid_currency, _g.currency) AS cur
             FROM (SELECT public.guest_returning(_g.id, _g.sponsorship_id) AS owed) o) q
 $fn$;
-REVOKE ALL ON FUNCTION public.guest_refund_rest(public.guest_supports, TEXT), public.guest_returning(UUID, UUID) FROM PUBLIC, anon, authenticated;
+-- بأيّ طريقٍ خرج ما يُخبَر به: من بنكنا، أو من المزوّد إلى الوسيلة التي دفع بها، أو بعضُه من هنا وبعضُه من هناك. خبرُ الردّ الكامل
+-- يسمّي مجموعه (`_total`)، وخبرُ بعضه يسمّي ما رُدّ الآن وحده.
+CREATE FUNCTION public.refund_road(_source UUID, _total NUMERIC, _lang TEXT) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE q.road
+    WHEN 'bank' THEN CASE _lang WHEN 'en' THEN 'We sent it to you by bank transfer.' ELSE 'أرسلناه إليك بتحويلٍ بنكي.' END
+    WHEN 'both' THEN CASE _lang WHEN 'en' THEN 'Part of it was sent to you by bank transfer. When the rest arrives depends on the payment provider and the bank.'
+                       ELSE 'بعضه أرسلناه إليك بتحويلٍ بنكي، وبعضه يعود إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.' END
+    ELSE CASE _lang WHEN 'en' THEN 'When the money arrives depends on the payment provider and the bank.'
+           ELSE 'يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.' END END
+    FROM (SELECT CASE WHEN _total IS NULL THEN CASE WHEN current_setting('kahatayn.refund_by_bank', true) = 'on' THEN 'bank' END
+                      WHEN sum(b.amount) >= _total THEN 'bank' WHEN sum(b.amount) > 0 THEN 'both' END AS road
+            FROM public.bank_refunds b WHERE b.status = 'confirmed' AND COALESCE(b.payment_id, b.guest_support_id) = _source) q
+$fn$;
+REVOKE ALL ON FUNCTION public.guest_refund_rest(public.guest_supports, TEXT), public.guest_returning(UUID, UUID), public.refund_road(UUID, NUMERIC, TEXT) FROM PUBLIC, anon, authenticated;
 
 DO $patch$
 DECLARE _r RECORD; _def TEXT;
@@ -665,8 +683,18 @@ BEGIN
                    || ' ' || _cur || ' دعماً قائماً. '
               ELSE '' END$o$,
      $n$              ELSE public.guest_refund_rest(_g, 'ar') END$n$),
-    ('public.guest_refund_notice()', $o$'). يبقى ' || _left || ' دعماً قائماً. يصل المبلغ حسابك$o$, $n$'). ' || public.guest_refund_rest(NEW, 'ar') || 'يصل المبلغ حسابك$n$),
-    ('public.guest_refund_notice()', $o$'). ' || _left || ' stays as active support. The money reaches$o$, $n$'). ' || public.guest_refund_rest(NEW, 'en') || 'The money reaches$n$),
+    ('public.account_refund_notice(public.guest_supports, numeric)', $o$'يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.'$o$,
+     $n$public.refund_road(_g.id, CASE WHEN _full THEN _g.refunded_amount END, 'ar')$n$),
+    ('public.guest_refund_notice()', $o$'). يبقى ' || _left || ' دعماً قائماً. يصل المبلغ حسابك بحسب مزوّد الدفع ومصرفك.'$o$,
+     $n$'). ' || public.guest_refund_rest(NEW, 'ar') || public.refund_road(NEW.id, NULL, 'ar')$n$),
+    ('public.guest_refund_notice()', $o$'). ' || _left || ' stays as active support. The money reaches your account on your payment provider''s and bank''s timing.'$o$,
+     $n$'). ' || public.guest_refund_rest(NEW, 'en') || public.refund_road(NEW.id, NULL, 'en')$n$),
+    ('public.guest_refund_notice()', $o$'.' END || ' يصل المبلغ حسابك بحسب مزوّد الدفع ومصرفك.'$o$, $n$'.' END || ' ' || public.refund_road(NEW.id, NEW.refunded_amount, 'ar')$n$),
+    ('public.guest_refund_notice()', $o$'.' END || ' The money reaches your account on your payment provider''s and bank''s timing.'$o$,
+     $n$'.' END || ' ' || public.refund_road(NEW.id, NEW.refunded_amount, 'en')$n$),
+    ('public.sponsorship_refund_notice()', $o$      || '. هذا إشعار دائن لدفعتك،$o$,
+     $n$      || CASE WHEN current_setting('kahatayn.refund_by_bank', true) = 'on' THEN '. ' || rtrim(public.refund_road(NEW.id, NULL, 'ar'), '.') ELSE '' END
+      || '. هذا إشعار دائن لدفعتك،$n$),
     ('public.guest_refund_notice()', $o$    _left := to_char(COALESCE(NEW.paid_amount, NEW.amount) - NEW.refunded_amount, 'FM999999990.00')
              || ' ' || _cur;
 $o$, ''),
