@@ -89,6 +89,7 @@ import { usePrivateFile } from "@/hooks/usePrivateFile";
 import { CHILD_PHOTO_BUCKET } from "@/lib/child-photo";
 import { ChildTrackTabs } from "@/components/support/ChildTrackTabs";
 import { FollowButton } from "@/components/support/Follow";
+import { OfferNote, offerNote, useChildOffer } from "@/components/sponsorship/ChildOffer";
 
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
 const ProposalOffer = trialSlots?.ProposalOffer;
@@ -130,6 +131,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     monthlyNeed: "الاحتياج الشهري",
     covered: "اكتملت تغطية الاحتياج الشهري",
     coveredPct: (p: number, rest: string) => `تمّت تغطية ${p}%، والمتبقي ${rest}`,
+    paidNow: (rest: string) => `جزءٌ من الحاجة يُدفع الآن، والمتبقي ${rest}`,
     amount: (c: string) => `مبلغ الكفالة الشهري (${c})`,
     amountOnce: (c: string) => `المبلغ مرّةً واحدة (${c})`,
     fullRest: "المتبقّي كاملاً",
@@ -171,6 +173,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     support: (n: string) => `ادعم ${n}`,
     barVerifying: "قيد التحقق: لا يقبل كفالةً جديدة الآن",
     barSimilar: "أطفالٌ جاهزون",
+    barReserved: "محجوزٌ الآن",
     notOpen: "لم يُفتح الدفع لهذا الطفل بعد.",
     openChildren: "شاهد من يقبل كفالةً الآن",
   },
@@ -219,6 +222,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     monthlyNeed: "Monthly need",
     covered: "Their need is fully covered",
     coveredPct: (p: number, rest: string) => `${p}% covered, ${rest} still needed`,
+    paidNow: (rest: string) => `Part of the need is being paid now, ${rest} still needed`,
     amount: (c: string) => `Monthly sponsorship amount (${c})`,
     amountOnce: (c: string) => `One-time amount (${c})`,
     fullRest: "The full remaining amount",
@@ -252,7 +256,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     monthly: "Monthly",
     once: "One time",
     moreOptions: "One time, a message, or no name",
-    impactFull: (name: string) => `Covers ${name}'s full monthly need`,
+    impactFull: (name: string) => `Completes ${name}'s monthly need`,
     impactPart: (pct: number, name: string) => `Covers ${pct}% of ${name}'s monthly need`,
     impactOnce: (name: string) => `A one-time gift for ${name}. Its receipt is in “My impact”`,
     restored: "We kept what you chose before signing in: the amount and your message.",
@@ -265,6 +269,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     support: (n: string) => `Support ${n}`,
     barVerifying: "Under verification: not taking new sponsorships yet",
     barSimilar: "Children ready now",
+    barReserved: "Reserved now",
     notOpen: "Payment is not open for this child yet.",
     openChildren: "See children who can take a sponsor now",
   },
@@ -390,11 +395,15 @@ function OrphanDetail() {
   });
 
   const percent = fundingPercent(orphan.monthly_need, orphan.funded_monthly);
-  const remaining = Math.max(0, Number(orphan.monthly_need) - Number(orphan.funded_monthly));
+  // المتبقّي بعد من يكفله ومن يدفع له الآن: ما يقبله الباب، لا أكثر.
+  const { offer, refresh: refreshOffer } = useChildOffer(orphanId, user?.id);
+  const gap = Math.max(0, Number(orphan.monthly_need) - Number(orphan.funded_monthly));
+  const remaining = offer ? Number(offer.room) : gap;
+  const reserved = offer?.state === "reserved" && !verifying && !notOpen;
   const surplus = Math.max(0, Number(orphan.funded_monthly) - Number(orphan.monthly_need));
   // بدائل جاهزة لملفٍّ قيد التحقق، بفجوته أو باحتياجه كلّه إن غُطّي.
   const similarAmount = Math.round(remaining > 0 ? remaining : Number(orphan.monthly_need));
-  const { data: similar } = useSimilarReady(orphanId, similarAmount, verifying);
+  const { data: similar } = useSimilarReady(orphanId, similarAmount, verifying || reserved);
   const hasSimilar = (similar?.suggestions.length ?? 0) > 0;
 
   // ما يفتحه الفائض يُقرأ من القاعدة: الكتالوج يتغيّر، وحسابه في الواجهة
@@ -455,6 +464,12 @@ function OrphanDetail() {
   const fixedLabel = fixed ? formatMoney(fixed.amount, fixed.currency, locale) : "";
   /** ما لمسه الداعم (كتب أو اختار أو استُعيد) لا يغيّره المقترح المنشور. */
   const touched = useRef(false);
+  // المقترح ما بقي فعلاً: قرأنا بعد الرسم أن غيره يدفع جزءاً منه.
+  useEffect(() => {
+    if (touched.current || fixed || remaining <= 0 || remaining >= gap) return;
+    setAmount(String(presets.gap ?? Math.round(remaining)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remaining]);
   useEffect(() => {
     if (!fixed || touched.current) return;
     if (fixed.currency !== payCurrency) setChosenCurrency(fixed.currency);
@@ -511,6 +526,11 @@ function OrphanDetail() {
     if (cadence === "one_time" || message || anonymous) setMoreOpen(true);
   }, [cadence, message, anonymous]);
   const [pending, setPending] = useState(false);
+  // قبل المبلغ لا بعده: محجوزٌ الآن، أو له فيه كفالةٌ أو طلب، أو سبق أن أعطاه مرّة.
+  const note = verifying || notOpen ? null : offerNote(offer, Boolean(user), cadence === "monthly");
+  const blocked = note === "reserved" || note === "request" || note === "sponsorship";
+  /** الشهرية بلا حسابٍ للطفل كلّه؛ وما بقي من طفلٍ مكفولٍ بعضُه يُكمله صاحب حساب. */
+  const guestMonthly = !user && cadence === "monthly" && offer?.guest !== false;
   // العائد من الدخول يجد ما اختاره كما تركه (UX-09): المبلغ والرسالة والإخفاء.
   // يُقرأ بعد التركيب (sessionStorage في المتصفّح وحده) ثم يُمحى.
   const [restored, setRestored] = useState(false);
@@ -592,6 +612,7 @@ function OrphanDetail() {
           isAnonymous: anonymous,
           message: message.trim() || undefined,
           confirmExcess,
+          ...(confirmExcess && excessOffer ? { seenExcess: excessOffer.excess } : {}),
           ...(dedication ? { dedication } : {}),
           ...(payCurrency !== orphan.currency ? { currency: payCurrency } : {}),
         },
@@ -607,6 +628,7 @@ function OrphanDetail() {
           return;
         }
         toast.error((await refusalText(res, locale)) ?? t.createFailed);
+        refreshOffer();
         return;
       }
       setExcessOffer(null);
@@ -805,7 +827,9 @@ function OrphanDetail() {
                 <p className="mt-2 text-xs text-muted-foreground">
                   {surplus > 0
                     ? t.covered
-                    : t.coveredPct(percent, formatMoney(remaining, orphan.currency, locale))}
+                    : remaining > 0 && remaining < gap
+                      ? t.paidNow(formatMoney(remaining, orphan.currency, locale))
+                      : t.coveredPct(percent, formatMoney(gap, orphan.currency, locale))}
                 </p>
 
                 {surplus > 0 && (
@@ -826,7 +850,10 @@ function OrphanDetail() {
                       {t.verifying}
                     </p>
                   )}
-                  {verifying && <SimilarReadyChildren orphanId={orphanId} amount={similarAmount} />}
+                  {note && <OfferNote kind={note} mineId={offer?.mine?.id} />}
+                  {(verifying || note === "reserved") && (
+                    <SimilarReadyChildren orphanId={orphanId} amount={similarAmount} />
+                  )}
                   {restored && (
                     <p
                       role="status"
@@ -997,7 +1024,7 @@ function OrphanDetail() {
                   <ImpactLine
                     text={
                       // لا وعد بأثر مبلغٍ لا يُدفع الآن
-                      notOpen
+                      notOpen || blocked
                         ? null
                         : cadence === "one_time"
                           ? t.impactOnce(isolate(orphan.display_name))
@@ -1034,7 +1061,7 @@ function OrphanDetail() {
                   )}
 
                   {/* الضيف يكفل شهرياً بلا حساب: الشهر الأوّل أولاً، ولا تحصيل ثانٍ قبل تسجيله. */}
-                  {!user && cadence === "monthly" && !notOpen && (
+                  {guestMonthly && !notOpen && !blocked && (
                     <SupporterModeGate>
                       <GuestChildMonthly
                         orphanId={orphanId}
@@ -1074,7 +1101,7 @@ function OrphanDetail() {
                     </div>
                   )}
                   <SupporterModeGate>
-                    {user && !notOpen && (
+                    {user && !notOpen && !blocked && (
                       <div className="mb-3">
                         <Suspense fallback={null}>
                           <LazyPayRoutePanel
@@ -1088,13 +1115,15 @@ function OrphanDetail() {
                         </Suspense>
                       </div>
                     )}
-                    {user || notOpen ? (
+                    {user || notOpen || blocked ? (
                       <Button
                         className="w-full"
                         size="lg"
                         onClick={() => void onSponsor()}
-                        disabled={pending || verifying || notOpen || !payPanel.loaded}
-                        aria-describedby={notOpen ? "support-not-open" : undefined}
+                        disabled={pending || verifying || notOpen || blocked || !payPanel.loaded}
+                        aria-describedby={
+                          notOpen ? "support-not-open" : blocked ? "child-offer-note" : undefined
+                        }
                       >
                         {pending && <Loader2 className="size-4 animate-spin" />}
                         {cadence === "one_time" ? t.startOnce : t.start}
@@ -1112,7 +1141,7 @@ function OrphanDetail() {
                             size="lg"
                             // guest first: paying never waits for an account, so signing in is the
                             // secondary choice for a monthly guest, and the main one only for once
-                            variant={cadence === "monthly" ? "outline" : "default"}
+                            variant={guestMonthly ? "outline" : "default"}
                             data-sponsor-sign-in
                             disabled={pending}
                             onClick={() => {
@@ -1130,7 +1159,7 @@ function OrphanDetail() {
                             }}
                           >
                             {pending && <Loader2 className="size-4 animate-spin" />}
-                            {cadence === "monthly" ? t.signInOptional : t.signIn}
+                            {guestMonthly ? t.signInOptional : t.signIn}
                           </Button>
                         )}
                       />
@@ -1199,8 +1228,8 @@ function OrphanDetail() {
         subject={orphan.id}
         className={cn("sticky", ABOVE_TAB_BAR)}
         label={t.support(isolate(orphan.display_name))}
-        verifying={verifying || notOpen}
-        verifyingText={notOpen ? t.notOpen : t.barVerifying}
+        verifying={verifying || notOpen || note === "reserved"}
+        verifyingText={notOpen ? t.notOpen : verifying ? t.barVerifying : t.barReserved}
         pendingFile={verification?.level === "under_review"}
         similarLabel={t.barSimilar}
         hasSimilar={hasSimilar && !notOpen}

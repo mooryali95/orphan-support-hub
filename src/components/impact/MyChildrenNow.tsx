@@ -65,6 +65,11 @@ const ChargeStopLine = lazy(() =>
   import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopLine })),
 );
 
+/** لطلبٍ لم تبدأ به كفالة: ما وصل منه وأين صار */
+const RequestLine = lazy(() =>
+  import("@/components/sponsorship/RequestState").then((m) => ({ default: m.RequestLine })),
+);
+
 const COPY = defineCopy("components/impact/MyChildrenNow", {
   ar: {
     title: "أطفالك هذا الشهر",
@@ -601,6 +606,10 @@ export function MyChildrenNow({
                       {pausedOpenly(s) ? (
                         <Suspense fallback={null}>
                           <ChargeStopLine sponsorshipId={s.id} />
+                        </Suspense>
+                      ) : s.request ? (
+                        <Suspense fallback={null}>
+                          <RequestLine request={s.request} />
                         </Suspense>
                       ) : (
                         sentence(s)

@@ -543,8 +543,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT COALESCE(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', s.id, 'orphan_id', s.orphan_id,
            'state', CASE WHEN c.id IS NOT NULL THEN CASE WHEN c.kind = 'currency_mismatch' THEN 'checking' WHEN c.status = 'open' THEN 'returning' ELSE 'returned' END
                          WHEN b.paid > 0 THEN CASE WHEN b.back < b.paid THEN 'returning' ELSE 'returned' END
-                         WHEN s.status <> 'pending_payment' THEN 'ended'
+                         -- ومن ألغى طلبه وتحويلُه عندنا لم ينته أمره بعد.
                          WHEN w.sponsorship_id IS NOT NULL THEN 'recorded'
+                         WHEN s.status <> 'pending_payment' THEN 'ended'
                          WHEN NOT public.golden_accepts_new_support(s.orphan_id) THEN 'review'
                          WHEN f.code = 'child_taken' THEN 'taken' WHEN f.code <> 'ok' THEN 'too_big'
                          WHEN NOT public.transfer_support_open(s.orphan_id) THEN 'not_open' ELSE 'may_pay' END,

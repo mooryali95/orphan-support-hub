@@ -327,8 +327,8 @@ BEGIN
     _mine := _mine || COALESCE((SELECT jsonb_object_agg(x->>'id', x) FROM jsonb_array_elements(pg_temp.fo_as(pg_temp.who(_x.tag), 'my_requests()')) x), '{}'); END LOOP;
   FOR _x IN SELECT r.*, s.status, s.started_at, s.type FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s ORDER BY r.n LOOP
     _j := _mine->_x.s::text; SELECT * INTO _r FROM pg_temp.cp_req WHERE n = _x.n;
-    _t := CASE WHEN _x.started_at IS NOT NULL THEN NULL WHEN EXISTS (SELECT 1 FROM pg_temp.cp_money WHERE src = _x.s AND what = 'back') THEN 'returning' WHEN _x.status <> 'pending_payment' THEN 'ended'
-               WHEN EXISTS (SELECT 1 FROM public.manual_transfer_recordings WHERE sponsorship_id = _x.s) THEN 'recorded'
+    _t := CASE WHEN _x.started_at IS NOT NULL THEN NULL WHEN EXISTS (SELECT 1 FROM pg_temp.cp_money WHERE src = _x.s AND what = 'back') THEN 'returning'
+               WHEN EXISTS (SELECT 1 FROM public.manual_transfer_recordings WHERE sponsorship_id = _x.s) THEN 'recorded' WHEN _x.status <> 'pending_payment' THEN 'ended'
                ELSE CASE pg_temp.true_cause(_r) WHEN 'ok' THEN 'may_pay' WHEN 'child_taken' THEN 'taken' ELSE 'too_big' END END;
     IF _j->>'state' IS DISTINCT FROM _t THEN PERFORM pg_temp.broken('هـ ما يُقرأ عن الطلب', 'ر' || _x.n || ' يقرأ ' || COALESCE(_j->>'state', 'لا شيء') || ' والحقّ ' || COALESCE(_t, 'بدأت')); END IF;
     IF _t = 'too_big' AND (_j->>'room')::numeric IS DISTINCT FROM GREATEST(pg_temp.need_of(_x.kid) - pg_temp.others(_x.kid, pg_temp.who(_x.who), NULL), 0) THEN PERFORM pg_temp.broken('هـ كم بقي', 'ر' || _x.n || ' ' || _j::text); END IF;

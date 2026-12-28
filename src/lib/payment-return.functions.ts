@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseDedications, relationOf } from "@/lib/gift-dedication";
 import { paymentReturnState, type PaymentReturn } from "@/lib/payment-return";
+import type { MyRequest } from "@/lib/sponsorships.functions";
 
 /**
  * حال آخر دفعةٍ لكفالةٍ يملكها المتّصل. الملكية تُتحقَّق بعميل المستخدم (RLS)، ثم تُقرأ
@@ -73,9 +74,15 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
     // بجلسة الكافل نفسه؛ تعذّرها يسكت عنها ولا يمسّ حال الدفعة.
     const { callRpc } = await import("@/lib/rpc-call");
     const mine = await callRpc<unknown>(supabase, "my_gift_dedications");
+    // وصل مالُه ولم تبدأ به كفالة؟ وما تعذّرت قراءته لا يُخمَّن: الصفحة تقول تعذّر وتعيد.
+    const asked = await callRpc<MyRequest[]>(supabase, "my_requests");
+    if (!asked.ok) throw new Error("my_requests");
+    const request = asked.data.find((r) => r.id === sponsorship.id);
+    const state = paymentReturnState(row ?? null, Date.now(), request);
 
     return {
-      state: paymentReturnState(row ?? null),
+      state,
+      ...(state === "arrived" && request ? { request } : {}),
       childName: (sponsorship.orphans as { display_name?: string } | null)?.display_name ?? null,
       amount: row ? Number(row.amount) : null,
       currency: row?.currency ?? null,

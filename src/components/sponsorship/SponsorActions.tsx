@@ -1,14 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ActionStrip } from "@/components/sponsorship/ActionStrip";
 import { JustResumed } from "@/components/sponsorship/JustResumed";
+import { QuietRequests } from "@/components/sponsorship/RequestState";
 import { useDataFn } from "@/lib/data-port";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getPaymentMode, startCheckout } from "@/lib/payments.functions";
 import { refusalText } from "@/lib/refusal-text";
+import { mayPay } from "@/lib/sponsor-center";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 
 const COPY = defineCopy("components/sponsorship/SponsorActions", {
@@ -45,11 +47,12 @@ const COPY = defineCopy("components/sponsorship/SponsorActions", {
 export function SponsorActions({ list }: { list: readonly MySponsorship[] }) {
   const c = useCopy(COPY);
   const locale = useLocale();
+  const qc = useQueryClient();
   const pay = useDataFn("sponsor.pay", startCheckout);
   const fetchMode = useServerFn(getPaymentMode);
   const { data: mode } = useQuery({ queryKey: ["payment-mode"], queryFn: () => fetchMode() });
   const [paying, setPaying] = useState<string | null>(null);
-  const pending = list.some((s) => s.status === "pending_payment");
+  const pending = list.some(mayPay);
 
   async function onPay(id: string) {
     setPaying(id);
@@ -63,6 +66,8 @@ export function SponsorActions({ list }: { list: readonly MySponsorship[] }) {
       });
       if (!res.ok) {
         toast.error((await refusalText(res, locale)) ?? c.payFailed);
+        // سبقه غيره بعد أن فُتحت الصفحة: تقوله القائمة كذلك.
+        await qc.invalidateQueries({ queryKey: ["my-sponsorships"] });
         return;
       }
       // التحويل اليدوي صفحة داخلية، وبوابة الدفع عنوان خارجي.
@@ -97,6 +102,7 @@ export function SponsorActions({ list }: { list: readonly MySponsorship[] }) {
             </p>
           )}
         </ActionStrip>
+        <QuietRequests list={list} />
       </div>
       {mode?.onHold && !pending && (
         <p className="mb-6 rounded-2xl border border-bridge/30 bg-bridge/8 p-4 text-small text-foreground">

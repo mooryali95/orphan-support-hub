@@ -6,13 +6,14 @@ import { Name } from "@/components/kit/Name";
 import { useChargeStates, usePastDue, usePastDueText } from "@/components/sponsorship/giving-state";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshipLink";
+import { OtherChildren, useRequestWords } from "@/components/sponsorship/RequestState";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
-import { actionItems, newestFirst, type ActionItem } from "@/lib/sponsor-center";
+import { actionItems, mayPay, newestFirst, type ActionItem } from "@/lib/sponsor-center";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
 
@@ -91,6 +92,7 @@ export function ActionStrip({
   const pastDue = usePastDue(running);
   const charge = useChargeStates(running) ?? {};
   const pastDueText = usePastDueText();
+  const requestText = useRequestWords();
   const items = actionItems(list, ledgers, pastDue, new Date(), charge);
   if (items.length === 0) return null;
   const byId = new Map(list.map((s) => [s.id, s]));
@@ -104,7 +106,10 @@ export function ActionStrip({
       : { to: "/sponsorships/$sponsorshipId/manage" as const, params: { sponsorshipId: id } };
 
   const line = (it: Exclude<ActionItem, { kind: "released" }>, s: MySponsorship) => {
-    if (it.kind === "pending") return c.pending(formatMoney(s.amount, s.currency, locale));
+    if (it.kind === "pending")
+      return s.request && (!mayPay(s) || s.request.held_until)
+        ? requestText(s.request)
+        : c.pending(formatMoney(s.amount, s.currency, locale));
     if (it.kind === "resumes") return c.resumes(formatDate(it.on, locale));
     if (it.kind === "failed") return pastDueText("", it.month).text;
     return c.disputed(monthLabel(it.month, locale));
@@ -161,7 +166,8 @@ export function ActionStrip({
                   <UpdateCardButton sponsorshipId={s.id} />
                 </Suspense>
               )}
-              {it.kind === "pending" && (
+              {it.kind === "pending" && s.request?.state === "taken" && <OtherChildren />}
+              {it.kind === "pending" && mayPay(s) && (
                 <Button className="min-h-11" onClick={() => onPay(s.id)} disabled={paying === s.id}>
                   {paying === s.id && <Loader2 className="size-4 animate-spin" />}
                   {payLabel ?? c.payNow}

@@ -43,7 +43,10 @@ export function PendingPaymentBar() {
     queryFn: () => fetchList(),
     staleTime: 60_000,
   });
-  const pending = (data?.sponsorships ?? []).filter((s) => s.status === "pending_payment");
+  // ومن سبقه غيره، أو وصل تحويله، لا يُقال له أكمل الدفع.
+  const pending = (data?.sponsorships ?? []).filter(
+    (s) => s.status === "pending_payment" && (s.request?.state ?? "may_pay") === "may_pay",
+  );
   if (hidden || pending.length === 0 || path.startsWith("/dashboard")) return null;
   const first = pending[0]!.orphan?.display_name;
   return (

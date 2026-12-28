@@ -11,6 +11,7 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/co
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChildTimeline } from "@/components/sponsorship/ChildTimeline";
 import { AmountForm, CancelForm, PauseForm } from "@/components/sponsorship/SponsorshipControls";
+import { arrived, mayPay } from "@/lib/sponsor-center";
 import {
   listMySponsorships,
   resumeSponsorship,
@@ -30,6 +31,9 @@ import { cn } from "@/lib/utils";
 const ChargeStopNotice = lazy(() =>
   import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopNotice })),
 );
+
+/** لطلبٍ لم تبدأ به كفالة وحده */
+const RequestNote = lazy(() => import("@/components/sponsorship/RequestState"));
 
 const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
   ar: {
@@ -69,6 +73,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
       what: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي بلا أيّ تحصيلٍ بعدها.",
       whatOnly: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي.",
       whatPending: "لم يُدفع شيءٌ بعد، فيُلغى الطلب فوراً ولا يُطلب منك تحويل.",
+      whatArrived: "يُلغى الطلب فوراً، وما وصلنا منك له نردّه إليك.",
       whatStopped: "لن يُخصم منك شيء بعدها، ويبقى سجلّها وإيصالاتها في صفحتها.",
       whatStoppedOnly: "يبقى سجلّها وإيصالاتها في صفحتها.",
       action: "أنهِ الكفالة",
@@ -126,6 +131,8 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
         "It doesn't end at once: it stays ongoing until the last month you paid, then ends.",
       whatPending:
         "Nothing has been paid yet, so the request is cancelled now and no transfer is asked of you.",
+      whatArrived:
+        "The request is cancelled now, and what reached us from you for it is returned to you.",
       whatStopped: "Nothing more will be charged, and its record and receipts stay on its page.",
       whatStoppedOnly: "Its record and receipts stay on its page.",
       action: "End sponsorship",
@@ -237,7 +244,11 @@ function ManageBody({ s }: { s: MySponsorship }) {
   };
 
   const state =
-    endingOn(s) || (s.status === "paused" && s.paused_until) ? words(s) : a.ended ? c.ended : null;
+    endingOn(s) || (s.status === "paused" && s.paused_until)
+      ? words(s)
+      : a.ended && !s.request
+        ? c.ended
+        : null;
   // الموقوفة بلا موعد لا تُستأنف بزرّ الإيقاف المؤقّت: حالها وزرّها في `ChargeStopNotice`.
   const open = pausedOpenly(s);
 
@@ -255,7 +266,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
           <h2 className="min-w-0 text-h2 leading-snug font-bold text-balance">
             {c.title(isolate(name))}
           </h2>
-          {!endingOn(s) && (
+          {!endingOn(s) && (!s.request || mayPay(s)) && (
             <Badge variant={s.status === "active" ? "default" : "secondary"}>
               {statusLabel(s.status)}
             </Badge>
@@ -301,6 +312,12 @@ function ManageBody({ s }: { s: MySponsorship }) {
           )}
         </div>
       </header>
+
+      {s.request && (
+        <Suspense fallback={<Skeleton className="h-20 rounded-2xl" />}>
+          <RequestNote s={s} />
+        </Suspense>
+      )}
 
       <JustResumed id={s.id} name={name} />
       {open && (
@@ -348,7 +365,9 @@ function ManageBody({ s }: { s: MySponsorship }) {
             title={c.cancel.title}
             what={
               pending
-                ? c.cancel.whatPending
+                ? arrived(s)
+                  ? c.cancel.whatArrived
+                  : c.cancel.whatPending
                 : open
                   ? s.second_live
                     ? c.cancel.whatStoppedOnly

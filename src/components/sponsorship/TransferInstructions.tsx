@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { displayCode } from "@/lib/demo-label";
 import { Landmark, Loader2 } from "lucide-react";
 
@@ -10,11 +11,15 @@ import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { mayPay } from "@/lib/sponsor-center";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
 
 // the support address is WAMY's, from the one brand source; empty until WAMY supplies it
 const SUPPORT_EMAIL = BRAND.owner.supportEmail;
+
+/** كم يُحفظ مكانه، أو لماذا لا يحوّل الآن */
+const RequestNote = lazy(() => import("@/components/sponsorship/RequestState"));
 
 const COPY = defineCopy("components/sponsorship/TransferInstructions", {
   ar: {
@@ -149,6 +154,8 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
   }
 
   const amount = formatMoneyPaid(sponsorship.amount, sponsorship.currency, locale);
+  // سبقه غيره، أو وصل تحويله، أو بدأت كفالته: لا يُطلب منه تحويلٌ آخر.
+  const send = demo || mayPay(sponsorship);
   return (
     <div className="space-y-6">
       {demo && (
@@ -170,43 +177,51 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
             value={`${amount} ${sponsorship.type === "monthly" ? c.monthly : c.once}`}
           />
           <Row label={c.reference} value={reference} ltr />
-          <Row label={c.status} value={demo ? c.awaitingTrial : c.awaiting} />
+          {send && <Row label={c.status} value={demo ? c.awaitingTrial : c.awaiting} />}
         </dl>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-6 text-sm leading-8">
-        <h2 className="font-bold">{c.steps}</h2>
-        {demo ? (
-          <>
-            <ol className="mt-3 list-decimal space-y-2 ps-5">
-              <li>{c.trialStep1(amount)}</li>
-              <li>{c.trialStep2(reference)}</li>
-              <li>{c.trialStep3}</li>
-              <li>{c.trialStep4}</li>
-            </ol>
-            <p className="mt-4 text-xs text-muted-foreground">{c.trialBankNote}</p>
-          </>
-        ) : (
-          <>
-            <ol className="mt-3 list-decimal space-y-2 ps-5">
-              <li>{c.step1(amount)}</li>
-              <li>{c.step2(reference)}</li>
-              {SUPPORT_EMAIL ? (
-                <li>
-                  {c.step3}{" "}
-                  <a className="text-primary underline" href={`mailto:${SUPPORT_EMAIL}`}>
-                    <bdi dir="ltr">{SUPPORT_EMAIL}</bdi>
-                  </a>
-                </li>
-              ) : (
-                <li>{c.step3Office}</li>
-              )}
-              <li>{c.step4}</li>
-            </ol>
-            <p className="mt-4 text-xs text-muted-foreground">{c.bankNote}</p>
-          </>
-        )}
-      </div>
+      {sponsorship.request && (
+        <Suspense fallback={null}>
+          <RequestNote s={sponsorship} />
+        </Suspense>
+      )}
+
+      {send && (
+        <div className="rounded-2xl border border-border bg-card p-6 text-sm leading-8">
+          <h2 className="font-bold">{c.steps}</h2>
+          {demo ? (
+            <>
+              <ol className="mt-3 list-decimal space-y-2 ps-5">
+                <li>{c.trialStep1(amount)}</li>
+                <li>{c.trialStep2(reference)}</li>
+                <li>{c.trialStep3}</li>
+                <li>{c.trialStep4}</li>
+              </ol>
+              <p className="mt-4 text-xs text-muted-foreground">{c.trialBankNote}</p>
+            </>
+          ) : (
+            <>
+              <ol className="mt-3 list-decimal space-y-2 ps-5">
+                <li>{c.step1(amount)}</li>
+                <li>{c.step2(reference)}</li>
+                {SUPPORT_EMAIL ? (
+                  <li>
+                    {c.step3}{" "}
+                    <a className="text-primary underline" href={`mailto:${SUPPORT_EMAIL}`}>
+                      <bdi dir="ltr">{SUPPORT_EMAIL}</bdi>
+                    </a>
+                  </li>
+                ) : (
+                  <li>{c.step3Office}</li>
+                )}
+                <li>{c.step4}</li>
+              </ol>
+              <p className="mt-4 text-xs text-muted-foreground">{c.bankNote}</p>
+            </>
+          )}
+        </div>
+      )}
 
       <Button asChild variant="outline" className="min-h-11">
         <Link to={backTo}>{backLabel}</Link>

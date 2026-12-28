@@ -1,12 +1,14 @@
 import type { GiftRelation } from "@/lib/gift-dedication";
+import type { MyRequest } from "@/lib/sponsorships.functions";
 
 /**
- * حال العودة من بوابة الدفع كما تُعرض للكافل: أربع حالات لا غير.
+ * حال العودة من بوابة الدفع كما تُعرض للكافل: أربع حالات، وخامسةٌ لمالٍ وصل ولم تبدأ به كفالة
+ * (`arrived`): سبقه غيره إلى الطفل، أو ألغى طلبه، أو وصل بغير عملته.
  *
  * تُحسب من صفّ الدفعة كما قرأه الخادم، لا من معاملات الرابط: رابط العودة يمكن أن يُكتب
  * باليد، فلا يقول «نجح» إلا القيد المسجّل.
  */
-export type PaymentReturnState = "success" | "pending" | "failed" | "expired";
+export type PaymentReturnState = "success" | "pending" | "failed" | "expired" | "arrived";
 
 export type PaymentReturn = {
   state: PaymentReturnState;
@@ -22,6 +24,8 @@ export type PaymentReturn = {
   cadence?: "monthly" | "one_time" | null;
   /** عمّن أُعطيت هذه الكفالة، كما اختار صاحبها: صلةٌ بلا اسم. */
   dedication?: GiftRelation | null;
+  /** حين `arrived`: أين صار ما وصل، بجملة `RequestLine`. */
+  request?: MyRequest;
 };
 
 /** جلسة دفعٍ لم تكتمل خلال يومٍ تُعدّ منتهية: البوابة لا تقبلها بعده. */
@@ -30,7 +34,10 @@ export const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 export function paymentReturnState(
   row: { status: string; created_at: string } | null,
   now: number = Date.now(),
+  request?: Pick<MyRequest, "state">,
 ): PaymentReturnState {
+  // مالُه عندنا أو عاد إليه: لا يُقال «بدأت» ولا «لم يُخصم منك شيء» مهما كان صفّ دفعته.
+  if (request && ["checking", "returning", "returned"].includes(request.state)) return "arrived";
   if (!row) return "expired";
   if (row.status === "paid") return "success";
   if (row.status === "pending") {

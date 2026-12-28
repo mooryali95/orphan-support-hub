@@ -131,6 +131,7 @@ BEGIN
   -- وإن وصل مالُه بعد ذلك يُسجَّل ويعود إليه.
   _t := format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _a, 'USD', public.transfer_today(), 'OF-4B');
   PERFORM pg_temp.need(pg_temp.fo_as(_d, _t)->>'state' = 'recorded', 'مالٌ وصل لطلبٍ أُنهي ولا طريق له');
+  PERFORM pg_temp.need(pg_temp.state_of('ali', _a)->>'state' = 'recorded', 'مالُه عندنا ويقرأ أنّ طلبه انتهى');
   PERFORM pg_temp.need((pg_temp.fo_as(pg_temp.who('admin2'), _t)->>'returned')::boolean, 'لم يُردّ');
   PERFORM pg_temp.need(public.guest_child_free(_c) AND pg_temp.told(_a, 'sponsorship_transfer_back') = 1, 'أخذ مكاناً، أو لم يُقل له');
   PERFORM pg_temp.need(pg_temp.fo_as(_d, format('admin_transfer_recording_withdraw(%L, %L)', _a, 'بعد التأكيد'))->>'code' = 'nothing_recorded', 'سُحب ما أُكّد');
@@ -316,6 +317,9 @@ BEGIN
   _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_card(_a, 'full-13');
   _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 100, 100)::uuid;
   PERFORM pg_temp.need(pg_temp.fo_open(_b, 'bank') = 'ok', 'الزيادة التي اختارها لا تُقبل');
+  -- وما أنقصه من مبلغه نقص من زيادته: لا يبقى له رقمٌ لم يعد يدفعه.
+  _r := pg_temp.fo_as(pg_temp.who('badr'), format('sponsor_change_amount(%L, 70)', _b));
+  PERFORM pg_temp.need((SELECT excess_at_creation FROM public.sponsorships WHERE id = _b) = 70, 'الزيادة بعد إنقاص المبلغ', _r::text);
   UPDATE public.sponsorship_payments SET status = 'failed' WHERE sponsorship_id = _b;
   UPDATE public.sponsorships SET status = 'cancelled', ended_at = now() WHERE id = _a;
   PERFORM pg_temp.need(pg_temp.fo_guest(_c, 'd13') ~ '^[0-9a-f]{8}-', 'الطفل خالٍ ولا يدخله ضيف');

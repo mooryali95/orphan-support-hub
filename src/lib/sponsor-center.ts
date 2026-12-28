@@ -59,6 +59,22 @@ export type ActionItem =
   | { kind: "resumes"; sponsorshipId: string; on: string }
   | { kind: "released"; sponsorshipId: string };
 
+/** وصل مالُه ونراجعه، أو الملفّ أو البلد غير مفتوح الآن: لا إجراء بيد الكافل. */
+export const REQUEST_WITH_US: ReadonlySet<string | undefined> = new Set([
+  "review",
+  "not_open",
+  "recorded",
+  "checking",
+]);
+
+type Request = Pick<MySponsorship, "status" | "request">;
+/** يُدفع له الآن؟ وما لم تُعرف حاله يبقى زرّه، والخادم يرفض عند البدء. */
+export const mayPay = (s: Request) =>
+  s.status === "pending_payment" && (s.request?.state ?? "may_pay") === "may_pay";
+/** وصلنا مالُه ولم يبدأ: لا يُقال «لم يُدفع شيء». */
+export const arrived = (s: Request) =>
+  s.request?.state === "recorded" || s.request?.state === "checking";
+
 /** الإيقاف الذي يُستأنف خلال هذه المدّة يظهر في الشريط. */
 export const RESUME_SOON_DAYS = 14;
 
@@ -78,7 +94,9 @@ export function actionItems(
   const out: ActionItem[] = [];
   for (const s of list) {
     if (s.status === "pending_payment") {
-      out.push({ kind: "pending", sponsorshipId: s.id });
+      // ما ينتظرنا لا يُطلب منه فيه شيء: يُقال وحده (`QuietRequests`).
+      if (!REQUEST_WITH_US.has(s.request?.state))
+        out.push({ kind: "pending", sponsorshipId: s.id });
       continue;
     }
     if (s.status === "cancelled" || s.status === "completed") continue;
