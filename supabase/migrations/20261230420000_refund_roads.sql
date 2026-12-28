@@ -320,7 +320,7 @@ END $fn$;
 -- ومجموعُها لا يزيد على ما خرج من البنك. الحدث المُعاد لا يغيّر شيئاً، وكسبُ المنازعة يحذف ما أخذته. تعيد: أتغيّر شيء؟
 CREATE FUNCTION public.refund_twice_note(_source UUID, _key TEXT, _amount NUMERIC, _note TEXT DEFAULT NULL)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC;
+DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC; _up BOOLEAN;
 BEGIN
   SELECT sum(b.amount) INTO _bank FROM public.bank_refunds b WHERE b.status = 'confirmed' AND COALESCE(b.payment_id, b.guest_support_id) = _source;
   IF _bank IS NULL THEN RETURN false; END IF;
@@ -334,6 +334,8 @@ BEGIN
   SELECT LEAST(COALESCE(sum(o.value::numeric), 0), _bank) INTO _sum FROM jsonb_each_text(_new) o;
   _was := CASE WHEN _over = '{}' THEN 0 ELSE _m.amount END;
   IF _new = _over AND _sum = _was THEN RETURN false; END IF;
+  -- ما أغلقه مديرٌ يعود بزيادة، أو بمنازعةٍ جديدة ولو لم يزد: لها كسبٌ يُسجَّل.
+  _up := _sum > _was OR (_new ? 'dispute' AND NOT _over ? 'dispute');
   IF _m.id IS NULL THEN
     INSERT INTO public.money_issues (kind, sponsorship_id, orphan_id, amount, currency, provider, provider_payment_id, detail)
     VALUES ('refund_twice', _x.sponsorship_id, _x.orphan_id, _sum, _x.currency, _x.provider, _x.ref,
@@ -341,10 +343,10 @@ BEGIN
   ELSE
     UPDATE public.money_issues
        SET detail = detail || jsonb_build_object('over', _new), amount = CASE WHEN _sum > 0 THEN _sum ELSE amount END,
-           status = CASE WHEN _sum = 0 THEN 'resolved' WHEN _sum > _was THEN 'open' ELSE status END,
-           resolved_at = CASE WHEN _sum = 0 THEN COALESCE(resolved_at, now()) WHEN _sum > _was THEN NULL ELSE resolved_at END,
-           resolved_by = CASE WHEN _sum = 0 THEN COALESCE(resolved_by, auth.uid()) WHEN _sum > _was THEN NULL ELSE resolved_by END,
-           resolution_note = CASE WHEN _sum = 0 THEN COALESCE(resolution_note, _note, 'كسبنا المنازعة') WHEN _sum > _was THEN NULL ELSE resolution_note END
+           status = CASE WHEN _sum = 0 THEN 'resolved' WHEN _up THEN 'open' ELSE status END,
+           resolved_at = CASE WHEN _sum = 0 THEN COALESCE(resolved_at, now()) WHEN _up THEN NULL ELSE resolved_at END,
+           resolved_by = CASE WHEN _sum = 0 THEN COALESCE(resolved_by, auth.uid()) WHEN _up THEN NULL ELSE resolved_by END,
+           resolution_note = CASE WHEN _sum = 0 THEN COALESCE(resolution_note, _note, 'كسبنا المنازعة') WHEN _up THEN NULL ELSE resolution_note END
      WHERE id = _m.id;
   END IF;
   RETURN true;

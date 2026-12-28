@@ -1160,6 +1160,13 @@ BEGIN
     PERFORM pg_temp.must((SELECT state = 'refunded' FROM public.paid_sums WHERE source_id = _src) AND pg_temp.places_to_win(_src) = 'refund_twice_disputed', _n || ': اكتمل ردُّها، فموضعُ كسبها: ' || pg_temp.places_to_win(_src));
     PERFORM pg_temp.want(_n || ' كسبناها ثانية', 'finance', format('admin_money_issue_dispute_won(%L, %L)', _t, 'حُسمت المنازعة لنا'), 'ok');
     PERFORM pg_temp.must(pg_temp.twice(_src) = 0 AND pg_temp.places_to_win(_src) = '', _n || ': كسبناها وبقي بندُها');
+    -- وردّ المزوّد فوقه ما أتمّها مرّتين، وأغلقه مديرٌ لأنه استُرد، ثم نازعها صاحبها: لا يزيد ما خرج من بنكنا، لكن المنازعة جديدة ولها موضع.
+    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', _ref, NULL, 'refunded', 20, 'evt-7d', 'ref-7d', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_src, 'refunded', 20, _ref, 'evt-8d', 'ref-8d', 'USD'); END IF;
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 20 AND pg_temp.places_to_win(_src) = '' AND pg_temp.hand_close(_t) = 'closed', _n || ': ردّ المزوّد ما رددناه: ' || pg_temp.twice(_src));
+    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', _ref, NULL, 'disputed', NULL, 'evt-7e', 'dp-7e', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_src, 'disputed', NULL, _ref, 'evt-8e', 'dp-8e', 'USD'); END IF;
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 20 AND pg_temp.places_to_win(_src) = 'refund_twice_disputed', _n || ': منازعةٌ بعد بندٍ أُغلق باليد بلا موضع: ' || pg_temp.places_to_win(_src));
   END LOOP;
   -- ونازعها ثم ردّها المزوّد كلَّها بلا تحويلٍ منّا: عادت إليه، فلا بندَ يعرض كسباً ترفضه القاعدة.
   _s := pg_temp.sp(9, interval '20 days'); _src := pg_temp.paid_of(_s);
