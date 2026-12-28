@@ -281,26 +281,45 @@ describe("notification text per recipient locale", () => {
       "other:sponsorship_hold_refund",
     ]);
     expect(stopped).toHaveLength(stop.match(/notify\(/g)!.length);
-    for (const key of [...written, ...stopped])
+    // كافلٌ واحد لكلّ جزء: تحويلٌ سبق صاحبَه غيرُه، وآخر لا ينتظره طلب، وطلبٌ أغلقته الإدارة، وحاجةٌ نقصت قبل الدفع.
+    const funder = readFileSync(
+      "supabase/migrations/20261230400000_one_child_one_funder.sql",
+      "utf8",
+    );
+    const told = [
+      ...funder.matchAll(/notify\(_s\.sponsor_id, '(\w+)',[^;]*?\|\| _sponsorship, '(\w+)'/g),
+    ].map((m) => `${m[1]}:${m[2]}`);
+    expect(told).toEqual([
+      "other:sponsorship_need_fell",
+      "other:sponsorship_transfer_taken",
+      "other:sponsorship_transfer_back",
+      "other:sponsorship_request_ended",
+    ]);
+    expect(told).toHaveLength(funder.match(/notify\(/g)!.length);
+    for (const key of [...written, ...stopped, ...told])
       expect(NOTIFICATION_TEXT_COPY.en.kinds[key]).toBeTruthy();
   });
 
   // a refund is made by a person at the provider or the bank: no notice about money can name its day
   it("a notice that says money will be returned names no date and no number of days, in both languages", () => {
-    const sql = ["20261230100000_payment_truth", "20261230300000_charge_stop"]
+    const sql = [
+      "20261230100000_payment_truth",
+      "20261230300000_charge_stop",
+      "20261230400000_one_child_one_funder",
+    ]
       .map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8"))
       .join("\n");
     const promises = [...sql.matchAll(/notify\([^;]*?;/g)]
       .map((m) => m[0])
       .filter((x) => /سنرد/.test(x));
     // والرابعُ والخامس يقولان إن القرار تغيّر: يذكران الوعد ولا يذكران يوماً كذلك.
-    expect(promises).toHaveLength(5);
+    expect(promises).toHaveLength(7);
     for (const text of promises)
       expect(text).not.toMatch(/خلال|يوماً|أيام|أسبوع|ساعة|قريباً|غداً|\d+ يوم/);
     const english = Object.values(NOTIFICATION_TEXT_COPY.en.kinds).filter((t) =>
       /return (it|the money)|be returned to you/.test(t.body),
     );
-    expect(english).toHaveLength(3);
+    expect(english).toHaveLength(6);
     english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_changed"]!);
     english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_waits"]!);
     for (const t of english)

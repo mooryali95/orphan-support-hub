@@ -156,6 +156,25 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         title: "The decision changed about money we said we would return",
         body: "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned for now, and it stays kept for your sponsorship. Nothing is needed from you.",
       },
+      "other:sponsorship_transfer_taken": {
+        title: "Your bank transfer arrived, and we will return it",
+        body: "{amount} arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+        bare: "Your transfer arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+      },
+      "other:sponsorship_transfer_back": {
+        title: "Your bank transfer arrived, and we will return it",
+        body: "{amount} arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
+        bare: "Your transfer arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
+      },
+      "other:sponsorship_request_ended": {
+        title: "Your sponsorship request was closed",
+        body: "The admin team closed a sponsorship request whose payment did not reach us, and nothing is needed from you. If you did send the money, write to us and we will return it to you.",
+      },
+      "other:sponsorship_need_fell": {
+        title: "Your sponsorship is now more than the child needs",
+        body: "The child's monthly need fell before your payment arrived, so your sponsorship is {amount} a month above it. It is running as you started it, and you can end it from its page whenever you like.",
+        bare: "The child's monthly need fell before your payment arrived, so your sponsorship is above it. It is running as you started it, and you can end it from its page whenever you like.",
+      },
       "other:transfer_moved": {
         title: "Some months wait for your answer before they are sent",
         body: "They were paid for children who then moved to another organization. They are not sent until an admin says if the first organization settled them by hand. You will find them under Transfers.",

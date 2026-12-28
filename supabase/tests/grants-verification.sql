@@ -220,6 +220,7 @@ DO $$
 DECLARE _allowed TEXT[] := ARRAY[
     -- ما يقرؤه الزائر: الدليل والخارطة والصفحة والكتالوج والترجمة
     'enrollment_supervisor_standing(uuid)',
+    'child_offer(uuid,text)', -- ما بقي من حاجة طفلٍ منشور وهل يحجزه أحد (بلا من ولا لماذا، ولا يتغيّر بتجميدٍ ولا بحجز مال)
     'geo_stats()',
     'list_orphan_cards(text,text,text,text,text,text,boolean,text,text,integer,integer,uuid)',
     'orphan_filter_options()',
@@ -840,6 +841,11 @@ DECLARE _allowed TEXT[] := ARRAY[
     'my_fund_allocations()', -- صرف ما دعمه المستدعي وحده (المعتمد وحده)
     -- صدق الدفعة والبطاقة المتعثّرة (20261230100000)
     'my_giving_state()', -- كفالات المستدعي وحده: المعرّف والشهر المتعثّر، بلا رقم عميلٍ ولا اسم طفل
+    -- طفلٌ واحد وكافلٌ واحد لكلّ جزء (20261230400000)
+    'child_offer(uuid,text)', -- ما بقي من حاجة طفلٍ منشور قبل اختيار المبلغ
+    'my_requests()', -- طلبات المستدعي وحده التي لم تبدأ، حالٌ واحدة لكلٍّ منها
+    'admin_transfer_recording_withdraw(uuid,text)', -- مشرفٌ بمستوى aal2 وسبب: ما سجّله مديرٌ ولم يؤكّده الثاني
+    'admin_request_end(uuid,text)', -- مشرفٌ بمستوى aal2 وسبب: طلبٌ لم يُدفع ولا صفحة له مفتوحة
     'admin_doubled_first_charges()', -- مشرفٌ بمستوى aal2، قراءةٌ لا تصحّح شيئاً
     -- أربع أعين على التخصيص وتمرير المستوى (20261228119000): كلّها تفحص المستدعي بنفسها
     'admin_fund_allocation_approve(uuid,text)', -- مشرفٌ غير المسجِّل، aal2
