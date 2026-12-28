@@ -14,6 +14,8 @@ function publicClient() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   return createClient(process.env["SUPABASE_URL"]!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // قاعدةٌ ترفض: لا يُعاد السؤال من وراء الزائر، ولصفحته زرّ إعادة (`public-reads.test.ts`)
+    db: { retry: false },
     global: {
       fetch: (input, init) => {
         const h = new Headers(init?.headers);

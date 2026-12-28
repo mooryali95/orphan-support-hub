@@ -394,7 +394,8 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # نسخةٌ معلومة: «latest» تغيّرت تحت الفحص فسقط بلا تغييرٍ في الكود
+          version: 3.8.0
 
       - name: تركيب الحزم من القفل
         run: |

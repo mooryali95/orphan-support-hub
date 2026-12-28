@@ -19,12 +19,22 @@ out="supabase/release/bundle-after-${since}.sql"
   echo "-- ملف نشر كهاتين — كل الهجرات بعد ${since}"
   echo "-- يُولَّد آلياً؛ لا تعدّله يدوياً. أُنشئ: $(date -u +%Y-%m-%dT%H:%MZ)"
   echo "BEGIN;"
+  prev=""
   for f in $(ls supabase/migrations/*.sql | sort); do
     v=$(basename "$f" | cut -d_ -f1)
     [[ "$v" > "$since" ]] || continue
     name=$(basename "$f" .sql | cut -d_ -f2-)
     echo ""
     echo "-- >>> migration ${v} ${name}"
+    # الزوج الذي يحمل رقماً واحداً (docs/audit/migration-versions.ar.md): الجدول لا يقبل الرقم مرّتين،
+    # فيُطبَّق الثاني ويُضاف اسمه إلى سطر الأوّل.
+    if [[ "$v" == "$prev" ]]; then
+      cat "$f"
+      echo ""
+      echo "UPDATE supabase_migrations.schema_migrations SET name = name || '+${name}' WHERE version = '${v}';"
+      continue
+    fi
+    prev="$v"
     # هجرةٌ مسجّلة سلفاً توقف النشر بدل أن تُطبَّق مرتين.
     echo "DO \$guard\$ BEGIN"
     echo "  IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '${v}') THEN"
