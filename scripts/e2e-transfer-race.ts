@@ -629,6 +629,26 @@ async function main() {
     );
     check(ready!.ok, "وتجهيزٌ وردُّ دفعةٍ من سطوره معاً: كلاهما يمضي", ready);
 
+    // إلغاءُ تحويلٍ يعيد شهر طفلٍ إلى السؤال عنه، والطفلُ يخرج في اللحظة نفسها.
+    const sixth = await childOf(6);
+    const kron = await paid(6, "NOK");
+    await setup`update public.sponsorships set status = 'active' where id = (select sponsorship_id from public.sponsorship_payments where id = ${kron})`;
+    const dropped = await submitted("NOK");
+    await setup`select public.lock_orphan(${sixth}, 'sponsored', (select sponsorship_id from public.sponsorship_payments where id = ${kron})), public.child_funding_apply(${sixth})`;
+    const leaves = await leaving(sixth);
+    const [undone] = await midway(
+      (tx) => tx`select 1 from public.sponsorship_payments where id = ${kron} for update`,
+      (tx) => as(tx, "approver", "transfer_batch_cancel", [dropped.batch, "كشفٌ يُعاد إعداده"]),
+      leaves,
+    );
+    const [asked] = await setup`select count(*)::int as n from public.money_issues
+        where kind = 'charge_held_month' and status = 'open' and sponsorship_id = (select sponsorship_id from public.sponsorship_payments where id = ${kron})`;
+    check(
+      undone!.ok && (await gone(sixth)) && asked!["n"] === 1,
+      "وإلغاءُ تحويلٍ وخروجُ طفلٍ من سطوره معاً: كلاهما يمضي، ويُسأل عن شهره مرّة",
+      [undone, asked],
+    );
+
     const hash = randomBytes(32).toString("hex");
     const pays = async (tx: Tx | typeof setup, id: string) =>
       tx`select public.record_guest_payment(${id}, 'fake', 'ch-x', 'pay-x', 'cus-x', 'sub-x', 'other-payer@example.test', 25, 'USD', now())`;
