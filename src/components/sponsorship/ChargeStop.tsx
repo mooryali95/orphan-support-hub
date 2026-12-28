@@ -119,7 +119,7 @@ export function ChargeStopNotice({ sponsorshipId, name, amount }: Subject) {
   const stop = useStopWords(sponsorshipId);
   const id = useId();
   if (!stop) return null;
-  const Icon = stop.released ? CircleCheck : Pause;
+  const Icon = stop.released && !stop.late ? CircleCheck : Pause;
   return (
     <section
       aria-labelledby={id}
