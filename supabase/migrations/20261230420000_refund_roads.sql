@@ -50,11 +50,6 @@ BEGIN
   END IF;
   RETURN NULL;
 END $fn$;
--- واعتمادُ الصرف يُخرج المال مما يُسأل عنه كما يعيده إلغاؤه: ما بقي في السؤال من لحظته، ولا سؤال حين لا يبقى شيء.
-DROP TRIGGER trg_refund_due_amount ON public.fund_allocations;
-CREATE TRIGGER trg_refund_due_amount AFTER UPDATE OF voided_at, status ON public.fund_allocations
-  FOR EACH ROW WHEN ((NEW.voided_at IS NOT NULL AND OLD.voided_at IS NULL) OR (NEW.status = 'approved' AND OLD.status = 'draft'))
-  EXECUTE FUNCTION public.refund_due_amount_follows();
 
 CREATE OR REPLACE FUNCTION public.refund_due_follows_dispute()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
