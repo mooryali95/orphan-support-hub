@@ -821,7 +821,14 @@ BEGIN
     IF _x.what = 'refund_twice' THEN INSERT INTO pg_temp.mc_closed VALUES (_x.source, _x.amount) ON CONFLICT (source) DO UPDATE SET amount = EXCLUDED.amount; END IF;
     _t := pg_temp.shut(_x.issue, _x.source, pg_temp.view_of(_x.issue, _x.source));
     IF _t <> 'ok' THEN PERFORM pg_temp.broken('C9 رُدّ إغلاقُ ما على الشاشة', 'p' || _x.n || ' ' || _x.what || ' ' || _t); END IF;
-    RETURN concat(_pre, 'p', _x.n, ' ', _x.what, ' ', _x.amount);
+    _pre := concat(_pre, 'p', _x.n, ' ', _x.what, ' ', _x.amount);
+    -- وما خرج مرّتين قد يُنازَع بعد إغلاقه ثم تُحسم منازعته لنا: يعود، ثم يُغلق إن رجع إلى ما سُوّي.
+    IF _x.what = 'refund_twice' AND _r % 3 > 0 THEN
+      PERFORM set_config('mc.first', _x.s::text, true);
+      FOR _i IN 1 .. 2 LOOP PERFORM pg_temp.check_all(); _pre := concat(_pre, ' ثم ', pg_temp.act('twice')); END LOOP;
+      PERFORM set_config('mc.first', '', true), set_config('mc.did', '1', true);
+    END IF;
+    RETURN _pre;
   END CASE;
 -- خطأُ دالّةٍ في وجه نداءٍ لا محلّ له رفضٌ كغيره. وما عداه (قيدٌ فريد، أو قسمةٌ على صفر، أو مفتاحٌ غائب) فشل.
 EXCEPTION WHEN raise_exception OR invalid_parameter_value OR object_not_in_prerequisite_state OR no_data_found OR check_violation OR insufficient_privilege THEN
@@ -928,7 +935,7 @@ BEGIN
     SELECT v.n, v.refunded, LEAST(v.paid, v.bank_confirmed + COALESCE((SELECT sum(b.amount) FROM pg_temp.mc_told_back b WHERE b.source = v.source), 0)) AS told FROM pg_temp.mc_now v) q WHERE q.refunded <> q.told;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C1 المردود يخالف ما رُدّ', _bad); END IF;
   -- C9 وما خرج مرّتين بندٌ واحد لكلّ دفعة بمبلغه: ما زاد على المدفوع ممّا ردّه البنك والمزوّد، أو كلُّ ما خرج من البنك إن نوزعت بعده.
-  -- وما أُغلق باليد لا يعود إلا بزيادةٍ على ما أُغلق عنده.
+  -- وما أُغلق باليد لا يعود إلا بزيادةٍ على ما أُغلق عنده، أو بمنازعةٍ ما دامت لم تُحسم.
   DELETE FROM pg_temp.mc_twice;
   INSERT INTO pg_temp.mc_twice SELECT v.n, v.source, i.items, i.said,
            CASE WHEN v.state = 'disputed' OR EXISTS (SELECT 1 FROM pg_temp.mc_fought f WHERE f.source = v.source) THEN v.bank_confirmed
@@ -936,9 +943,10 @@ BEGIN
            COALESCE((SELECT c.amount FROM pg_temp.mc_closed c WHERE c.source = v.source), 0)
       FROM pg_temp.mc_now v CROSS JOIN LATERAL (SELECT count(*) AS items, COALESCE(sum(i.amount), 0) AS said FROM public.money_issues i WHERE i.kind = 'refund_twice' AND i.status = 'open' AND i.detail->>'source_id' = v.source::text) i;
   SELECT string_agg('p' || q.n || ' ' || q.items || ' بند ' || q.said || ' والصواب ' || q.want || ' وأُغلق عند ' || q.shut, ' ؛ ') INTO _bad FROM pg_temp.mc_twice q
-   WHERE q.items > 1 OR q.items = 1 AND q.said <> q.want OR q.items = 0 AND q.want > q.shut;
+   WHERE q.items > 1 OR q.items = 1 AND q.said <> q.want OR q.items = 0 AND q.want > q.shut
+      OR q.items = 1 AND q.want <= q.shut AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_fought f WHERE f.source = q.source) AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_now v WHERE v.source = q.source AND v.state = 'disputed');
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C9 ما خرج مرّتين', _bad); END IF;
-  DELETE FROM pg_temp.mc_closed c USING pg_temp.mc_twice q WHERE q.source = c.source AND q.items = 1; UPDATE pg_temp.mc_closed c SET amount = LEAST(c.amount, q.want) FROM pg_temp.mc_twice q WHERE q.source = c.source;
+  UPDATE pg_temp.mc_closed c SET amount = LEAST(c.amount, q.want) FROM pg_temp.mc_twice q WHERE q.source = c.source;
   -- ومنازعةٌ لم تُحسم لها موضعٌ واحد يُسجَّل فيه كسبُها، كفالةً كانت أو شهرَ ضيف، أوّلَ مرّةٍ نوزعت أو بعد أن كسبنا قبلها، ومهما أُغلق
   -- باليد من غيره: لا يضيع ولا يُسجَّل من موضعين. وما خسرناه لا يعود إلى أكثر من واحد، وما لم يُنازَع لا زرَّ كسبٍ له.
   IF EXISTS (SELECT 1 FROM pg_temp.mc_fought) OR EXISTS (SELECT 1 FROM pg_temp.mc_now WHERE state = 'disputed') OR EXISTS (SELECT 1 FROM public.money_issues WHERE status = 'open' AND kind IN ('payment_disputed', 'refund_twice')) THEN

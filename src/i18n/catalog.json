@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9448,
+ "count": 9450,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -15060,6 +15060,22 @@
    "ar": "أُغلق البند",
    "kind": "text",
    "hash": "951358017d3a",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.closedAt": {
+   "en": "An admin closed it before, on {0}, when it was {1}, and wrote:",
+   "ar": "أغلقه مدير من قبل في {0} وكان {1}، وكتب:",
+   "kind": "template",
+   "params": 2,
+   "hash": "227d5e92892f",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.closedOn": {
+   "en": "An admin closed it before, on {0}, and wrote:",
+   "ar": "أغلقه مدير من قبل في {0}، وكتب:",
+   "kind": "template",
+   "params": 1,
+   "hash": "6c7e173d8ee1",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.done": {

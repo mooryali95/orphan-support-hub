@@ -54,6 +54,9 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     } as Record<string, string>,
     /** نوعٌ أضافته القاعدة ولم يصل هذه النسخة: يُقال ذلك، ولا تُستعار جملة غيره. */
     unknown: "لا شرح لهذا البند بعد. اقرأ سطره أعلاه، ولا تغلقه قبل أن يُعالَج المال نفسه.",
+    /** إغلاقٌ سبق ثم عاد البند: يومُه، والمبلغُ الذي أُغلق عنده، وما كُتب. */
+    closedAt: (day: string, amount: string) => `أغلقه مدير من قبل في ${day} وكان ${amount}، وكتب:`,
+    closedOn: (day: string) => `أغلقه مدير من قبل في ${day}، وكتب:`,
     done: "ما فُعل",
     doneHint: "اكتب ما فُعل قبل الإغلاق، من 3 أحرف إلى 1000. يراه المديرون وحدهم.",
     close: "أُغلق: عولج",
@@ -108,6 +111,9 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     } as Record<string, string>,
     unknown:
       "There is no explanation for this item yet. Read its line above, and do not close it before the money itself is handled.",
+    closedAt: (day: string, amount: string) =>
+      `An admin closed it before, on ${day}, when it was ${amount}, and wrote:`,
+    closedOn: (day: string) => `An admin closed it before, on ${day}, and wrote:`,
     done: "What was done",
     doneHint: "Write what was done before closing, 3 to 1000 characters, seen by admins only.",
     close: "Close: handled",

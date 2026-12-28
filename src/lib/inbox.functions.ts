@@ -40,6 +40,8 @@ export type InboxItem = {
   created_at: string;
   /** بصمةُ بند المال كما عُرض: تعود مع قرار المدير، ويُردّ `stale_view` إن تغيّر بعدها. */
   view?: string;
+  /** أغلقه مديرٌ من قبل ثم عاد: ما كتبه، والمبلغُ الذي أغلقه عنده. بلا مبلغٍ إن عاد كلُّه إلينا بعدها. */
+  closed?: { amount?: number; currency?: string; note: string; at: string };
 };
 
 const issueNote = z.object({

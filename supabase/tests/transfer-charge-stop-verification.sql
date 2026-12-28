@@ -640,6 +640,9 @@ EXCEPTION WHEN OTHERS THEN RETURN CASE SQLERRM WHEN 'stale_view' THEN SQLERRM EL
 -- بصمةُ ما على الشاشة الآن: بندُ الصندوق، أو صفُّ مراجعة الضيف.
 CREATE FUNCTION pg_temp.view_of(_id UUID) RETURNS text LANGUAGE sql AS $$
   SELECT x->>'view' FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_decision_inbox()') || pg_temp.as_user('plain', 'admin_guest_review_queue()')) x WHERE x->>'id' = _id::text $$;
+-- ما يقوله الصندوق عن إغلاقٍ سبق.
+CREATE FUNCTION pg_temp.closed_before(_id UUID) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT x->'closed' FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_decision_inbox()')) x WHERE x->>'id' = _id::text $$;
 CREATE FUNCTION pg_temp.tried(_call TEXT) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN PERFORM pg_temp.as_user('plain', _call); RETURN 'ok'; EXCEPTION WHEN OTHERS THEN RETURN SQLERRM; END $$;
 -- نوع البند كما تعرضه الشاشة.
@@ -1091,7 +1094,8 @@ BEGIN
     EXECUTE 'SELECT ' || format(_q, 'refunded', 10, 'evt-b' || _n, 'ref-b' || _n);
     EXECUTE 'SELECT ' || format(_q, 'disputed', 'NULL', 'evt-d' || _n, 'dp-' || _n);
     PERFORM pg_temp.must(pg_temp.twice(_src) = 0, _n || ': خبرٌ مُعاد أعاد فتح ما أغلقه مدير');
-    UPDATE public.money_issues SET status = 'open' WHERE id = _t;
+    -- ثم كأنّ أحداً لم يُغلقه: كسبُها ينقصه ويبقى الباقي ينتظر.
+    UPDATE public.money_issues SET resolved_by = NULL WHERE id = _t; UPDATE public.money_issues SET status = 'open' WHERE id = _t;
     PERFORM pg_temp.want(_n || ' كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', _t, 'حُسمت المنازعة لنا'), 'ok');
     PERFORM pg_temp.must(pg_temp.twice(_src) = 25 AND (SELECT state = 'refunded' FROM public.paid_sums WHERE source_id = _src), _n || ': كسبناها ولم ينقص: ' || pg_temp.twice(_src));
     EXECUTE 'SELECT ' || format(_q, 'disputed', 'NULL', 'evt-d' || _n, 'dp-' || _n);
@@ -1494,6 +1498,65 @@ BEGIN
   _v := pg_temp.view_of(_src);
   PERFORM pg_temp.must(pg_temp.tried(format(_row, _src, 'dispute_won', _v)) = 'ok' AND pg_temp.tried(format(_row, _src, 'acknowledge', _v)) = 'stale_view', '7: رُدّ ما على الشاشة، أو قُرّر مرّتين');
   RAISE NOTICE 'PASS — CS-46: لا يُغلق إلا ما كان على الشاشة';
+END $$;
+ROLLBACK TO t;
+-- CS-47 ما أغلقه مديرٌ ثم عاد يحمل إغلاقَه الأوّل ويعرضه: مبلغَه وملاحظتَه ويومَه. وإن أعاده كسبُ منازعةٍ إلى ما سُوّي باليد أُغلق
+-- كما كان، لا يُسأل عنه ثانيةً. وما لم يُسوَّ باليد يبقى مفتوحاً، ومنه ما خرج بعد أن عاد كلُّه إلينا.
+DO $$
+DECLARE _n INTEGER; _s UUID; _src UUID; _ref TEXT; _i UUID; _t UUID; _q TEXT; _x JSONB; _done TEXT := 'نظرتُ في لوحة المزوّد'; _won TEXT := 'admin_money_issue_dispute_won(%L, %L)';
+BEGIN
+  FOR _n IN 1..4 LOOP
+    IF _n % 2 = 1 THEN _s := pg_temp.month_held(_n); _src := pg_temp.paid_of(_s); _ref := 'pay-1-' || _n;
+    ELSE
+      _src := pg_temp.tf_claimed_guest(pg_temp.child(_n), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+      SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _src;
+      PERFORM pg_temp.freeze(_n); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+    END IF;
+    PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    PERFORM pg_temp.bank_out(pg_temp.issue(_s, 'refund_due'), 50);
+    _q := CASE _n % 2 WHEN 1 THEN format('SELECT public.mark_provider_payment(%L, %L, %L, NULL, %%L, %%s, %%L, %%L, %L)', _s, 'fake', _ref, 'USD')
+                      ELSE format('SELECT public.mark_guest_payment(%L, %%L, %%s, %L, %%L, %%L, %L)', _src, _ref, 'USD') END;
+    IF _n <= 2 THEN
+      EXECUTE format(_q, 'refunded', 20, 'evt-47-' || _n, 'ref-47-' || _n); _t := pg_temp.issue(_s, 'refund_twice');
+      PERFORM pg_temp.must(pg_temp.closed_before(_t) IS NULL AND pg_temp.hand_close(_t) = 'closed', _n || ': بندٌ لم يُغلق يقول إنه أُغلق');
+      UPDATE public.money_issues SET resolved_at = now() - interval '3 days' WHERE id = _t;
+      -- نازعها صاحبها: عاد بخمسين، ومعه أنّ عشرين منها سُوّيت باليد.
+      EXECUTE format(_q, 'disputed', 'NULL', 'evt-47d-' || _n, 'dp-47-' || _n);
+      _x := pg_temp.closed_before(_t);
+      PERFORM pg_temp.must(pg_temp.twice(_src) = 50 AND _x @> jsonb_build_object('amount', 20, 'currency', 'USD', 'note', _done) AND (_x->>'at')::timestamptz = now() - interval '3 days' AND NOT _x ? 'by',
+        _n || ': عاد بلا إغلاقه الأوّل: ' || COALESCE(_x::text, 'لا شيء'));
+      PERFORM pg_temp.want(_n || ' كسبناها', 'finance', format(_won, _t, 'حُسمت المنازعة لنا'), 'ok');
+      PERFORM pg_temp.must((SELECT status = 'resolved' AND amount = 20 AND resolution_note = _done AND resolved_by = pg_temp.who('plain') AND resolved_at = now() - interval '3 days' AND NOT detail ? 'closed'
+                              FROM public.money_issues WHERE id = _t) AND NOT pg_temp.inbox_has(_t), _n || ': كسبناها فعاد يسأل عمّا سُوّي: ' || pg_temp.twice(_src));
+      -- وزاد بعدها عشرة، ثم نازعها وكسبناها: عشرةٌ لم تُسوَّ، فيبقى، ويقول ما سُوّي منه.
+      EXECUTE format(_q, 'refunded', 10, 'evt-47e-' || _n, 'ref-47e-' || _n);
+      PERFORM pg_temp.must(pg_temp.twice(_src) = 30 AND (pg_temp.closed_before(_t)->>'amount')::numeric = 20, _n || ': زاد ولم يعد بإغلاقه الأوّل');
+      EXECUTE format(_q, 'disputed', 'NULL', 'evt-47f-' || _n, 'dp-47f-' || _n);
+      PERFORM pg_temp.want(_n || ' كسبناها ثانية', 'finance', format(_won, _t, 'حُسمت المنازعة لنا'), 'ok');
+      PERFORM pg_temp.must(pg_temp.twice(_src) = 30 AND (pg_temp.closed_before(_t)->>'amount')::numeric = 20, _n || ': أُغلق ما لم يُسوَّ، أو نُسي ما سُوّي: ' || pg_temp.twice(_src));
+    ELSE
+      -- أغلقه مديرٌ على المنازعة، ثم عادت كلُّها إلينا. فما خرج بعدها لم يُسوِّه أحد: لا يُغلقه كسبُ منازعةٍ ثالثة.
+      EXECUTE format(_q, 'disputed', 'NULL', 'evt-47g-' || _n, 'dp-47g-' || _n); _t := pg_temp.issue(_s, 'refund_twice');
+      PERFORM pg_temp.must(pg_temp.hand_close(_t) = 'closed', _n || ': لا يُغلقه مدير');
+      IF _n = 3 THEN EXECUTE format(_q, 'dispute_won', 'NULL', 'evt-47h-' || _n, 'dw-47h-' || _n);
+      ELSE EXECUTE format(_q, 'disputed', 'NULL', 'evt-47i-' || _n, 'dp-47i-' || _n); EXECUTE format(_q, 'dispute_won', 'NULL', 'evt-47h-' || _n, 'dw-47h-' || _n); END IF;
+      EXECUTE format(_q, 'refunded', 20, 'evt-47j-' || _n, 'ref-47j-' || _n);
+      PERFORM pg_temp.must(pg_temp.twice(_src) = 20 AND pg_temp.closed_before(_t)->>'note' = _done AND NOT pg_temp.closed_before(_t) ? 'amount', _n || ': إغلاقٌ عاد مالُه إلينا يُقال إنه سوّى: ' || COALESCE(pg_temp.closed_before(_t)::text, 'لا شيء'));
+      EXECUTE format(_q, 'disputed', 'NULL', 'evt-47k-' || _n, 'dp-47k-' || _n); EXECUTE format(_q, 'dispute_won', 'NULL', 'evt-47l-' || _n, 'dw-47l-' || _n);
+      PERFORM pg_temp.must(pg_temp.twice(_src) = 20, _n || ': أُغلق ما لم يُسوِّه أحد: ' || pg_temp.twice(_src));
+    END IF;
+  END LOOP;
+  -- وكلُّ بندٍ أُغلق باليد كذلك: ردٌّ لا دفعة له زاد عليه ردّ، ومنازعةٌ ثانية بعد أولى أُغلق بندُها.
+  _s := pg_temp.sp(5, interval '20 days'); _q := format('SELECT public.mark_provider_payment(%L, %L, %%L, NULL, %%L, %%s, %%L, %%L, %L)', _s, 'fake', 'USD');
+  EXECUTE format(_q, 'pay-47-none', 'refunded', 10, 'evt-47-5', 'ref-47-5'); _t := pg_temp.issue(_s, 'refund_unmatched');
+  PERFORM pg_temp.must(pg_temp.hand_close(_t) = 'closed', '5: لا يُغلقه مدير');
+  EXECUTE format(_q, 'pay-47-none', 'refunded', 10, 'evt-47-6', 'ref-47-6');
+  PERFORM pg_temp.must(pg_temp.closed_before(_t) @> jsonb_build_object('amount', 10, 'note', _done), '5: عاد بلا إغلاقه الأوّل: ' || COALESCE(pg_temp.closed_before(_t)::text, 'لا شيء'));
+  EXECUTE format(_q, 'pay-1-5', 'disputed', 'NULL', 'evt-47-7', 'dp-47-7'); _t := pg_temp.issue(_s, 'payment_disputed');
+  PERFORM pg_temp.must(pg_temp.hand_close(_t) = 'closed', '6: لا يُغلقه مدير');
+  EXECUTE format(_q, 'pay-1-5', 'dispute_won', 'NULL', 'evt-47w-5', 'dw-47-5'); EXECUTE format(_q, 'pay-1-5', 'disputed', 'NULL', 'evt-47-8', 'dp-47-8');
+  PERFORM pg_temp.must(pg_temp.closed_before(_t) @> jsonb_build_object('amount', 50, 'note', _done), '6: عاد بلا إغلاقه الأوّل: ' || COALESCE(pg_temp.closed_before(_t)::text, 'لا شيء'));
+  RAISE NOTICE 'PASS — CS-47: ما أُغلق باليد لا يُنسى';
 END $$;
 ROLLBACK TO t;
 -- CS-45 ضغط صاحبها «تابع» وضاع الجواب، فضغط ثانيةً، أو عاد الحجز قبل أن يُعرف: يُحكم بأوّل ضغطةٍ لم يُرفض طلبُها رفضاً صريحاً. ما خُصم

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { openPrivateFile } from "@/hooks/usePrivateFile";
 import { reviewOrganization } from "@/lib/admin.functions";
 import { ORG_DOC_LABELS, ORG_MISSING_LABELS, type OrgDocKind } from "@/lib/org.functions";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { reviewProgressReport } from "@/lib/impact.functions";
 import {
   decideCircleRole,
@@ -334,7 +334,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   } = useQuery({
     queryKey: ["money-issue-kind", item.id, item.view ?? ""],
     queryFn: () => issueKind({ data: { id: item.id } }),
-    placeholderData: keepPreviousData,
+    placeholderData: (last, query) => (query?.queryKey[1] === item.id ? last : undefined),
   });
   const qc = useQueryClient();
   const [note, setNote] = useState("");
@@ -373,6 +373,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
       </div>
     );
   const disputed = kind === "payment_disputed" || kind === "refund_twice_disputed";
+  const before = item.closed;
   const ready = !busy && !rereading && note.trim().length >= 3;
   const spinner = busy ? (
     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -387,6 +388,17 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
       <p className="text-small leading-7 text-muted-foreground">
         {c.help[kind ?? ""] ?? c.unknown}
       </p>
+      {before && (
+        <p className="text-small leading-7 break-words" data-closed-before>
+          {before.amount && before.currency
+            ? c.closedAt(
+                formatDate(before.at, locale),
+                formatMoneyPaid(before.amount, before.currency, locale),
+              )
+            : c.closedOn(formatDate(before.at, locale))}{" "}
+          <bdi>{before.note}</bdi>
+        </p>
+      )}
       {!CLOSES_ITSELF.has(kind ?? "") && (
         <>
           <div>

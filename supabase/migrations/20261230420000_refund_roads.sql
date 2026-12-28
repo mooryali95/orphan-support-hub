@@ -110,7 +110,7 @@ BEGIN
   END IF;
   RETURN COALESCE((
     -- بندُ المال يحمل بصمةَ ما يُعرض منه، وتعود مع إغلاقه (`money_issue_view`).
-    SELECT jsonb_agg(row_to_json(i)::jsonb || CASE i.kind WHEN 'money_issue' THEN (SELECT jsonb_build_object('view', public.money_issue_view(m)) FROM public.money_issues m WHERE m.id = i.id) ELSE '{}' END ORDER BY i.created_at)
+    SELECT jsonb_agg(row_to_json(i)::jsonb || CASE i.kind WHEN 'money_issue' THEN (SELECT jsonb_strip_nulls(jsonb_build_object('view', public.money_issue_view(m), 'closed', (m.detail->'closed') - 'by')) FROM public.money_issues m WHERE m.id = i.id) ELSE '{}' END ORDER BY i.created_at)
       FROM (
         SELECT 'orphan' AS kind, o.id, o.display_name AS title,
                'ملف ' || o.code || COALESCE(' · ' || o.region, '') AS subtitle, o.created_at
@@ -338,12 +338,24 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.admin_resolve_money_issue(UUID, TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_resolve_money_issue(UUID, TEXT, TEXT) TO authenticated, service_role;
 
+-- وما أغلقه مديرٌ ثم عاد يحمل إغلاقَه الأوّل (`closed`)، فلا يُسأل من بعده عمّا سُوّي كأنه لم يُنظر فيه. ومن أغلق ما خرج مرّتين ثم
+-- عاد كلُّه إلينا لم يُسوِّ مبلغاً يُطرح ممّا يخرج بعدها.
+CREATE FUNCTION public.money_issue_keeps_close() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $fn$
+BEGIN
+  NEW.detail := COALESCE(NEW.detail, '{}') || jsonb_build_object('closed', jsonb_strip_nulls(jsonb_build_object(
+    'amount', CASE WHEN OLD.detail->'over' = '{}' THEN NULL ELSE OLD.amount END, 'currency', OLD.currency, 'note', OLD.resolution_note, 'at', OLD.resolved_at, 'by', OLD.resolved_by)));
+  RETURN NEW;
+END $fn$;
+REVOKE ALL ON FUNCTION public.money_issue_keeps_close() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER trg_money_issue_keeps_close BEFORE UPDATE OF status ON public.money_issues
+  FOR EACH ROW WHEN (OLD.status = 'resolved' AND NEW.status = 'open' AND OLD.resolved_by IS NOT NULL) EXECUTE FUNCTION public.money_issue_keeps_close();
+
 -- ٥) ما خرج إلى صاحبه مرّتين -------------------------------------------------------------------------------------
 -- رددناه من بنكنا ثم ردّه المزوّد أو أخذته منازعة. بندٌ واحد للدفعة، تكتبه هذه الدالّة وحدها: لكلّ حدثٍ ما عاد به فوق ما بقي،
 -- ومجموعُها لا يزيد على ما خرج من البنك. الحدث المُعاد لا يغيّر شيئاً، وكسبُ المنازعة يحذف ما أخذته. تعيد: أتغيّر شيء؟
 CREATE FUNCTION public.refund_twice_note(_source UUID, _key TEXT, _amount NUMERIC, _note TEXT DEFAULT NULL)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC; _up BOOLEAN;
+DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC; _up BOOLEAN; _shut JSONB;
 BEGIN
   SELECT sum(b.amount) INTO _bank FROM public.bank_refunds b WHERE b.status = 'confirmed' AND COALESCE(b.payment_id, b.guest_support_id) = _source;
   IF _bank IS NULL THEN RETURN false; END IF;
@@ -359,17 +371,20 @@ BEGIN
   IF _new = _over AND _sum = _was THEN RETURN false; END IF;
   -- ما أغلقه مديرٌ يعود بزيادة، أو بمنازعةٍ جديدة ولو لم يزد: لها كسبٌ يُسجَّل.
   _up := _sum > _was OR (_new ? 'dispute' AND NOT _over ? 'dispute');
+  -- وكسبٌ أعاده إلى ما سوّاه مديرٌ من قبل يُعيد إغلاقه كما كان.
+  IF _m.status = 'open' AND _sum > 0 AND NOT _new ? 'dispute' AND _sum <= (_m.detail#>>'{closed,amount}')::numeric THEN _shut := _m.detail->'closed'; END IF;
   IF _m.id IS NULL THEN
     INSERT INTO public.money_issues (kind, sponsorship_id, orphan_id, amount, currency, provider, provider_payment_id, detail)
     VALUES ('refund_twice', _x.sponsorship_id, _x.orphan_id, _sum, _x.currency, _x.provider, _x.ref,
             jsonb_build_object('source', _x.kind, 'source_id', _source, 'month', to_char(_x.month, 'YYYY-MM'), 'over', _new));
   ELSE
     UPDATE public.money_issues
-       SET detail = detail || jsonb_build_object('over', _new), amount = CASE WHEN _sum > 0 THEN _sum ELSE amount END,
-           status = CASE WHEN _sum = 0 THEN 'resolved' WHEN _up THEN 'open' ELSE status END,
-           resolved_at = CASE WHEN _sum = 0 THEN COALESCE(resolved_at, now()) WHEN _up THEN NULL ELSE resolved_at END,
-           resolved_by = CASE WHEN _sum = 0 THEN COALESCE(resolved_by, auth.uid()) WHEN _up THEN NULL ELSE resolved_by END,
-           resolution_note = CASE WHEN _sum = 0 THEN COALESCE(resolution_note, _note, 'كسبنا المنازعة') WHEN _up THEN NULL ELSE resolution_note END
+       SET detail = (detail || jsonb_build_object('over', _new)) #- CASE WHEN _sum = 0 THEN '{closed,amount}' WHEN _shut IS NOT NULL THEN '{closed}' ELSE '{}' END::text[],
+           amount = CASE WHEN _sum > 0 THEN _sum ELSE amount END,
+           status = CASE WHEN _sum = 0 OR _shut IS NOT NULL THEN 'resolved' WHEN _up THEN 'open' ELSE status END,
+           resolved_at = CASE WHEN _sum = 0 THEN COALESCE(resolved_at, now()) WHEN _shut IS NOT NULL THEN (_shut->>'at')::timestamptz WHEN _up THEN NULL ELSE resolved_at END,
+           resolved_by = CASE WHEN _sum = 0 THEN COALESCE(resolved_by, auth.uid()) WHEN _shut IS NOT NULL THEN (_shut->>'by')::uuid WHEN _up THEN NULL ELSE resolved_by END,
+           resolution_note = CASE WHEN _sum = 0 THEN COALESCE(resolution_note, _note, 'كسبنا المنازعة') WHEN _shut IS NOT NULL THEN _shut->>'note' WHEN _up THEN NULL ELSE resolution_note END
      WHERE id = _m.id;
   END IF;
   RETURN true;
