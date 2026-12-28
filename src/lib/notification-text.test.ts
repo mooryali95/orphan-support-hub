@@ -360,11 +360,11 @@ describe("notification text per recipient locale", () => {
           kind: "other",
           entity: "guest_claim_late",
           title: "رُبطت",
-          body: "تابعها قبل 5 يناير 2027 ليبقى",
+          body: "الطفل محفوظ لك حتى 5 يناير 2027، وتتابعها",
         },
         "en",
       ).body,
-    ).toContain("before January 5, 2027 to keep the child");
+    ).toContain("kept for you until January 5, 2027");
   });
 
   // خبر التحويل لمديرٍ أو لصاحب جهةٍ يقرأ الإنجليزية: رقمه ومبلغاه كما في العربية، ولكلّ سببٍ نصُّه.
