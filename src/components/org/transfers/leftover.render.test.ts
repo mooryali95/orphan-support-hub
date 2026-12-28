@@ -20,6 +20,7 @@ const said = (undistributed: number, leftover: number, given = 7.5) => {
     month: "2026-12",
     amount: 7.51,
     due: 7.5,
+    step: "done",
     status: n === 1 ? "delivered" : "returned",
     handed_on: n === 1 ? "2026-12-21" : null,
     handed_amount: n === 1 ? given : null,

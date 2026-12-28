@@ -99,18 +99,28 @@ const batch: BatchScreen = {
         handed_amount: 124000,
         handed_currency: "XOF",
         due: 124000,
+        step: "done",
+        ask: null,
+        ask_currency: "XOF",
         short: false,
         problem: null,
         waiting_reason: null,
         slip: true,
         returned_on: null,
-        missing: null,
+        came: null,
         return_pending: false,
       },
     },
   ],
   excluded: [],
-  account: { undistributed: 0, waiting: 0, open_rows: 0, before_gap: null, leftover: null },
+  account: {
+    undistributed: 0,
+    waiting: 0,
+    open_rows: 0,
+    before_gap: null,
+    leftover: null,
+    back: null,
+  },
   returns: [],
   ready_left_out: 0,
   changed: 0,
@@ -172,8 +182,12 @@ describe("شاشة التحويل", () => {
           row: { ...l.row!, status: "transferred" as const, handed_on: null, ...row },
         })),
       });
-    expect(line({ problem: "family_unreachable" })).toContain("سجّل أن المال عاد");
-    expect(line({ slip_refused: "التوقيع لا يُقرأ" })).not.toContain("سجّل أن المال عاد");
+    expect(line({ step: "absent", ask: 124000, problem: "family_unreachable" })).toContain(
+      "سجّل أن المال عاد",
+    );
+    expect(line({ step: "photo", ask: 124000, slip_refused: "التوقيع لا يُقرأ" })).not.toContain(
+      "سجّل أن المال عاد",
+    );
   });
 
   it("الورقة تُطبع بعد الإغلاق أيضاً، وفيها ما في إشعار البنك ومن نفّذه", () => {
@@ -296,7 +310,15 @@ describe("قائمة التحويلات", () => {
 });
 
 describe("الإيصال المطبوع", () => {
-  const row = { id: "r1", line_no: 3, month: "2026-11", child: "أمينة", due: 30500 } as OrgRow;
+  const row = {
+    id: "r1",
+    line_no: 3,
+    month: "2026-11",
+    handed_on: null,
+    child: "أمينة",
+    step: "hand",
+    ask: 30500,
+  } as OrgRow;
   const of = (over: Partial<OrgBatch>, r: Partial<OrgRow> = {}) =>
     words(
       page(
@@ -316,6 +338,6 @@ describe("الإيصال المطبوع", () => {
   });
 
   it("وقبل أن يُعرف المستحقّ يبقى مكانه يُكتب باليد", () => {
-    expect(of({}, { due: null })).toContain("المبلغ والعملة");
+    expect(of({}, { step: "arrive", ask: null })).toContain("المبلغ والعملة");
   });
 });

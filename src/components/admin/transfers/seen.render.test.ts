@@ -29,7 +29,7 @@ const screen = {
   },
   expected: 150,
   asks: { why: "short", before: null, over: [], less: 3, empty: 0, view: "seen-135" },
-  account: { leftover: 5, undistributed: 5, waiting: 0, open_rows: 0, before_gap: 0 },
+  account: { leftover: 5, undistributed: 5, waiting: 0, open_rows: 0, before_gap: 0, back: null },
   can: { accept_received: true, propose_return: true },
   lines: [],
 } as unknown as BatchScreen;
@@ -38,7 +38,20 @@ const accepted = {
   batch: { ...screen.batch, received_state: "accepted" },
   asks: null,
 } as unknown as BatchScreen;
-const back = { id: "l1", line_no: 1, sent: 50, row: { id: "r1", due: 45, missing: 7 } };
+const back = {
+  id: "l1",
+  line_no: 1,
+  sent: 50,
+  row: {
+    id: "r1",
+    status: "returned",
+    step: "gap",
+    due: 45,
+    came: 38,
+    ask: 7,
+    ask_currency: "USD",
+  },
+};
 
 /** يُفتح الزرّ ويُكتب السبب ويُرسل، كما يفعل من يقرّر. */
 const press = async (step: ReactElement) => {
@@ -76,11 +89,11 @@ describe("القرار يحمل ما رآه صاحبه", () => {
     expect(reread).toEqual(["transfer-batch", "transfers"]);
   });
 
-  it("والنقص بالمبلغ الذي قالته جملتُه، لا بما ينقص الطفل كلّه", async () => {
+  it("والنقص بالمبلغ الذي قالته جملتُه: ما ينقص هذا الطفل كما قاله الخادم", async () => {
     await press(
       createElement(ShortfallStep, { screen: accepted, line: back as BatchLine, onDone }),
     );
-    expect(sent).toHaveBeenCalledWith("shortfall", { data: { row: "r1", reason: "", seen: 5 } });
+    expect(sent).toHaveBeenCalledWith("shortfall", { data: { row: "r1", reason: "", seen: 7 } });
   });
 
   it("وباقي التحويل بالمبلغ الذي فوق زرّه", async () => {

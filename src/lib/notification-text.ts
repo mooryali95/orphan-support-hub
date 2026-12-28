@@ -193,6 +193,10 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         title: "Some months wait for your answer before they are sent",
         body: "They were paid for children who then moved to another organization. They are not sent until an admin says if the first organization settled them by hand. You will find them under Transfers.",
       },
+      "other:transfer_rest_back": {
+        title: "The rest of a share came back to WAMY's account",
+        body: "Some families took part of their shares, and the rest came back to WAMY's account. This money is not sent again by itself. You will find its total in the report.",
+      },
       "other:transfer_accept": {
         title: "An amount that reached the organization waits for you to accept it",
         body: "Transfer {batch}: {amount} was sent, and {second} reached the organization. No handover in it is confirmed until you accept it.",

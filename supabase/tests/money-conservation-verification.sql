@@ -135,14 +135,14 @@ CREATE FUNCTION pg_temp.fund(_kind TEXT, _id UUID, _amount NUMERIC) RETURNS text
   SELECT format('admin_fund_allocation_record(%L, %L, %L, NULL, NULL, NULL, %L, %L, %L, %L, %L, %L)', _kind, _id, 'LK', 'كولومبو', 'other',
                 'وصفٌ للاختبار', _amount, COALESCE((SELECT v.cur FROM pg_temp.mc_now v WHERE _id IN (v.s, v.source) LIMIT 1), 'USD'), public.transfer_today()) $$;
 -- الجهة ترفع إيصالها وتسجّل ما سلّمته.
-CREATE FUNCTION pg_temp.hand_row(_row UUID, _org UUID, _amount NUMERIC, _cur TEXT) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE FUNCTION pg_temp.hand_row(_row UUID, _org UUID, _amount NUMERIC, _cur TEXT, _door TEXT DEFAULT 'org_mark_handover') RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE _p TEXT := pg_temp.as_user(pg_temp.owner_of(_org), format('org_slip_upload_path(%L, %L)', _row, 'IMG_1.JPEG'))->>'path';
         _j JSONB; _was JSONB; _bad TEXT; _b UUID := (SELECT batch_id FROM public.disbursements WHERE id = _row);
 BEGIN
   IF _p IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'no_path'); END IF;
   INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('transfer-slips', _p, jsonb_build_object('eTag', '"' || md5(_p) || '"', 'mimetype', 'image/jpeg'));
   IF public.transfer_received_state(_b) IN ('ok', 'accepted') THEN SELECT jsonb_object_agg(u.id, u.due) INTO _was FROM public.transfer_batch_dues(_b) u WHERE u.id <> _row; END IF;
-  _j := pg_temp.as_user(pg_temp.owner_of(_org), format('org_mark_handover(%L, %L, %L, %L, %L)', _row, public.transfer_today(), _amount, _cur, _p));
+  _j := pg_temp.as_user(pg_temp.owner_of(_org), format(_door || '(%L, %L, %L, %L, %L)', _row, public.transfer_today(), _amount, _cur, _p));
   -- عُرفت الأنصبة: ما سُلّم لأسرةٍ الآن لا يُنقص نصيبَ غيرها إلا وهو ينتظر من يقبله. وتسليمٌ في حدود ما بقي لا يُردّ لأنه جاوز نصيباً.
   SELECT string_agg((_was->>u.id::text) || ' صار ' || u.due, ' ؛ ') INTO _bad FROM public.transfer_batch_shares(_b, 'accepted') u WHERE u.due < (_was->>u.id::text)::numeric AND public.transfer_waits(_b) IS NULL;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C2 ما سُلّم لأسرةٍ أكل نصيب أخرى', _bad); END IF;
@@ -633,6 +633,36 @@ BEGIN
     END IF;
     IF _x.handed_on IS NOT NULL THEN PERFORM pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _x.id)); END IF;
     RETURN concat(_pre, pg_temp.said(pg_temp.as_user('confirmer', CASE WHEN _x.handed_on IS NULL THEN format('transfer_family_wait(%L, %L)', _x.id, 'لم يُوصل إلى أسرته') ELSE format('transfer_confirm_delivery(%L)', _x.id) END)));
+  WHEN 'rest' THEN
+    -- أسرةٌ أخذت بعض نصيبها ثم غابت أو غادر طفلها: باقيها يُنتظر، أو يعود كلُّه أو بعضُه، أو يُقرَّر نقصُه.
+    SELECT d.id, q.step, q.ask, b.org_id AS home INTO _x FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id CROSS JOIN LATERAL public.transfer_rows(d.batch_id) q
+     WHERE q.id = d.id AND d.status = 'delivered' AND q.step IN ('absent', 'left', 'gap', 'waits') AND NOT q.pending ORDER BY b.batch_no, d.payment_id LIMIT 1;
+    IF _x.id IS NULL THEN
+      IF NOT EXISTS (SELECT 1 FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id WHERE d.status = 'transferred' AND d.handed_on IS NULL AND b.received_on IS NOT NULL AND public.transfer_waits(b.id) IS NULL) THEN
+        IF NOT EXISTS (SELECT 1 FROM public.transfer_batches WHERE status = 'recorded' AND received_on IS NULL) THEN _pre := pg_temp.first('send'); END IF;
+        _pre := concat(_pre, pg_temp.first('receive'), pg_temp.first('accept')); END IF;
+      SELECT d.id, q.step, q.ask, b.org_id AS home, b.received_currency AS in_hand, pg_temp.coin(b.received_currency) AS coin INTO _x FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id CROSS JOIN LATERAL public.transfer_rows(d.batch_id) q
+       WHERE q.id = d.id AND q.step = 'hand' AND d.handed_on IS NULL AND q.ask >= 2 * pg_temp.coin(b.received_currency) ORDER BY b.batch_no, d.payment_id LIMIT 1;
+      IF _x.id IS NULL THEN RETURN '-'; END IF;
+      _a := GREATEST(floor(_x.ask * (1 + pg_temp.rnd(8)) / 10 / _x.coin), 1) * _x.coin;
+      _pre := concat(_pre, _a, ' من ', _x.ask, ' ', pg_temp.said(pg_temp.hand_row(_x.id, _x.home, _a, _x.in_hand)), ' ؛ ');
+      PERFORM pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _x.id));
+      _j := pg_temp.as_user(pg_temp.owner_of(_x.home), format('org_rest_problem(%L, %L)', _x.id, CASE pg_temp.rnd(3) WHEN 0 THEN 'child_left' ELSE 'family_unreachable' END));
+      RETURN concat(_pre, 'باقيها ', pg_temp.said(_j), ' ؛ ', pg_temp.said(pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _x.id)))); END IF;
+    _n := pg_temp.rnd(4);
+    IF _n = 0 AND _x.step = 'absent' THEN RETURN 'يُنتظر ' || pg_temp.said(pg_temp.as_user('confirmer', format('transfer_family_wait(%L, %L)', _x.id, 'سافرت الأسرة'))); END IF;
+    _a := CASE WHEN _n = 1 THEN GREATEST(round(_x.ask / 2, 2), 0.01) ELSE _x.ask END;
+    _j := pg_temp.as_user('approver', CASE WHEN _n = 3 THEN format('transfer_shortfall_propose(%L, %L, %L)', _x.id, 'أُنفق في الطريق', _x.ask)
+            ELSE format('transfer_return_propose(%L, %L, %L, %L, %L)', _x.id, public.transfer_today(), 'RS-' || pg_temp.rnd(1000000), _a, 'غابت الأسرة') END);
+    RETURN concat(CASE WHEN _n = 3 THEN 'نقص ' ELSE 'عاد ' END, _a, ' من ', _x.ask, ' ', pg_temp.said(pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته'))));
+  WHEN 'late_in' THEN
+    -- وصل باقي المال بعد أن أُغلق التحويل على ما وصل.
+    IF NOT EXISTS (SELECT 1 FROM public.transfer_batches b WHERE b.closed_at IS NOT NULL AND b.received_currency = b.currency AND b.received_amount < public.transfer_effective_total(b.id)) THEN
+      FOR _x IN SELECT b.id FROM public.transfer_batches b WHERE b.closed_at IS NULL AND b.received_currency = b.currency AND b.received_amount < public.transfer_effective_total(b.id) ORDER BY b.batch_no LIMIT 1 LOOP PERFORM pg_temp.finish(_x.id); END LOOP; END IF;
+    SELECT b.id, b.org_id, public.transfer_effective_total(b.id) - b.received_amount AS due INTO _x FROM public.transfer_batches b WHERE b.closed_at IS NOT NULL AND b.received_currency = b.currency AND b.received_amount < public.transfer_effective_total(b.id) ORDER BY b.batch_no LIMIT 1;
+    IF _x.id IS NULL THEN RETURN '-'; END IF;
+    _a := CASE pg_temp.rnd(3) WHEN 0 THEN GREATEST(round(_x.due / 2, 2), 0.01) ELSE _x.due END;
+    RETURN _a || ' من ' || _x.due || ' ' || pg_temp.said(pg_temp.as_user(pg_temp.owner_of(_x.org_id), format('org_batch_late(%L, %L, %L)', _x.id, public.transfer_today(), _a)));
   WHEN 'back_decide' THEN
     SELECT r.* INTO _x FROM public.transfer_returns r WHERE r.state = 'proposed' ORDER BY r.bank_ref LIMIT 1;
     IF _x.id IS NULL THEN RETURN '-'; END IF;
@@ -1082,8 +1112,8 @@ BEGIN
   DELETE FROM pg_temp.mc_places;
   INSERT INTO pg_temp.mc_places SELECT m.n, p.* FROM pg_temp.mc_src m JOIN public.payment_places() p ON p.source_id = m.source;
   SELECT string_agg('p' || q.n || ' ' || (to_jsonb(q) - 'source_id' - 'sponsorship_id' - 'orphan_id' - 'org_id')::text, ' ؛ ') INTO _bad FROM pg_temp.mc_places q
-   WHERE q.refunded + q.promised + q.disputed + q.in_fund + q.fee + q.in_batch + q.sent + q.received + q.handed + q.waiting + q.returned_short + q.lost + q.free - q.correction <> q.paid
-      OR LEAST(q.refunded, q.promised, q.disputed, q.in_fund, q.fee, q.in_batch, q.sent, q.received, q.handed, q.waiting, q.returned_short, q.lost, q.free, q.correction, q.draft) < 0
+   WHERE q.refunded + q.promised + q.disputed + q.in_fund + q.fee + q.in_batch + q.sent + q.received + q.handed + q.waiting + q.returned_short + q.lost + q.rest_back + q.free - q.correction <> q.paid
+      OR LEAST(q.refunded, q.promised, q.disputed, q.in_fund, q.fee, q.in_batch, q.sent, q.received, q.handed, q.waiting, q.returned_short, q.lost, q.rest_back, q.free, q.correction, q.draft) < 0
       OR (q.correction > 0 AND q.refunded + q.disputed = 0) OR (q.free > 0) <> (q.place IS NOT NULL) OR (q.place = 'blocked' AND q.reason IS NULL);
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C1 الأماكن لا تساوي المدفوع', _bad); END IF;
   SELECT string_agg('p' || q.n || ' ' || q.what, ' ؛ ') INTO _bad FROM (
@@ -1091,8 +1121,8 @@ BEGIN
                   -- وقرارُ ردٍّ قائم يشمل ما دخل حسابَ التحويل بعده بتبديل إعداد: هو موعودٌ كلّه من ساعته، ويُكتب بندُه في الدور القادم.
                   AND NOT (current_setting('mc.op') <> 'month' AND v.promised + v.bank_recorded = 0 AND p.promised = v.rest AND EXISTS (SELECT 1 FROM public.money_issues i
                     WHERE i.sponsorship_id = v.s AND i.kind = 'charge_held_month' AND i.detail->>'decision' = 'refund' AND NOT i.detail ? 'changed')) THEN 'موعود ' || p.promised || '/' || v.promised || '/' || v.bank_recorded
-             WHEN v.gone AND p.sent + p.received + p.handed + p.waiting + p.returned_short + p.lost <> v.line_amount THEN 'خارجٌ في تحويل'
-             WHEN NOT v.gone AND p.sent + p.received + p.handed + p.waiting + p.returned_short + p.lost <> 0 THEN 'لم يخرج'
+             WHEN v.gone AND p.sent + p.received + p.handed + p.waiting + p.returned_short + p.lost + p.rest_back <> v.line_amount THEN 'خارجٌ في تحويل'
+             WHEN NOT v.gone AND p.sent + p.received + p.handed + p.waiting + p.returned_short + p.lost + p.rest_back <> 0 THEN 'لم يخرج'
              WHEN p.handed > 0 AND v.row_status <> 'delivered' THEN 'سُلّم بلا تأكيد' END AS what
       FROM pg_temp.mc_places p JOIN pg_temp.mc_now v USING (n)) q WHERE q.what IS NOT NULL;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C1 مكانٌ لا يطابق جدوله', _bad); END IF;
@@ -1124,8 +1154,8 @@ BEGIN
       ('ما لم يُصرف', b.undisbursed, COALESCE(p.left_here, 0) + b.came_back - COALESCE(d.gone_back, 0))) v(k, got, want)) q WHERE q.got IS DISTINCT FROM q.want;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C6 حساب ما لم يُصرف يخالف الأماكن', _bad); END IF;
   -- وما على الندوة لأطفالٍ دُفع لهم، وأسبابُ أنّ ما عندنا لا يكفيه: يُغلقان على ما لم يُصرف، سنتاً بسنت.
-  SELECT string_agg(o.currency || ' ' || (o.children + o.promised + o.outside - o.fees - o.refunds - o.lost) || ' والصواب ' || b.undisbursed, ' ؛ ') INTO _bad
-    FROM public.sponsorship_owed() o FULL JOIN public.sponsorship_balance() b USING (currency) WHERE b.undisbursed IS DISTINCT FROM o.children + o.promised + o.outside - o.fees - o.refunds - o.lost;
+  SELECT string_agg(o.currency || ' ' || (o.children + o.promised + o.outside + o.rest_back - o.fees - o.refunds - o.lost) || ' وضائع ' || o.lost || ' والصواب ' || b.undisbursed, ' ؛ ') INTO _bad
+    FROM public.sponsorship_owed() o FULL JOIN public.sponsorship_balance() b USING (currency) WHERE b.undisbursed IS DISTINCT FROM o.children + o.promised + o.outside + o.rest_back - o.fees - o.refunds - o.lost OR o.lost < 0;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C6 ما على الندوة لا يُغلق', _bad); END IF;
   -- وما تعرضه لوحة الإدارة نفسُها: المحصَّل ما دُفع ولم يُردّ ولم يُنازَع، والمصروف ما خرج ولم يعد.
   SELECT string_agg(COALESCE(q.cur, x->>'currency') || ' ' || (x->>'collected') || '/' || (x->>'disbursed') || ' والصواب ' || q.kept || '/' || q.out, ' ؛ ') INTO _bad
@@ -1139,7 +1169,7 @@ BEGIN
   PERFORM pg_temp.check_donors();
   -- السؤال المختصر الذي يقرؤه الدور والشاشة يجيب بما يجيب به الكامل.
   SELECT string_agg('p' || m.n, ' ') INTO _bad FROM pg_temp.mc_src m
-    LEFT JOIN pg_temp.mc_places p ON p.n = m.n AND p.sent + p.received + p.handed + p.waiting + p.lost = 0
+    LEFT JOIN pg_temp.mc_places p ON p.n = m.n AND p.sent + p.received + p.handed + p.waiting + p.lost + p.rest_back = 0
     LEFT JOIN public.payment_places(NULL, NULL, NULL, true) u ON u.source_id = m.source
    WHERE to_jsonb(p) - 'n' IS DISTINCT FROM to_jsonb(u);
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C1 السؤال المختصر يخالف الكامل', _bad); END IF;
@@ -1251,7 +1281,7 @@ END $$;
 CREATE FUNCTION pg_temp.finish(_batch UUID) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _b public.transfer_batches; _d RECORD; _r RECORD; _log TEXT := ''; _j JSONB; _left TEXT; _over BOOLEAN := pg_temp.rnd(2) = 0;
 BEGIN
-  FOR _i IN 1..3 LOOP
+  FOR _i IN 1..4 LOOP
     FOR _r IN SELECT id FROM public.transfer_returns WHERE batch_id = _batch AND state = 'proposed' AND before_receipt LOOP
       _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _r.id, 'راجعت الكشف')); _log := _log || ' عائد:' || pg_temp.code(_j);
       IF pg_temp.code(_j) = 'bad_amount' THEN _log := _log || ' رُدّ:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_return_decide(%L, false, %L)', _r.id, 'مبلغه أكثر ممّا بقي'))); END IF; END LOOP;
@@ -1285,6 +1315,16 @@ BEGIN
       PERFORM pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _d.id));
       _log := _log || ' تأكيد:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d.id)));
     END LOOP;
+    -- ومن زاد نصيبُه بعد أن أُكّد له ما أخذه يُسلَّم ثانيةً، وباقي من غابت أو غادر يعود من سطرها.
+    FOR _d IN SELECT q.id, q.step, q.ask, q.more FROM public.transfer_rows(_batch) q JOIN public.disbursements d ON d.id = q.id WHERE d.status = 'delivered' AND q.step IN ('hand', 'absent', 'left', 'gap') AND NOT q.pending ORDER BY d.payment_id, d.id LOOP
+      SELECT q.step, q.ask, q.more INTO _d.step, _d.ask, _d.more FROM public.transfer_rows(_batch) q WHERE q.id = _d.id;
+      IF _d.step = 'hand' AND _d.more > 0 THEN
+        _j := pg_temp.hand_row(_d.id, _b.org_id, _d.more, (SELECT received_currency FROM public.transfer_batches WHERE id = _batch), 'org_add_handover'); _log := _log || ' زيادة ' || _d.more || ':' || pg_temp.code(_j);
+        PERFORM pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _d.id));
+        _log := _log || ' تأكيد:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d.id)));
+      ELSIF _d.ask > 0 THEN
+        _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, %L, %L)', _d.id, public.transfer_today(), 'RF-' || _i || _d.id, _d.ask, 'غابت الأسرة'));
+        _log := _log || ' باقيها ' || _d.ask || ':' || pg_temp.code(_j) || ':' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته'))); END IF; END LOOP;
     -- وما نقص ممّا عاد: يُقال إنه لن يعود، أو تُعيده الجهة باسم التحويل كلّه. وأيُّهما سبق أُغلق به.
     FOR _d IN SELECT d.id FROM public.disbursements d JOIN public.transfer_batch_lines l ON l.disbursement_id = d.id AND l.released_at IS NULL WHERE d.batch_id = _batch AND d.status = 'returned'
                AND (_i > 1 OR current_setting('mc.known')::boolean OR hashtextextended(_b.batch_no::text, current_setting('mc.seed')::int) % 2 = 0) LOOP
@@ -1431,6 +1471,8 @@ DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := 
         _card TEXT[] := ARRAY['bank_card', 'bank_card', 'bank_card', 'twice', 'twice', 'twice'];
         -- وبندٌ يُغلق باليد، وضغطةٌ يضيع جوابها. وبذورُ ما قبلهما على خطواتها.
         _hand TEXT[] := ARRAY['hand_close', 'hand_close', 'hand_close', 'hand_close', 'press', 'press', 'press', 'press'];
+        -- وباقي من أخذت بعض نصيبها، ومالٌ وصل بعد الإغلاق.
+        _part TEXT[] := ARRAY['rest', 'rest', 'rest', 'late_in', 'late_in'];
         _mix TEXT[]; _mode INTEGER; _never TEXT; _gaps INTEGER := 0; _twice INTEGER := 0; _seed INTEGER; _from INTEGER := current_setting('mc.from')::int; _to INTEGER := current_setting('mc.to')::int;
         -- بذورٌ كشفت خطأً من قبل خارج المئتين الأولى: تُعاد في كلّ تشغيلٍ كامل قبل غيرها.
         -- وتبقى خطواتُها كما كانت يوم كشفته: ما زيد من العمليات بعدها لا يُسحب فيها (`mc.old`).
@@ -1446,7 +1488,7 @@ BEGIN
       PERFORM set_config('mc.known', (_seed = ANY ('{9511,9583,10031,10279,10655}'))::text, true), set_config('mc.old', (_seed = ANY (_old))::text, true), set_config('mc.shared', '0', true);
       _mode := _seed % 4; _mix := CASE _mode WHEN 1 THEN _all || _road || _road || _road WHEN 2 THEN _all || _back || _back || _back WHEN 3 THEN _all || _gap || _gap || _gap ELSE _all || _road || _back END;
       IF current_setting('mc.known')::boolean THEN _mix := array_remove(array_remove(_mix, 'recount'), 'mistake'); ELSE _mix := _mix || _rare || _rare; END IF;
-      IF NOT current_setting('mc.old')::boolean THEN _mix := _mix || _card || CASE WHEN _mode IN (0, 2) THEN _card || _card ELSE '{}' END || CASE WHEN _seed <> 640052 THEN _hand ELSE '{}' END; END IF;
+      IF NOT current_setting('mc.old')::boolean THEN _mix := _mix || _card || CASE WHEN _mode IN (0, 2) THEN _card || _card ELSE '{}' END || CASE WHEN _seed <> 640052 THEN _hand || _part ELSE '{}' END; END IF;
       FOR _i IN 1 .. 14 LOOP
         -- البداية مالٌ وإعداد، ثم ما تأتي به البذرة. وما لا محلّ له في هذا الحال أو رُفض يُسحب غيره.
         FOR _try IN 1 .. 12 LOOP
@@ -1456,7 +1498,7 @@ BEGIN
                       WHEN _i = 1 THEN CASE _mode WHEN 1 THEN 'setting' ELSE pg_temp.one('card', 'bank', 'setting', 'guest') END WHEN _i = 2 THEN pg_temp.one('card', 'bank')
                       ELSE pg_temp.one('setting', 'setting', 'draft', 'guest', 'bank') END;
           _log[_i] := _op; PERFORM set_config('mc.op', _op, true), set_config('mc.i', _i::text, true), set_config('mc.did', '', true); _res := COALESCE(pg_temp.act(_op), '-'); _log[_i] := _op || ' ' || _res;
-          IF _op IN ('hand', 'confirm', 'undo', 'spend', 'bank_card', 'twice', 'hand_close', 'press') THEN _res := regexp_replace(_res, '^.* ؛ ', ''); END IF;
+          IF _op IN ('hand', 'confirm', 'undo', 'spend', 'bank_card', 'twice', 'hand_close', 'press', 'rest') THEN _res := regexp_replace(_res, '^.* ؛ ', ''); END IF;
           _moved := _res <> '-' AND (_res !~ 'رُفض|يكفله|خرج' OR _op = 'send' AND _res ~ 'تجهيز ok' OR _op = 'move' AND _res ~ '^. إلى'
             -- نصفُها الأوّل وقع فهي خطوةٌ تمّت: لا يُسحب بعدها غيرُها فيُنسب إليه ما غيّرته هي.
             OR _op = 'leave_gap' AND _res ~ '(^| ؛ )([0-9] إلى|إعداد [^؛]* ok)');
@@ -1489,7 +1531,7 @@ BEGIN
     CONTINUE WHEN _seed <> _from + _k - 1 - cardinality(_known) OR _seed < _to;
     -- عمليةٌ مكتوبة هنا ولا تنجح أبداً تبدو فحصاً وليست فحصاً: يُزاد لها من البذور قبل أن يسقط الاختبار، فما ينجح يختلف
     -- بيوم الشهر. ومن يُعيد بذرةً أو بضعاً منها لا يُسأل عنها.
-    SELECT string_agg(DISTINCT o, '، ') INTO _never FROM unnest(_all || _road || _back || _gap || _card || _hand) o WHERE COALESCE((_used->>o)::int, 0) = 0;
+    SELECT string_agg(DISTINCT o, '، ') INTO _never FROM unnest(_all || _road || _back || _gap || _card || _hand || _part) o WHERE COALESCE((_used->>o)::int, 0) = 0;
     EXIT WHEN _done < 200 OR _done >= 400 OR (_never IS NULL AND _gaps >= 60 AND _twice >= 5 AND _again >= 5 AND _stale >= 5 AND _shared >= 2);
   END LOOP;
   IF NOT current_setting('mc.places')::boolean THEN RAISE EXCEPTION 'FAIL — لا `payment_places` في هذه القاعدة: لم يُفحص مكانُ سنتٍ واحد'; END IF;

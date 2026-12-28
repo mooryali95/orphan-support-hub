@@ -17,8 +17,6 @@ import { formatCount, formatDate, formatMoneyExact, isolate } from "@/lib/format
 import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import {
-  awaitsConfirm,
-  childLeft,
   childrenIn,
   lastHanded,
   nextAction,
@@ -37,7 +35,7 @@ import {
 
 /** تمّت خطوةٌ على صفّ: تُقرأ الشاشة من جديد، ويُعلن ما تمّ، وينتقل التركيز إلى الصفّ التالي. */
 export type Settled = (text: string, opts?: { row?: string }) => Promise<void>;
-const RestSteps = lazy(() => import("@/components/admin/transfers/RestSteps"));
+export const RestSteps = lazy(() => import("@/components/admin/transfers/RestSteps"));
 const PAGE = 20;
 const SLIP_LINK_MS = 50_000;
 
@@ -262,7 +260,7 @@ function Slip({
         )}
       </div>
       <RefusalNote refused={confirm.refused} />
-      {!can && !part && row.status !== "delivered" && (
+      {!can && !part && (row.short || row.step === "accept") && (
         <p className="text-small leading-7">{row.short ? c.shortBy : c.confirmLater}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -329,6 +327,8 @@ function stateOf(line: BatchLine): {
 } | null {
   const r = line.row;
   if (!r) return null;
+  // رُدّت صورته: ينتظر أن تسجّل الجهة غيرها، ولو سُلّم له بعضُه من قبل.
+  if (r.step === "photo") return { key: "todo", tone: "warning" };
   if (r.status === "delivered") return { key: "delivered", tone: "success" };
   if (r.status === "returned") return { key: "returned", tone: "neutral" };
   if (r.return_pending) return { key: "return_pending", tone: "warning" };
@@ -361,14 +361,16 @@ function LineItem({
   const parts = (r && screen.parts?.[r.id]) ?? [];
   const state = stateOf(line);
   const canConfirm = can.confirm && !screen.why.confirm;
-  const mine = r !== null && canConfirm && awaitsConfirm(r, screen);
+  const slipWaits = canConfirm && r?.step === "check";
+  // نصيبٌ لم يُسلَّم منه شيء: يُسجَّل عائداً في أيّ خطوةٍ له فيها مبلغ، إلا إيصالاً رُدّت صورته.
   const canReturn =
-    r !== null &&
     can.propose_return &&
-    (r.status === "transferred" || r.status === "waiting_family") &&
-    r.handed_on === null &&
-    !r.slip_refused &&
-    !r.return_pending;
+    r?.handed_on === null &&
+    !["photo", "decide"].includes(r.step) &&
+    (r.ask ?? 0) > 0;
+  // حين تكون الخطوة التالية نفسها تكون في بطاقتها.
+  const inCard =
+    nextAction(screen).action === "shortfall" && (r?.step === "gap" || r?.step === "empty");
   const before = b.status === "draft" || b.status === "submitted";
   const holds: HoldTarget[] = [];
   if (before && ref?.orphan)
@@ -473,14 +475,14 @@ function LineItem({
               {x.more(formatMoneyExact(r.more, r.handed_currency, locale))}
             </span>
           )}
-          {r.short && r.due !== null && r.status !== "delivered" && (
+          {r.short && r.due !== null && (
             <span className="block font-semibold">
               {c.dueIs(formatMoneyExact(r.due, r.handed_currency, locale))}. {c.shortBy}
             </span>
           )}
         </p>
       )}
-      {r?.rest && (
+      {r?.rest && !inCard && (
         <Suspense fallback={null}>
           <RestSteps line={line} screen={screen} onDone={onDone} />
         </Suspense>
@@ -506,17 +508,14 @@ function LineItem({
         </p>
       )}
 
-      {/* حين تكون الخطوة التالية نفسها تكون في بطاقتها. */}
-      {nextAction(screen).action !== "shortfall" && (
-        <ShortfallStep quiet line={line} screen={screen} onDone={onDone} />
-      )}
+      {!inCard && <ShortfallStep quiet line={line} screen={screen} onDone={onDone} />}
 
       {slip ? (
         <Slip
           line={line}
           part={parts.find((p) => p.id === slip)}
           parts={parts}
-          can={mine && slip === "last" && r?.status !== "delivered"}
+          can={slipWaits && slip === "last"}
           onDone={onDone}
           onClose={() => {
             const part = slip !== "last";
@@ -530,21 +529,21 @@ function LineItem({
         <div
           className={cn(
             "flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden",
-            !mine && "-my-2",
+            !slipWaits && "-my-2",
           )}
         >
-          {r?.slip && (mine || can.confirm) && r.status !== "returned" && (
+          {r?.slip && can.confirm && r.status !== "returned" && (
             <Button
               ref={button}
               type="button"
-              variant={mine && r.status !== "delivered" ? "default" : "outline"}
+              variant={slipWaits ? "default" : "outline"}
               data-open-slip
               onClick={() => setSlip("last")}
             >
               {c.openSlip}
             </Button>
           )}
-          {mine && r?.problem && !r.handed_on && r.problem !== "child_left" && (
+          {canConfirm && r?.step === "absent" && !r.rest && (
             <ReasonStep
               button={c.acceptWait}
               lead={c.acceptWaitLead}
@@ -561,12 +560,12 @@ function LineItem({
               }}
             />
           )}
-          {canReturn && r && (
+          {canReturn && r.ask !== null && (
             <ReturnForm
               quiet
               target={{ row: r.id }}
-              currency={r.due !== null && b.received_currency ? b.received_currency : b.currency}
-              amount={r.due ?? line.sent}
+              currency={r.ask_currency}
+              amount={r.ask}
               onDone={onDone}
             />
           )}
@@ -612,9 +611,11 @@ function List({ lines, ...rest }: { lines: BatchLine[]; screen: BatchScreen; onD
 export function BatchLines({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
   const c = useCopy(TRANSFERS_COPY);
   const canConfirm = screen.can.confirm && !screen.why.confirm;
-  const mine = canConfirm ? screen.lines.filter((l) => l.row && awaitsConfirm(l.row, screen)) : [];
+  const mine = screen.lines.filter(
+    (l) => canConfirm && (l.row?.step === "check" || l.row?.step === "absent"),
+  );
   // ومن غادر يأتي سطرُه أوّلاً عند من يسجّل ما عاد من نصيبه.
-  const late = (l: BatchLine) => Number(!!l.row && screen.can.propose_return && childLeft(l.row));
+  const late = (l: BatchLine) => Number(screen.can.propose_return && l.row?.step === "left");
   const rest = screen.lines.filter((l) => !mine.includes(l)).sort((p, q) => late(q) - late(p));
   const kids = childrenIn(rest, screen.refs);
   if (screen.lines.length === 0) return null;

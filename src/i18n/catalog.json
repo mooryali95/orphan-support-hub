@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9446,
+ "count": 9452,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -17125,6 +17125,13 @@
    "hash": "2d1423779473",
    "file": "src/components/admin/overview/copy.ts"
   },
+  "components/admin/overview.owedLine.rest": {
+   "en": "Rest of shares that came back, not decided yet",
+   "ar": "باقي أنصبةٍ عاد، ولم يُقرَّر فيه",
+   "kind": "text",
+   "hash": "3c9e9bb3ca9e",
+   "file": "src/components/admin/overview/copy.ts"
+  },
   "components/admin/overview.owedPart.fees": {
    "en": "provider fees {0}",
    "ar": "رسوم المزوّد {0}",
@@ -24399,10 +24406,10 @@
    "file": "src/components/admin/transfers/rest.copy.ts"
   },
   "components/admin/transfers/rest.backLead": {
-   "en": "Enter what came back of the rest as in the bank statement. Another person confirms it. What the family received stays as it is.",
-   "ar": "اكتب ما عاد من الباقي كما في كشف البنك، ويؤكّده شخصٌ آخر. وما أخذته الأسرة يبقى كما هو.",
+   "en": "Enter what came back of the rest as in the bank statement. Another person confirms it. What the family received stays as it is. What comes back is not sent to the family again by itself: it stays in WAMY's account, on its own line in the report.",
+   "ar": "اكتب ما عاد من الباقي كما في كشف البنك، ويؤكّده شخصٌ آخر. وما أخذته الأسرة يبقى كما هو. وما يعود لا يُرسل إليها من نفسه: يبقى في حساب الندوة، بسطرٍ وحده في التقرير.",
    "kind": "text",
-   "hash": "caaad593450b",
+   "hash": "55168ab8da94",
    "file": "src/components/admin/transfers/rest.copy.ts"
   },
   "components/admin/transfers/rest.first": {
@@ -24410,6 +24417,14 @@
    "ar": "أكّد ما سُلّم أوّلاً. ثم يُحسم الباقي: يُنتظر، أو يعود، أو يُسجَّل نقصه.",
    "kind": "text",
    "hash": "f1ba800e870b",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.gap": {
+   "en": "Part of the rest of its share came back, and {0} is not accounted for.",
+   "ar": "عاد بعض الباقي من نصيبها، وبقي {0} لم يُحسب.",
+   "kind": "template",
+   "params": 1,
+   "hash": "fd733e9944d7",
    "file": "src/components/admin/transfers/rest.copy.ts"
   },
   "components/admin/transfers/rest.left": {
@@ -24697,6 +24712,20 @@
    "kind": "template",
    "params": 1,
    "hash": "56d4b376df0e",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.absent.text": {
+   "en": "There is no slip to open here. If the money stays with the organization until the family is reached, accept that at the child's line. If it comes back, one of the approvers records its return.",
+   "ar": "لا إيصال هنا ليُفتح. إن كان المبلغ يبقى عند الجهة حتى تصل إلى الأسرة فاقبل ذلك عند سطر الطفل. وإن كان يعود فيسجّل أحد المعتمِدين عودته.",
+   "kind": "text",
+   "hash": "bf9610b878c6",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.absent.title": {
+   "en": "A family was not reached: should the money wait for it?",
+   "ar": "لم تصل الجهة إلى أسرة: أيُنتظر لها؟",
+   "kind": "text",
+   "hash": "c15418e36ba4",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/settle.next.accept.text": {
@@ -24993,6 +25022,20 @@
    "hash": "39fc84326aec",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
+  "components/admin/transfers/settle.next.wait_absent.text": {
+   "en": "One of the confirmers accepts that the money stays with the organization, or one of the approvers records that it came back.",
+   "ar": "يقبل أحد المؤكِّدين أن يبقى المبلغ عند الجهة، أو يسجّل أحد المعتمِدين أنه عاد.",
+   "kind": "text",
+   "hash": "57a7ae3f5324",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_absent.title": {
+   "en": "A family was not reached, and its money waits for a decision",
+   "ar": "أسرةٌ لم تصل الجهة إليها، وينتظر مبلغها قراراً",
+   "kind": "text",
+   "hash": "a706d47530dd",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
   "components/admin/transfers/settle.next.wait_accept.text": {
    "en": "",
    "ar": "",
@@ -25214,14 +25257,6 @@
    "hash": "3156dff2b29d",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
-  "components/admin/transfers/settle.shortfall.part": {
-   "en": "The other {0} was lost before it reached the organization. Accepting the amount that arrived settles it, not this step.",
-   "ar": "والباقي ({0}) نقص قبل أن يصل الجهة، ويحسمه قبول المبلغ الذي وصلها، لا هذه الخطوة.",
-   "kind": "template",
-   "params": 1,
-   "hash": "7fd2597505cd",
-   "file": "src/components/admin/transfers/settle.copy.ts"
-  },
   "components/admin/transfers/settle.shortfall.reason": {
    "en": "Why will the rest not come back?",
    "ar": "لماذا لن يعود الباقي؟",
@@ -25241,13 +25276,6 @@
    "ar": "سجّل النقص",
    "kind": "text",
    "hash": "1249f65b84bf",
-   "file": "src/components/admin/transfers/settle.copy.ts"
-  },
-  "components/admin/transfers/settle.unreachable": {
-   "en": "If a family cannot be reached, what is left for it is returned:",
-   "ar": "ومن تعذّر الوصول إلى أسرته فباقيه يُعاد:",
-   "kind": "text",
-   "hash": "8f86082f0f2c",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/settle.until": {
@@ -54442,6 +54470,20 @@
    "ar": "",
    "kind": "text",
    "hash": "8d22f48ba210",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_rest_back.body": {
+   "en": "Some families took part of their shares, and the rest came back to WAMY's account. This money is not sent again by itself. You will find its total in the report.",
+   "ar": "",
+   "kind": "text",
+   "hash": "91ae789001db",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_rest_back.title": {
+   "en": "The rest of a share came back to WAMY's account",
+   "ar": "",
+   "kind": "text",
+   "hash": "cc0bf7aef996",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:transfer_slip_refused.body": {

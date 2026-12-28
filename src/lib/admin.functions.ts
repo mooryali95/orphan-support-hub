@@ -68,6 +68,7 @@ export type AdminOverview = {
       fees: number;
       refunds: number;
       lost: number;
+      rest_back?: number;
     } | null;
   }>;
   /** أوّل صفحةٍ وحدها (١٠٠)؛ والعدد الكلّي معها — والباقي من `listAdminRows`. */

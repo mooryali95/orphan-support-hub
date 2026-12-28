@@ -64,7 +64,7 @@ export type FundsStatement = {
   /** دفعاتٌ لم يُرفع كشف مزوّدها، فرسمها غير معروف بعد. */
   unsettled: number;
   undisbursed: number;
-  /** `children + promised + outside − fees − refunds − lost = undisbursed` (المال نفسه موزّعاً على من ينتظره). */
+  /** `children + promised + outside + rest − fees − refunds − lost = undisbursed` (المال نفسه موزّعاً على من ينتظره). */
   owed: FundsOwed | null;
 };
 export type FundsOwed = {
@@ -74,9 +74,12 @@ export type FundsOwed = {
   fees: number;
   refunds: number;
   lost: number;
+  /** باقي نصيبٍ أخذت أسرتُه بعضه وعاد إلى حسابنا: لا يُرسل من نفسه، ولم يُقرَّر فيه. */
+  rest: number;
 };
 /** ما على الندوة أن تضيفه من مالها ليصل كلّ طفلٍ ما دُفع له. */
-export const owedByOwner = (o: FundsOwed) => Math.round((o.fees + o.refunds + o.lost) * 100) / 100;
+export const owedByOwner = (o: FundsOwed) =>
+  Math.round((o.fees + o.refunds + o.lost) * 1000) / 1000;
 
 type MoneyRow = NonNullable<AdminOverview["money_by_currency"]>[number];
 
@@ -102,6 +105,7 @@ const fundsOf = (x: Partial<MoneyRow>): FundsStatement | null =>
               fees: num(x.owed.fees),
               refunds: num(x.owed.refunds),
               lost: num(x.owed.lost),
+              rest: num(x.owed.rest_back ?? 0),
             }
           : null,
       };

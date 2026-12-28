@@ -50,11 +50,10 @@ import { formatRate } from "@/lib/currency";
 import { formatDate, formatMoneyExact, isolate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import {
+  addMoney,
   bankMoney,
   batchSums,
   childrenIn,
-  decidable,
-  gapOf,
   keptFor,
   nextAction,
   rateGap,
@@ -202,8 +201,8 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
     facts.push([c.after.gap, <Cash amount={account.before_gap} currency={b.currency} />]);
   // المحفوظ لأسرٍ لم يُوصل إليها يُقال وحده، فلا يُعدّ مرّتين.
   if (b.received_on && account?.undistributed != null) {
-    const kept = (account.waiting ?? 0) + (account.remainder ?? 0);
-    const left = Math.round(account.undistributed * 100 - kept * 100) / 100;
+    const kept = addMoney([account.waiting, account.remainder]);
+    const left = addMoney([account.undistributed, -kept]);
     if (left !== 0 || kept === 0) facts.push([c.after.left, <Cash amount={left} currency={cur} />]);
     if (account.remainder)
       facts.push([c.after.remainder, <Cash amount={account.remainder} currency={cur} />]);
@@ -411,7 +410,7 @@ function Returns({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
         {screen.returns.map((r) => {
           const gap = r.kind === "shortfall";
           // ما عاد بعد وصول المبلغ محسوبٌ منه: ينتظر قبوله، ورفضه لا ينتظر.
-          const later = !decidable(r, screen);
+          const later = !r.ready;
           return (
             <li
               key={r.id}
@@ -501,6 +500,7 @@ const WAITS: Partial<Record<NextAction, "prepare" | "approve" | "confirm">> = {
   wait_record: "approve",
   wait_remainder: "approve",
   wait_confirm: "confirm",
+  wait_absent: "confirm",
   wait_return: "confirm",
   wait_shortfall: "confirm",
 };
@@ -514,6 +514,7 @@ const MINE: NextAction[] = [
   "record",
   "record_for",
   "confirm",
+  "absent",
   "decide_return",
   "decide_shortfall",
   "accept",
@@ -622,12 +623,8 @@ function NextCard({
       : null;
   const act = next.action;
   const mine = MINE.includes(act);
-  const gap = act === "remainder" ? gapOf(screen) : null;
-  // أُكّد كلّ صفّ وبقي لأسرةٍ مبلغٌ زاد لها: يُنتظر تسليمه، ومن لا تُوصل إليه أسرتُه يُعاد باقيه.
-  const rest =
-    act === "wait_handover" && screen.can.propose_return && screen.account?.open_rows === 0
-      ? gapOf(screen)
-      : null;
+  // ما يُسجَّل عائداً على التحويل كلّه: مبلغُه من الخادم، وهو ما يقبله زرّه.
+  const rest = act === "remainder" || act === "shortfall" ? screen.account?.back : null;
   const waiting = screen.lines.filter((l) => l.row && keptFor(l.row)).length;
   return (
     <section
@@ -675,9 +672,9 @@ function NextCard({
           {x.arrived.gap}: <RateGap screen={screen} />
         </p>
       )}
-      {gap && (
+      {act === "remainder" && rest && (
         <p className="mt-1 text-title font-bold">
-          <Cash {...gap} />
+          <Cash {...rest} />
         </p>
       )}
       {(act === "accept" || act === "wait_accept") && (
@@ -771,26 +768,13 @@ function NextCard({
       )}
       {act === "shortfall" && <ShortfallCard screen={screen} onDone={onDone} />}
       {rest && (
-        <div className="mt-4 space-y-1">
-          <p className="text-small">{x.unreachable}</p>
+        <div className="mt-4">
           <ReturnForm
-            quiet
             target={{ batch: b.id }}
             currency={rest.currency}
             amount={rest.amount}
             button={c.restBack}
             lead={c.recordRestLead(formatMoneyExact(rest.amount, rest.currency, locale))}
-            onDone={onDone}
-          />
-        </div>
-      )}
-      {gap && (
-        <div className="mt-4">
-          <ReturnForm
-            target={{ batch: b.id }}
-            currency={gap.currency}
-            amount={gap.amount}
-            lead={c.recordRestLead(formatMoneyExact(gap.amount, gap.currency, locale))}
             onDone={onDone}
           />
         </div>

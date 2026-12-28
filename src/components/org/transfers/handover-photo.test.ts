@@ -26,6 +26,8 @@ describe("a slip photo that is still being prepared", () => {
       child: "أمينة",
       amount: 50,
       due: 50,
+      step: "hand",
+      ask: 50,
       handed_on: null,
     } as OrgRow;
     let page!: ReactTestRenderer;
