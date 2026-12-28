@@ -80,22 +80,37 @@ BEGIN
                     WHERE h.orphan_id = o.id AND NOT h.owners && _mine AND (h.paid OR NOT _paid_only)), 0)
     FROM public.orphans o WHERE o.id = _orphan);
 END $$;
--- وكم بقي من حاجته لمن هو `_mine`.
-CREATE FUNCTION public.child_room(_orphan uuid, _mine text[] DEFAULT '{}', _paid_only boolean DEFAULT false)
-RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT GREATEST(o.monthly_need - public.child_others(o.id, _mine, _paid_only), 0) FROM public.orphans o WHERE o.id = _orphan;
-$$;
 
--- للقوائم مرّةً واحدة: ما يُحجز فوق `funded_monthly` لكلّ طفلٍ عليه حجز.
-CREATE FUNCTION public.children_held() RETURNS TABLE(orphan_id uuid, held numeric)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT h.orphan_id, sum(h.amount) FROM public.child_held_places h GROUP BY 1;
-$$;
-
--- وحدةٌ واحدة من عملة الدفع بعملة الحاجة: ما دونها تقريبٌ لا زيادةٌ اختارها أحد.
+-- وحدةٌ واحدة من عملة الدفع بعملة الحاجة: ما دونها تقريبٌ، لا زيادةٌ اختارها أحد ولا بقيّةٌ يدفعها أحد.
 CREATE FUNCTION public.pay_unit(_s public.sponsorships) RETURNS numeric
 LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $$
   SELECT GREATEST(CASE WHEN _s.charge_amount > 0 THEN _s.amount / _s.charge_amount ELSE 1 END, 0.01);
+$$;
+
+-- كم بقي من حاجته وعليه `_others`؟ وما دون وحدةٍ ممّا يُدفع عليه صفر: اكتمل. منه الباب والصفحة والقوائم والخارطة
+-- وحالُ الملفّ، ولا دالّة تقارن المموَّل بالحاجة وحدها.
+CREATE FUNCTION public.child_left(_orphan uuid, _others numeric, _need numeric DEFAULT NULL) RETURNS numeric
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE _left NUMERIC; _cur TEXT;
+BEGIN
+  SELECT GREATEST(o.monthly_need, _need) - GREATEST(_others, 0), o.currency INTO _left, _cur FROM public.orphans o WHERE o.id = _orphan;
+  IF _others > 0 AND (_left < 1 OR _left < (SELECT max(public.pay_unit(s)) FROM public.sponsorships s WHERE s.orphan_id = _orphan AND s.currency = _cur
+       AND s.type IN ('monthly', 'partial') AND s.status IN ('pending_payment', 'active', 'paused'))) THEN RETURN 0; END IF;
+  RETURN _left;
+END $$;
+-- وكم بقي منها لمن هو `_mine`.
+CREATE FUNCTION public.child_room(_orphan uuid, _mine text[] DEFAULT '{}', _paid_only boolean DEFAULT false)
+RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT public.child_left(_orphan, public.child_others(_orphan, _mine, _paid_only));
+$$;
+
+-- للقوائم مرّةً واحدة: كم بقي من كلّ طفلٍ عليه شيء، وهل اكتمل أم يحجزه من لم يصل ماله بعد. ومن ليس فيها فحاجتُه كلّها.
+CREATE FUNCTION public.children_room() RETURNS TABLE(orphan_id uuid, room numeric, reserved boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT o.id, r.room, r.room <= 0 AND h.held IS NOT NULL AND public.child_left(o.id, o.funded_monthly) > 0
+    FROM public.orphans o LEFT JOIN (SELECT p.orphan_id, sum(p.amount) AS held FROM public.child_held_places p GROUP BY 1) h ON h.orphan_id = o.id
+   CROSS JOIN LATERAL (SELECT public.child_left(o.id, o.funded_monthly + COALESCE(h.held, 0)) AS room) r
+   WHERE o.status IN ('approved', 'fully_sponsored') AND (o.funded_monthly > 0 OR h.held IS NOT NULL);
 $$;
 
 -- قدرُ الطلب بعملة حاجة الطفل اليوم: تختلفان حين تتغيّر عملة الحاجة بعده، وما لا سعر له لا يُعرف قدره.
@@ -118,7 +133,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
               WHEN r.room <= 0 AND x.others > 0 THEN 'child_taken' ELSE 'request_too_big' END, r.room, x.others > 0
     FROM public.orphans o
    CROSS JOIN LATERAL (SELECT public.child_others(o.id, ARRAY['u:' || _s.sponsor_id], _paid_only) AS others) x
-   CROSS JOIN LATERAL (SELECT GREATEST(GREATEST(o.monthly_need, _need) - x.others, 0) AS room) r
+   CROSS JOIN LATERAL (SELECT public.child_left(o.id, x.others, _need) AS room) r
    WHERE o.id = _s.orphan_id;
 $$;
 
@@ -229,7 +244,7 @@ BEGIN
      $b$NEW.type = 'monthly' AND COALESCE(NEW.charge_amount, NEW.amount) <> trunc(COALESCE(NEW.charge_amount, NEW.amount)) THEN$b$),
     -- ومن يزيد كفالته لا يأخذ ما يكفله غيرُه أو يدفعه الآن.
     ('public.sponsor_change_amount(uuid, numeric)', $a$  UPDATE public.sponsorships SET amount = _amount WHERE id = _sponsorship;$a$,
-     $b$  IF _s.type <> 'one_time' AND _amount > _s.amount AND _amount - public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id]) >= 1 THEN
+     $b$  IF _s.type <> 'one_time' AND _amount > _s.amount AND _amount - public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id]) >= public.pay_unit(_s) THEN
     RAISE EXCEPTION 'request_too_big' USING ERRCODE = '42501', DETAIL = public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id]) || ' ' || _s.currency;
   END IF;
   -- وما أنقصه يُنقص الزيادة التي اختارها.
@@ -531,7 +546,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT jsonb_build_object('need', o.monthly_need, 'currency', o.currency, 'room', r.room,
            -- محجوزٌ لغيره كما تسمّيه بطاقته في الدليل، دفع من حجزه أو لم يدفع بعد.
            'state', CASE WHEN r.room > 0 THEN CASE WHEN r.room < o.monthly_need THEN 'part' ELSE 'open' END
-                         WHEN o.funded_monthly < o.monthly_need THEN 'reserved' ELSE 'full' END,
+                         WHEN public.child_left(o.id, o.funded_monthly) > 0 THEN 'reserved' ELSE 'full' END,
            -- كفالة الضيف للطفل كلّه.
            'guest', o.status = 'approved' AND r.room = o.monthly_need,
            'mine', (SELECT jsonb_build_object('id', s.id, 'state', CASE s.status WHEN 'pending_payment' THEN 'request' ELSE 'sponsorship' END)
@@ -632,38 +647,37 @@ BEGIN
   FOR _x IN SELECT fn, array_agg(old) AS old, array_agg(new) AS new FROM (VALUES
     -- الدليل: «ما بقي» ما يستطيع أحدٌ أن يأخذه الآن. والمحجوز يُعرض محجوزاً، لا بين من ينتظر.
     ('list_orphan_cards', $a$           (o.monthly_need - o.funded_monthly) AS gap,$a$,
-     $b$           GREATEST(o.monthly_need - o.funded_monthly - COALESCE(h.held, 0), 0) AS gap,
-           (h.held IS NOT NULL AND o.funded_monthly < o.monthly_need AND o.monthly_need - o.funded_monthly - h.held <= 0) AS reserved,$b$),
+     $b$           COALESCE(h.room, o.monthly_need) AS gap, COALESCE(h.reserved, false) AS reserved,$b$),
     ('list_orphan_cards', $a$CASE WHEN o.funded_monthly >= o.monthly_need THEN 2 WHEN ts.org_id IS NULL$a$,
-     $b$CASE WHEN o.funded_monthly + COALESCE(h.held, 0) >= o.monthly_need THEN 2 WHEN ts.org_id IS NULL$b$),
+     $b$CASE WHEN COALESCE(h.room, o.monthly_need) <= 0 THEN 2 WHEN ts.org_id IS NULL$b$),
     ('list_orphan_cards', $a$      JOIN public.cohort_safety() cs ON cs.orphan_id = o.id
       LEFT JOIN (SELECT DISTINCT$a$,
      $b$      JOIN public.cohort_safety() cs ON cs.orphan_id = o.id
-      LEFT JOIN public.children_held() h ON h.orphan_id = o.id
+      LEFT JOIN public.children_room() h ON h.orphan_id = o.id
       LEFT JOIN (SELECT DISTINCT$b$),
     ('list_orphan_cards', $a$to_jsonb(t) - 'group_id' - 'cohort_safe' - 'turn' ORDER$a$,
      $b$to_jsonb(t) - 'group_id' - 'cohort_safe' - 'turn' - CASE WHEN t.reserved THEN '' ELSE 'reserved' END ORDER$b$),
-    ('list_orphan_cards', $a$(_funding = 'full' AND b.gap <= 0)$a$, $b$(_funding = 'full' AND b.funded_monthly >= b.monthly_need)$b$),
+    ('list_orphan_cards', $a$(_funding = 'full' AND b.gap <= 0)$a$, $b$(_funding = 'full' AND b.gap <= 0 AND NOT b.reserved)$b$),
     -- الاقتراح يعرض ما بقي حقّاً، لا المتبقّي قبل من يدفع الآن.
     ('suggest_orphans_for_amount', $a$         (o.monthly_need - o.funded_monthly) AS gap
-    FROM public.orphans o$a$, $b$         (o.monthly_need - o.funded_monthly - COALESCE(h.held, 0)) AS gap
-    FROM public.orphans o LEFT JOIN public.children_held() h ON h.orphan_id = o.id$b$),
-    ('suggest_orphans_for_amount', $a$AND o.monthly_need > o.funded_monthly$a$, $b$AND o.monthly_need > o.funded_monthly + COALESCE(h.held, 0)$b$),
-    ('suggest_orphans_for_amount', $a$abs((o.monthly_need - o.funded_monthly) - _amount)$a$, $b$abs((o.monthly_need - o.funded_monthly - COALESCE(h.held, 0)) - _amount)$b$),
-    ('suggest_orphans_for_sponsor', $a$           (o.monthly_need - o.funded_monthly) AS gap,$a$, $b$           (o.monthly_need - o.funded_monthly - COALESCE(h.held, 0)) AS gap,$b$),
+    FROM public.orphans o$a$, $b$         COALESCE(h.room, o.monthly_need) AS gap
+    FROM public.orphans o LEFT JOIN public.children_room() h ON h.orphan_id = o.id$b$),
+    ('suggest_orphans_for_amount', $a$AND o.monthly_need > o.funded_monthly$a$, $b$AND COALESCE(h.room, o.monthly_need) > 0$b$),
+    ('suggest_orphans_for_amount', $a$abs((o.monthly_need - o.funded_monthly) - _amount)$a$, $b$abs(COALESCE(h.room, o.monthly_need) - _amount)$b$),
+    ('suggest_orphans_for_sponsor', $a$           (o.monthly_need - o.funded_monthly) AS gap,$a$, $b$           COALESCE(h.room, o.monthly_need) AS gap,$b$),
     ('suggest_orphans_for_sponsor', $a$      JOIN public.cohort_safety() cs ON cs.orphan_id = o.id$a$,
      $b$      JOIN public.cohort_safety() cs ON cs.orphan_id = o.id
-      LEFT JOIN public.children_held() h ON h.orphan_id = o.id$b$),
-    ('suggest_orphans_for_sponsor', $a$AND (o.monthly_need - o.funded_monthly) > 0$a$, $b$AND (o.monthly_need - o.funded_monthly - COALESCE(h.held, 0)) > 0$b$),
+      LEFT JOIN public.children_room() h ON h.orphan_id = o.id$b$),
+    ('suggest_orphans_for_sponsor', $a$AND (o.monthly_need - o.funded_monthly) > 0$a$, $b$AND COALESCE(h.room, o.monthly_need) > 0$b$),
     ('suggest_orphans_for_sponsor', $a$            AND s.status IN ('pending_payment', 'active', 'paused')$a$,
      $b$            AND s.type <> 'one_time' AND s.status IN ('pending_payment', 'active', 'paused')$b$),
     -- الخارطة: «ينتظرون» هو عدد القائمة التي يفتحها رابطها، بشرطها نفسه في الدولة والمنطقة. وما لا يُعرض رقمُه لا يُعرض منتظروه.
     ('geo_stats', $a$           GREATEST(0, o.monthly_need - o.funded_monthly) AS gap,$a$,
-     $b$           GREATEST(0, o.monthly_need - o.funded_monthly - COALESCE(h.held, 0)) AS gap, cs.safe,$b$),
+     $b$           COALESCE(h.room, o.monthly_need) AS gap, cs.safe,$b$),
     ('geo_stats', $a$      FROM public.orphans o
      WHERE o.status IN ('approved', 'fully_sponsored')$a$,
      $b$      FROM public.orphans o JOIN public.cohort_safety() cs ON cs.orphan_id = o.id
-      LEFT JOIN public.children_held() h ON h.orphan_id = o.id
+      LEFT JOIN public.children_room() h ON h.orphan_id = o.id
      WHERE o.status IN ('approved', 'fully_sponsored')$b$),
     ('geo_stats', $a$    SELECT country, region,
            count(*) AS total,$a$, $b$    SELECT country, region,
@@ -680,6 +694,9 @@ BEGIN
     ('geo_stats', $a$        'sponsored', CASE WHEN s.tot_ok AND s.spon_ok THEN s.spon END,$a$,
      $b$        'waiting', CASE WHEN s.tot_ok THEN s.waiting END,
         'sponsored', CASE WHEN s.tot_ok AND s.spon_ok THEN s.spon END,$b$),
+    -- وحالُ الملفّ «اكتمل» بالحكم نفسه: لا تُبقيه بقيّةٌ لا تُدفع بين من ينتظر.
+    ('child_funding_apply', $a$_sum >= x.monthly_need$a$, $b$public.child_left(x.id, _sum) <= 0$b$),
+    ('review_orphan', $a$(monthly_need > 0 AND funded_monthly >= monthly_need)$a$, $b$(monthly_need > 0 AND public.child_left(_id, funded_monthly) <= 0)$b$),
     -- وصفحة التحويل للمدير: كلّ طلبٍ يُسجَّل له ما وصل، وهل يبدأ به أم يُردّ.
     ('admin_transfer_context', $a$'awaiting', public.awaits_manual_transfer(s.id))$a$,
      $b$'awaiting', public.transfer_recordable(s), 'goes_back', s.status <> 'pending_payment' OR public.request_overtaken(s, now()),
@@ -745,12 +762,17 @@ BEGIN
       UPDATE public.sponsorship_payments SET held_until = _until, need_seen = (SELECT monthly_need FROM public.orphans WHERE id = _x.orphan_id) WHERE id = _x.id;
     ELSE UPDATE public.guest_supports SET held_until = _until WHERE id = _x.guest; END IF;
   END LOOP;
+  -- وضيفٌ دفع أو فتح صفحته قبل القاعدة ولم يربط: ما ينقص من الآن يُقال له.
+  UPDATE public.guest_supports g SET need_seen = o.monthly_need FROM public.orphans o
+   WHERE o.id = g.orphan_id AND g.kind = 'child_monthly' AND g.status IN ('pending_payment', 'paid');
+  -- وطفلٌ بقي منه ما لا يُدفع اكتمل من الآن.
+  PERFORM public.child_funding_apply(o.id) FROM public.orphans o WHERE o.status = 'approved' AND o.funded_monthly > 0 AND public.child_left(o.id, o.funded_monthly) <= 0;
 END $backfill$;
 
 -- ═══ ٨. الصلاحيات ═══
 
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
-  public.children_held(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
+  public.child_left(uuid, numeric, numeric), public.children_room(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
   public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),

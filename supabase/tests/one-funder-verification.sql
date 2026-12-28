@@ -197,7 +197,23 @@ BEGIN
   PERFORM pg_temp.need(_x ~ '^[0-9a-f-]{36}$', 'رُفضت كفالةٌ بعملةٍ أخرى لأن مقابلها كسر', _x);
   PERFORM pg_temp.need((SELECT amount = 46.13 AND NOT exceeds_gap AND excess_at_creation = 0 FROM public.sponsorships WHERE id = _x::uuid) AND pg_temp.fo_open(_x::uuid, 'card') = 'ok', 'عُدّ كسرُ التحويل زيادةً');
   PERFORM pg_temp.need(pg_temp.fo_ask(pg_temp.who('badr'), pg_temp.child('7c'), 50, 0, 'monthly', 'XOF', 50.5) LIKE '%must be whole%', 'قُبل مبلغٌ شهريّ بكسر');
-  RAISE NOTICE 'PASS — الزيادة ما اختاره صاحبها، والتقريب ليس زيادة، ومن طلب أكثر ممّا بقي يُقال له';
+  -- وما بقي وهو دون وحدةٍ من عملة الدفع لا يُدفع: الطفل مكفول، لا «ينتظر» بقيّةً لا يأخذها أحد. وما فوقها يُعرض كما هو.
+  INSERT INTO public.fx_rates (base, quote, rate, as_of, source) VALUES ('USD', 'LKR', 300.5, current_date, 'اختبار') ON CONFLICT DO NOTHING;
+  FOR _q IN SELECT * FROM (VALUES ('7d', 'EUR', 93, 100, true), ('7e', 'LKR', 30200, 100, true), ('7f', 'LKR', 31000, 100, false)) v(code, cur, need, pay, full_) LOOP
+    _c := pg_temp.child(_q.code, _q.need); UPDATE public.orphans SET currency = _q.cur WHERE id = _c;
+    _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, (SELECT converted FROM public.fx_convert('USD', _q.cur, _q.pay)), 0, 'monthly', 'USD', _q.pay)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
+    PERFORM pg_temp.need((public.child_offer(_c)->>'state' = 'reserved') = _q.full_ AND ((public.child_offer(_c)->>'room')::numeric = 0) = _q.full_, 'بقيّةٌ لا تُدفع وغيرُه يدفع', public.child_offer(_c)::text);
+    PERFORM pg_temp.fo_card(_a, 'p' || _q.code);
+    PERFORM pg_temp.need((public.child_offer(_c)->>'state' = 'full') = _q.full_ AND ((SELECT status FROM public.orphans WHERE id = _c) = 'fully_sponsored') = _q.full_, 'بقيّةٌ لا تُدفع عُدّت حاجة', public.child_offer(_c)::text);
+    PERFORM pg_temp.need((SELECT (r->>'gap')::numeric > 0 FROM jsonb_array_elements(public.list_orphan_cards(_search => 'OF-' || _q.code)->'rows') r) <> _q.full_
+      AND (public.list_orphan_cards(_search => 'OF-' || _q.code, _funding => 'open')->>'total')::int = (NOT _q.full_)::int AND (public.list_orphan_cards(_search => 'OF-' || _q.code, _funding => 'full')->>'total')::int = _q.full_::int, 'الدليل يعرضه منتظراً', _q.code);
+    PERFORM pg_temp.need(EXISTS (SELECT 1 FROM public.suggest_orphans_for_amount(1, NULL, 10) x WHERE x.id = _c) <= (NOT _q.full_), 'اقتُرحت بقيّةٌ لا تُدفع', _q.code);
+  END LOOP;
+  -- والقرار واحد: لا دالّة تقارن المموَّل بالحاجة وحدها.
+  SELECT string_agg(proname, ', ') INTO _x FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prokind = 'f'
+     AND prosrc ~ '(funded_monthly|_sum)[^,;\n]{0,24}(>=|<) *\w*\.?monthly_need|monthly_need *> *\w*\.?funded_monthly|monthly_need - \w*\.?funded_monthly[^;\n]{0,40}(>|<=) 0';
+  PERFORM pg_temp.need(_x IS NULL, 'دالّةٌ تحكم وحدها هل اكتمل الطفل:', _x);
+  RAISE NOTICE 'PASS — الزيادة ما اختاره صاحبها، والتقريب ليس زيادةً ولا بقيّة، ومن طلب أكثر ممّا بقي يُقال له';
 END $$;
 
 -- ٨) من يحجز ثلاثة أطفالٍ بلا دفعٍ لا يحجز رابعاً: يُفتح له ولا يُغلق على غيره، ولا يُقال له إنه محجوز.
@@ -275,21 +291,22 @@ BEGIN
   _x := public.child_offer(_c);
   PERFORM pg_temp.need(_x @> '{"state": "open", "guest": true, "room": 100}' AND public.child_offer(_part) @> '{"state": "part", "guest": false, "room": 50}', 'صفحة الطفل قبل المبلغ', _x::text);
   -- لكلّ طفلٍ منشور: القائمة والاقتراح والصفحة تقول ما يقوله الحساب من الجداول.
-  WITH truth AS (
-    SELECT o.id, GREATEST(o.monthly_need
+  -- وما دون وحدةٍ من عملة من يدفع عليه (أو من عملته هو) لا يبقى.
+  WITH truth AS (SELECT q.id, CASE WHEN q.room < q.monthly_need AND q.room < q.unit THEN 0 ELSE q.room END AS room FROM (
+    SELECT o.id, o.monthly_need, GREATEST(1, (SELECT max(s.amount / s.charge_amount) FROM public.sponsorships s WHERE s.orphan_id = o.id AND s.status <> 'cancelled')) AS unit, GREATEST(o.monthly_need
              - COALESCE((SELECT sum(s.amount) FROM public.sponsorships s WHERE s.orphan_id = o.id AND s.type <> 'one_time' AND s.status IN ('active', 'paused')), 0)
              - COALESCE((SELECT sum(s.amount) FROM public.sponsorships s WHERE s.orphan_id = o.id AND s.type <> 'one_time' AND s.status = 'pending_payment'
                           AND EXISTS (SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = s.id AND p.status = 'pending' AND p.held_until > now())), 0), 0)
            * (NOT EXISTS (SELECT 1 FROM public.guest_supports g WHERE g.orphan_id = o.id AND g.kind = 'child_monthly'
                            AND (g.status = 'paid' AND g.reserved_until > now() OR g.status = 'pending_payment' AND g.held_until > now())))::int AS room
-      FROM public.orphans o WHERE o.country_code = 'SN' AND o.status IN ('approved', 'fully_sponsored')),
+      FROM public.orphans o WHERE o.country_code = 'SN' AND o.status IN ('approved', 'fully_sponsored')) q),
   cards AS (SELECT (r->>'id')::uuid AS id, (r->>'gap')::numeric AS gap, COALESCE((r->>'reserved')::boolean, false) AS reserved
               FROM generate_series(0, 300, 60) p(at), jsonb_array_elements(public.list_orphan_cards(_country => 'SN', _limit => 60, _offset => p.at)->'rows') r),
   open_list AS (SELECT (r->>'id')::uuid AS id FROM generate_series(0, 300, 60) p(at), jsonb_array_elements(public.list_orphan_cards(_country => 'SN', _funding => 'open', _limit => 60, _offset => p.at)->'rows') r)
   SELECT string_agg(o.code || ' ' || t.room || '/' || COALESCE(c.gap::text, '-') || '/' || (public.child_offer(o.id)->>'room'), ', ') INTO _bad
     FROM truth t JOIN public.orphans o USING (id) LEFT JOIN cards c USING (id) LEFT JOIN open_list l USING (id)
    WHERE c.gap IS DISTINCT FROM t.room OR (public.child_offer(o.id)->>'room')::numeric <> t.room OR (l.id IS NOT NULL) <> (t.room > 0)
-      OR c.reserved <> (t.room = 0 AND o.funded_monthly < o.monthly_need)
+      OR c.reserved <> (t.room = 0 AND o.status <> 'fully_sponsored')
       -- والصفحة تسمّيه كما تسمّيه بطاقته: محجوزٌ أو اكتمل، دفع من حجزه أو لم يدفع بعد.
       OR public.child_offer(o.id)->>'state' <> CASE WHEN t.room = o.monthly_need THEN 'open' WHEN t.room > 0 THEN 'part' WHEN c.reserved THEN 'reserved' ELSE 'full' END
       OR public.guest_child_free(o.id) <> (t.room = o.monthly_need AND o.status = 'approved');
