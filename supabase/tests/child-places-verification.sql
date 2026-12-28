@@ -74,7 +74,7 @@ CREATE FUNCTION pg_temp.need_of(_kid UUID) RETURNS numeric LANGUAGE sql STABLE A
 CREATE FUNCTION pg_temp.of_device(_d TEXT) RETURNS uuid[] LANGUAGE sql STABLE AS $$ SELECT array_agg(c.g) FROM pg_temp.cp_guest c JOIN public.guest_supports g ON g.id = c.g WHERE c.device = _d AND g.paid_at IS NULL $$;
 -- ولماذا رُدّ عن الباب: السبب الحقّ، أو لا شيء.
 CREATE FUNCTION pg_temp.true_cause(_r pg_temp.cp_req) RETURNS text LANGUAGE sql STABLE AS $$
-  SELECT CASE WHEN _r.once OR x.amount - GREATEST(pg_temp.need_of(_r.kid) - o, 0) - x.excess_at_creation < 1 THEN 'ok'
+  SELECT CASE WHEN NOT _r.once AND o = 'Infinity' THEN 'child_taken' WHEN _r.once OR x.amount - GREATEST(pg_temp.need_of(_r.kid) - o, 0) - x.excess_at_creation < 1 THEN 'ok'
               WHEN o >= pg_temp.need_of(_r.kid) AND o > 0 THEN 'child_taken' ELSE 'request_too_big' END
     FROM public.sponsorships x CROSS JOIN LATERAL (SELECT pg_temp.others(_r.kid, x.sponsor_id, NULL) AS o) y WHERE x.id = _r.s $$;
 
@@ -196,7 +196,7 @@ BEGIN
     _back := _n > _seen AND _n - GREATEST(pg_temp.need_of(_r.kid) - pg_temp.others(_r.kid, pg_temp.who(_r.who), NULL), 0) >= 1;
     _j := pg_temp.fo_as(pg_temp.who(_r.who), format('sponsor_change_amount(%L, %s)', _r.s, _n));
     IF _j->>'code' = 'request_too_big' IS DISTINCT FROM _back AND (_back OR _j ? 'code') AND _j->>'state' IS DISTINCT FROM '55000' THEN PERFORM pg_temp.broken('أ تغيير المبلغ', 'ر' || _r.n || ' إلى ' || _n || ' ' || _j::text); END IF;
-    IF _j ? 'changed' THEN UPDATE pg_temp.cp_req SET amount = _n, chosen = LEAST(chosen, (SELECT excess_at_creation FROM public.sponsorships WHERE id = _r.s)) WHERE n = _r.n; END IF;
+    IF _j ? 'changed' THEN UPDATE pg_temp.cp_req SET amount = _n, chosen = GREATEST(chosen - GREATEST(_seen - _n, 0), 0) WHERE n = _r.n; END IF;
     RETURN CASE WHEN _j ? 'changed' THEN '' ELSE '-' END || 'ر' || _r.n || ' ' || _n;
   WHEN 'guest' THEN
     _t := COALESCE(NULLIF(current_setting('cp.who'), ''), pg_temp.one('d1', 'd2', 'd3'));
@@ -246,6 +246,18 @@ BEGIN
       PERFORM pg_temp.check_all();
     END LOOP;
     PERFORM set_config('cp.want', '', true), set_config('cp.kid', '', true); RETURN _t;
+  WHEN 'greedy' THEN
+    -- واحدٌ يفتح على كلّ الأطفال ولا يدفع: ثلاثةٌ يُحجزون، وما بعدهم يُفتح ولا يُغلق على غيره.
+    IF (SELECT count(*) FROM pg_temp.cp_kid) < 5 THEN RETURN '-'; END IF;
+    _who := pg_temp.one('m1', 'm2', 'm3', 'd1'); PERFORM set_config('cp.who', _who, true); _t := _who || ':';
+    FOR _x IN SELECT k.id FROM pg_temp.cp_kid k ORDER BY k.n LOOP
+      PERFORM set_config('cp.kid', _x.id::text, true), set_config('cp.want', '', true);
+      IF _who LIKE 'd%' THEN _t := _t || ' ' || pg_temp.act('guest');
+      ELSE
+        _t := _t || ' ' || pg_temp.act('ask'); PERFORM set_config('cp.want', (SELECT max(n) FROM pg_temp.cp_req WHERE who = _who AND kid = _x.id)::text, true);
+        IF current_setting('cp.want') <> '' THEN _t := _t || ' ' || pg_temp.act('bank'); END IF; END IF;
+    END LOOP;
+    PERFORM set_config('cp.want', '', true), set_config('cp.kid', '', true), set_config('cp.who', '', true); RETURN _t;
   ELSE RETURN '-'; END CASE;
 END $$;
 -- وقتٌ يمضي على ما في القاعدة وعلى دفتر الشاهد، ثم تدور المهامّ التي تدور كلّ ساعة.
@@ -254,24 +266,24 @@ BEGIN
   UPDATE pg_temp.cp_door SET at = at - _by, until = until - _by;
   PERFORM pg_temp.fo_pass(_by), public.guest_release_lapsed_resumes(), public.apply_due_sponsorship_transitions();
 END $$;
--- مالٌ وصل لطلبٍ في وقت كذا: هل يعود؟ داخل حجزه لا يسبقه إلا من دفع، وبالحاجة التي رآها. ولا يُردّ لأن الحاجة نقصت.
-CREATE FUNCTION pg_temp.must_return(_r pg_temp.cp_req, _at TIMESTAMPTZ, _bank BOOLEAN DEFAULT false) RETURNS boolean LANGUAGE plpgsql STABLE AS $$
+-- مالٌ وصل لطلبٍ في وقت كذا: هل يعود؟ ما أُلغي قبل أن يبدأ يعود ماله دائماً. وداخل حجزه لا يسبقه إلا من دفع، وبالحاجة التي رآها. ولا يُردّ لأن الحاجة نقصت.
+CREATE FUNCTION pg_temp.must_return(_r pg_temp.cp_req, _at TIMESTAMPTZ) RETURNS boolean LANGUAGE plpgsql STABLE AS $$
 DECLARE _s public.sponsorships; _in BOOLEAN; _need NUMERIC; _o NUMERIC;
 BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _r.s;
   IF _s.started_at IS NOT NULL THEN RETURN public.sponsorship_ended_at(_s, _at); END IF;
-  IF _s.status = 'cancelled' AND (_bank OR _s.ended_at <= _at OR _s.end_reason IN ('replaced', 'child_taken')) THEN RETURN true; END IF;
+  IF _s.status = 'cancelled' THEN RETURN true; END IF;
   IF _r.once THEN RETURN false; END IF;
   SELECT count(*) > 0, max(d.need) INTO _in, _need FROM pg_temp.cp_door d JOIN public.sponsorship_payments p ON p.id = d.src AND p.sponsorship_id = _r.s WHERE d.until > _at AND d.at <= _at + interval '1 hour';
   _o := pg_temp.others(_r.kid, _s.sponsor_id, NULL, _in);
-  RETURN _o > 0 AND _s.amount - GREATEST(GREATEST(pg_temp.need_of(_r.kid), _need) - _o, 0) - _s.excess_at_creation >= 1;
+  RETURN _o = 'Infinity' OR _o > 0 AND _s.amount - GREATEST(GREATEST(pg_temp.need_of(_r.kid), _need) - _o, 0) - _s.excess_at_creation >= 1;
 END $$;
 CREATE FUNCTION pg_temp.confirm(_r pg_temp.cp_req) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _j JSONB; _back BOOLEAN; _m public.manual_transfer_recordings; _at TIMESTAMPTZ;
 BEGIN
   SELECT * INTO _m FROM public.manual_transfer_recordings WHERE sponsorship_id = _r.s;
   _at := GREATEST(_m.value_date::timestamp AT TIME ZONE 'Asia/Riyadh', (SELECT min(created_at) FROM public.sponsorship_payments WHERE sponsorship_id = _r.s AND provider = 'manual'));
-  _back := pg_temp.must_return(_r, _at, true) OR (SELECT status <> 'pending_payment' FROM public.sponsorships WHERE id = _r.s);
+  _back := pg_temp.must_return(_r, _at) OR (SELECT status <> 'pending_payment' FROM public.sponsorships WHERE id = _r.s);
   _j := pg_temp.fo_as(pg_temp.who('a2'), format('confirm_manual_transfer(%L, %s, %L, %L, %L, true, %L)', _r.s, _m.received_amount, 'USD', _m.value_date, _m.bank_reference, 'غيّر صاحبه المبلغ بعد أن سُجّل'));
   IF _j->>'state' IS DISTINCT FROM 'confirmed' OR (_j ? 'returned') <> _back THEN PERFORM pg_temp.broken('ج تأكيد التحويل', 'ر' || _r.n || CASE WHEN _back THEN ' يُردّ ' ELSE ' يُقبل ' END || _j::text); END IF;
   INSERT INTO pg_temp.cp_money VALUES (_m.bank_reference, _r.s, _r.kid, CASE WHEN _back THEN 'back' ELSE 'kept' END);
@@ -400,7 +412,7 @@ BEGIN
       FOR _tries IN 1..90 LOOP
         EXIT WHEN _i >= _n;
         _op := pg_temp.one('ask', 'ask', 'ask', 'ask', 'card', 'card', 'card', 'card', 'bank', 'bank', 'charge', 'charge', 'charge', 'charge', 'charge_late', 'charge_late', 'record', 'record', 'confirm', 'confirm', 'withdraw', 'end', 'cancel', 'need', 'amount',
-                             'guest', 'guest', 'guest_pay', 'guest_pay', 'guest_late', 'claim', 'claim', 'pass', 'pass', 'race', 'race', 'race');
+                             'guest', 'guest', 'guest_pay', 'guest_pay', 'guest_late', 'claim', 'claim', 'pass', 'pass', 'race', 'race', 'race', 'greedy');
         -- نصفُ الخطوات على آخر طلبٍ أو ضيف: ما يقع للواحد مرّتين يقع كثيراً.
         PERFORM set_config('cp.want', CASE pg_temp.rnd(2) WHEN 0 THEN (SELECT max(n) FROM pg_temp.cp_req)::text END, true);
         _r := pg_temp.act(_op);

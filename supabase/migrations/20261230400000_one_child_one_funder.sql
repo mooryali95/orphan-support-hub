@@ -106,11 +106,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
 $$;
 
 -- هل يسع الطفل هذا الطلب؟ `ok`، أو `child_taken` حين لم يترك غيره شيئاً، أو `request_too_big` حين يبقى جزءٌ أو نقصت
--- الحاجة ولا أحد عليه (`shared` كاذبة). والزيادة تُقارن بما رآه صاحبها واختاره. ومن أعطى مرّةً لا يأخذ مكاناً.
+-- الحاجة ولا أحد عليه (`shared` كاذبة). والزيادة تُقارن بما رآه صاحبها واختاره، ولا تُختار على طفلٍ لضيفٍ كلُّه. ومن
+-- أعطى مرّةً لا يأخذ مكاناً.
 CREATE FUNCTION public.request_fit(_s public.sponsorships, _paid_only boolean DEFAULT false, _need numeric DEFAULT NULL)
 RETURNS TABLE(code text, room numeric, shared boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT CASE WHEN _s.type NOT IN ('monthly', 'partial')
+  SELECT CASE WHEN _s.type IN ('monthly', 'partial') AND x.others = 'Infinity' THEN 'child_taken'
+              WHEN _s.type NOT IN ('monthly', 'partial')
                 OR public.request_amount(_s) - r.room - COALESCE(_s.excess_at_creation, 0) < public.pay_unit(_s) THEN 'ok'
               WHEN r.room <= 0 AND x.others > 0 THEN 'child_taken' ELSE 'request_too_big' END, r.room, x.others > 0
     FROM public.orphans o
@@ -213,7 +215,9 @@ BEGIN
      $b$  IF _s.type <> 'one_time' AND _amount > _s.amount AND _amount - public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id]) >= 1 THEN
     RAISE EXCEPTION 'request_too_big' USING ERRCODE = '42501', DETAIL = public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id])::text;
   END IF;
-  UPDATE public.sponsorships SET amount = _amount WHERE id = _sponsorship;$b$)) v(fn, old, new) LOOP
+  -- وما أنقصه يُنقص الزيادة التي اختارها.
+  UPDATE public.sponsorships SET amount = _amount, excess_at_creation = GREATEST(excess_at_creation - GREATEST(_s.amount - _amount, 0), 0),
+         exceeds_gap = exceeds_gap AND excess_at_creation > _s.amount - _amount WHERE id = _sponsorship;$b$)) v(fn, old, new) LOOP
     _def := pg_get_functiondef(_x.fn::regprocedure);
     IF length(_def) - length(replace(_def, _x.old, '')) <> length(_x.old) THEN RAISE EXCEPTION 'patch failed: %', _x.fn; END IF;
     EXECUTE replace(_def, _x.old, _x.new);
@@ -384,9 +388,7 @@ BEGIN$b$),
     ('public.record_provider_charge(uuid, text, text, text, text, text, numeric, text, timestamp with time zone, timestamp with time zone, numeric, text)',
      $a$    _kind := 'currency_mismatch';
   END IF;$a$, $b$    _kind := 'currency_mismatch';
-  -- ولطلبٍ أُلغي قبل أن يبدأ ثم وصل خبرُ خصمٍ سبق إلغاءه: الحكم نفسه، ومن حلّت محلّ طلبه كفالةٌ أخرى دفع مرّتين.
-  ELSIF (_s.status = 'pending_payment' OR (_s.status = 'cancelled' AND _s.started_at IS NULL))
-    AND (COALESCE(_s.end_reason IN ('replaced', 'child_taken'), false) OR public.request_overtaken(_s, _at)) THEN
+  ELSIF _s.status = 'pending_payment' AND public.request_overtaken(_s, _at) THEN
     _kind := 'charge_after_end';
     _taken := true;
   END IF;$b$),
