@@ -47,7 +47,7 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
       },
       shortfall: {
         title: "نصيب طفلٍ ناقص",
-        text: "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
+        text: "يبقى التحويل مفتوحاً حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
       },
       child_left: {
         title: "طفلٌ لم يعد عند الجهة، فيعود نصيبه",
@@ -248,7 +248,7 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
       },
       shortfall: {
         title: "A child's share is short",
-        text: "The child's payment is not sent again until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
+        text: "The transfer stays open until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
       },
       child_left: {
         title: "A child is no longer with the organization, so the share comes back",

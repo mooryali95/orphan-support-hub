@@ -717,6 +717,10 @@ BEGIN
   PERFORM pg_temp.is('فُتح، ويُدعى إلى باقيه', concat_ws(' ', pg_temp.closed(_c), pg_temp.turns(_c), pg_temp.steps(_c)), 'f - - gap done | done | left 25.00');
   PERFORM public.delivery_overdue_alerts_tick();
   PERFORM pg_temp.is('ولا يُقال إن أسرته تُنتظر', pg_temp.told(_c, 'transfer_family_waiting'), '-');
+  -- عاد باقيه وأُغلق، ثم وصل من مال التحويل شيءٌ بعده: يُدعى المعتمِد إلى نصيبه منه، ولا يُطلب من الجهة أن تسلّم من غادرها.
+  PERFORM pg_temp.gives_back(_e[3], 25, 'BACK-25C');
+  PERFORM pg_temp.is('عاد باقيه وأُغلق، ثم وصل مالٌ تأخّر', concat_ws(' ', pg_temp.closed(_c), pg_temp.code('owner', format('org_batch_late(%L, %L, 15)', _c, public.transfer_today())), pg_temp.accepts(_c)), 't ok ok');
+  PERFORM pg_temp.is('والمعتمِد يُدعى إليه', concat_ws(' ', pg_temp.closed(_c), pg_temp.turns(_c), split_part(pg_temp.steps(_c), ' | ', 3)), 'f - - gap left 5.00');
   RAISE NOTICE 'PASS TF-25ب وباقي من أخذ بعض نصيبه';
 END $$;
 ROLLBACK TO tf;
@@ -761,6 +765,7 @@ BEGIN
   PERFORM public.transfer_unbatched_alerts_tick(); PERFORM public.transfer_unbatched_alerts_tick();
   SELECT count(*) INTO _n FROM public.notifications n JOIN pg_temp.tw_people w ON w.id = n.user_id WHERE n.entity = 'transfer_rest_back' AND w.name = 'plain';
   PERFORM pg_temp.is('خبرٌ واحد', _n::text, '1');
+  PERFORM pg_temp.is('والسجلُّ لا يعدّ الخبر خطوة', (SELECT count(*) FROM jsonb_array_elements(pg_temp.as_user('plain', format('transfer_batch_log(%L)', _b))->'rows') q WHERE q->>'action' = 'rest_back_alert')::text, '0');
   PERFORM pg_temp.is('ووُجدت الأسرة فأخذت الدولار', pg_temp.again(_d[3], 1), 'ok');
   PERFORM pg_temp.is('والاسمُ باقٍ قبل أن يُؤكَّد', (SELECT concat_ws(' ', round(p.received, 2), round(p.lost, 2), round(p.rest_back, 2)) FROM public.payment_places() p
     WHERE p.source_id = (SELECT payment_id FROM public.disbursements WHERE id = _d[3])), '21.00 5.00 24.00');
@@ -824,6 +829,19 @@ BEGIN
     EXECUTE _ask INTO _said; PERFORM pg_temp.is('والسؤال بما بقي', split_part(_said, ' ', 1) || ' ' || CASE _i WHEN 1 THEN _said ELSE '' END, CASE _i WHEN 1 THEN 'open open 30.00' ELSE 'resolved ' END);
   END LOOP;
   RAISE NOTICE 'PASS TF-32 السؤال عن الشهر المحتجز يتبع ما صُرف منه';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-33 ما أُغلق لا يُحسب ثانيةً مع كلّ قراءةٍ لـ«اليوم»: كلُّ تحويلٍ أُغلق يبقى إلى الأبد، فتطول القراءة معه.
+DO $$
+DECLARE _b UUID := pg_temp.batch(1, 50, 'WIRE-33'); _d UUID[] := pg_temp.rows_of(_b); _n BIGINT;
+BEGIN
+  PERFORM pg_temp.is('أُغلق', concat_ws(' ', pg_temp.got(_b, 50, 'USD', 5), pg_temp.gave(_d[1], 50), pg_temp.confirms(_d[1]), pg_temp.closed(_b)), 'ok ok ok closed t');
+  SET LOCAL track_functions = 'all';
+  _n := COALESCE(pg_stat_get_xact_function_calls('public.transfer_rows(uuid)'::regprocedure), 0);
+  PERFORM pg_temp.as_user('approver', 'transfer_turns()'); PERFORM pg_temp.as_user('confirmer', 'transfer_turns()');
+  PERFORM pg_temp.is('ولا يُحسب سطراً سطراً', (COALESCE(pg_stat_get_xact_function_calls('public.transfer_rows(uuid)'::regprocedure), 0) - _n)::text, '0');
+  RAISE NOTICE 'PASS TF-33 ما أُغلق لا يُثقل قراءة الأدوار';
 END $$;
 ROLLBACK TO tf;
 

@@ -25032,10 +25032,10 @@
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/settle.next.shortfall.text": {
-   "en": "The child's payment is not sent again until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
-   "ar": "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
+   "en": "The transfer stays open until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
+   "ar": "يبقى التحويل مفتوحاً حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
    "kind": "text",
-   "hash": "61e49bdf747a",
+   "hash": "3d8869567238",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/settle.next.shortfall.title": {

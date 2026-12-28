@@ -686,6 +686,9 @@ BEGIN
   SELECT COALESCE(bool_or(q.settled), false), array_agg(q.id) FILTER (WHERE q.step = 'done' OR (q.step = 'check' AND q.rest <= 0)), array_agg(q.id) FILTER (WHERE q.rest <= 0)
     INTO _ok, _none, _whole FROM public.transfer_rows(_batch) q;
   UPDATE public.disbursements d SET rest_state = NULL WHERE d.id = ANY (_none) AND d.rest_state IS NOT NULL;
+  -- ومن غادر ثم وصل من نصيبه شيءٌ بعدها: يُدعى المعتمِد إليه، ولا يُطلب من الجهة أن تسلّم من ليس عندها.
+  UPDATE public.disbursements d SET rest_state = 'stuck' FROM public.transfer_rows(_batch) q
+   WHERE q.id = d.id AND q.step = 'hand' AND d.batch_id = _batch AND d.status = 'delivered' AND d.rest_state IS NULL AND d.handover_problem = 'child_left';
   UPDATE public.transfer_batches SET closed_at = CASE WHEN _ok THEN now() END
    WHERE id = _batch AND (closed_at IS NULL) = _ok RETURNING country_code INTO _cc;
   IF FOUND THEN PERFORM public.transfer_log(CASE WHEN _ok THEN 'batch_closed' ELSE 'batch_reopened' END, 'batch', _batch, _cc); END IF;
@@ -813,14 +816,15 @@ SELECT pg_temp.patch('public.transfer_return_decide(uuid, boolean, text)', $a$AN
        OR (_r.kind = 'shortfall' AND public.transfer_received_state(_b.id) = 'short')) THEN$a$, $b$AND NOT public.transfer_return_ready(_r, public.transfer_received_state(_b.id)) THEN$b$);
 SELECT pg_temp.patch('public.transfer_batch_get(uuid)', $a$'mine', r.proposed_by = _me)$a$, $b$'mine', r.proposed_by = _me, 'ready', public.transfer_return_ready(r, public.transfer_received_state(_batch)))$b$);
 CREATE FUNCTION public.transfer_batch_turn(_b public.transfer_batches) RETURNS TABLE (turn TEXT, n BIGINT) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-DECLARE _q RECORD; _r RECORD; _state TEXT := public.transfer_received_state(_b.id);
+DECLARE _q RECORD; _r RECORD; _state TEXT;
 BEGIN
+  -- والمُغلق يعود إلى القائمة حين يُقترح عائدٌ من نصيب أسرةٍ كانت تنتظر. وما عداه لا يُحسب: كلُّ تحويلٍ أُغلق يبقى إلى الأبد.
+  IF _b.closed_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.transfer_returns x WHERE x.batch_id = _b.id AND x.state = 'proposed') THEN RETURN; END IF;
+  _state := public.transfer_received_state(_b.id);
   SELECT count(*) FILTER (WHERE q.step IN ('check', 'absent') AND NOT q.pending) AS rows, bool_or(q.step IN ('left', 'empty')) AS now,
          (bool_or(q.step = 'gap') OR max(q.leftover) > 0) AND NOT bool_or(q.step IN ('arrive', 'accept', 'hand', 'photo', 'check', 'absent')) AS last INTO _q FROM public.transfer_rows(_b.id) q;
   SELECT count(*) > 0 AS pending, count(*) FILTER (WHERE x.proposed_by <> auth.uid() AND public.transfer_return_ready(x, _state)) AS mine
     INTO _r FROM public.transfer_returns x WHERE x.batch_id = _b.id AND x.state = 'proposed';
-  -- والمُغلق يعود إلى القائمة حين يُقترح عائدٌ من نصيب أسرةٍ كانت تنتظر.
-  IF _b.closed_at IS NOT NULL AND NOT _r.pending THEN RETURN; END IF;
   n := _q.rows + _r.mine;
   turn := CASE WHEN n > 0 AND public.transfer_turn_code(_b, 'confirm') IS NULL THEN 'confirm'
                WHEN public.transfer_waits(_b.id) IS NOT NULL THEN CASE WHEN public.has_role(auth.uid(), 'admin') AND NOT public.transfer_took_part(_b.id) THEN 'accept' END
@@ -938,6 +942,8 @@ SELECT pg_temp.patch('public.transfer_batch_get(uuid)', $a$WHERE d.batch_id = _b
 SELECT pg_temp.patch('public.transfer_batches_list(text)', $a$FILTER (WHERE d.status = 'waiting_family')$a$, $b$FILTER (WHERE d.status = 'waiting_family' OR d.rest_state = 'waiting')$b$);
 SELECT pg_temp.patch('public.admin_weekly_summary()', $a$WHERE d.status = 'waiting_family')$a$, $b$WHERE d.status = 'waiting_family' OR d.rest_state = 'waiting')$b$);
 SELECT pg_temp.patch('public.transfer_batch_log(uuid)', $a$NOT IN ('authorise_refused', 'record_refused', 'handover_problem')$a$, $b$NOT IN ('authorise_refused', 'record_refused', 'handover_problem', 'handover_rest')$b$);
+-- علامةُ أن الخبر قيل للمديرين مرّة ليست خطوةً في التحويل.
+SELECT pg_temp.patch('public.transfer_batch_log(uuid)', $a$ON a.entity = 'return' AND a.entity_id = r.id$a$, $b$ON a.entity = 'return' AND a.entity_id = r.id AND a.action <> 'rest_back_alert'$b$);
 SELECT pg_temp.patch('public.transfer_batch_log(uuid)', $a$WHEN q.action = 'handover_problem' THEN$a$, $b$WHEN q.action IN ('handover_problem', 'handover_rest') THEN$b$);
 -- ومن يقبل يرى قبل أن يقبل: من أخذ أكثر من نصيبه، وكم أسرةً ينقص نصيبها به، وكم طفلاً لا يبقى له شيء.
 SELECT pg_temp.patch('public.transfer_batch_screen(uuid)', $a$    -- كاتب السعر الذي قيس به ما وصل$a$, $b$    'turn', (SELECT t.turn FROM public.transfer_batch_turn(_b) t WHERE _b.status = 'recorded' AND NOT public.transfer_owns_org(_b.org_id)),

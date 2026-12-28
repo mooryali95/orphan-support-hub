@@ -235,6 +235,10 @@ describe("حالُ الصفّ من الخادم: بطاقتُه وزرُّه و�
       account: { leftover: 1, before_gap: 10, back: { amount: 1, currency: "USD" } },
     });
     expect(s.card).toMatch(/40\.00[^.]*من[^.]*50\.00[^.]*وينقصه[^.]*10\.00/);
+    // ما عاد ناقصاً يرفض الخادم تسجيل باقيه على سطره: زرُّه في البطاقة وحدها.
+    expect(s.buttons().filter((b) => b === "return")).toEqual(
+      s.inCard().filter((b) => b === "return"),
+    );
     expect(await s.press("shortfall", 0)).toMatch(/نقصٌ قدره \S*10\.00/);
     expect(sent).toHaveBeenLastCalledWith("shortfall", { row: "r1", reason: "", seen: 10 });
     const again = await drawn("propose_return", [row(1, early as never), row(2, late as never)], {

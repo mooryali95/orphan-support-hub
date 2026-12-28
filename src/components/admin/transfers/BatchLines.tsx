@@ -362,10 +362,12 @@ function LineItem({
   const state = stateOf(line);
   const canConfirm = can.confirm && !screen.why.confirm;
   const slipWaits = canConfirm && r?.step === "check";
-  // نصيبٌ لم يُسلَّم منه شيء: يُسجَّل عائداً في أيّ خطوةٍ له فيها مبلغ، إلا إيصالاً رُدّت صورته.
+  // نصيبٌ لم يُسلَّم منه شيء: يُسجَّل عائداً في أيّ خطوةٍ له فيها مبلغ، إلا إيصالاً رُدّت صورته. وما
+  // عاد ناقصاً يُسجَّل باقيه من بطاقة التحويل، والخادم يرفضه على السطر.
   const canReturn =
     can.propose_return &&
     r?.handed_on === null &&
+    r.status !== "returned" &&
     !["photo", "decide"].includes(r.step) &&
     (r.ask ?? 0) > 0;
   // حين تكون الخطوة التالية نفسها تكون في بطاقتها.
