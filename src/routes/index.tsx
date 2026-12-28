@@ -80,6 +80,12 @@ const HERO_OUTLINE = HERO_DEEP
   ? "h-auto min-h-11 whitespace-normal border-ivory/45 bg-transparent py-2 text-center text-ivory shadow-none hover:bg-ivory/10 hover:text-ivory"
   : "h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center";
 
+/** قسمٌ مطويّ: عنوانه ظاهر ومحتواه كاملٌ داخله (details أصليّ، بلا سكربت). */
+const FOLD_SUMMARY =
+  "flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden";
+const FOLD_CHEVRON =
+  "size-5 shrink-0 text-muted-foreground transition-transform duration-(--dur-2) ease-(--ease-out) group-open:rotate-180";
+
 /** لا ملفّ يُستثنى من الاقتراح في الصفحة الأولى */
 const NO_CHILD = "00000000-0000-0000-0000-000000000000";
 
@@ -173,7 +179,7 @@ const COPY = defineCopy("routes/index", {
     logo: (brand: string) => `شعار ${brand}`,
     h1a: "لا نقدّم رعايةً مؤقّتة،",
     h1b: "بل نبني نظم عمران",
-    lead: "ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُصرف على احتياج الطفل المعلَن، وإيصالٌ بكلّ ما دفعته.",
+    lead: "اختر طفلاً من الدليل واكفله شهرياً: عطاؤك يُصرف على احتياج الطفل المعلَن، ولك إيصالٌ بكلّ ما دفعته.",
     supportNow: "ادعم الآن",
     hallEyebrow: "قاعة الأثر · ثلاثية الأبعاد",
     hallH: "العالم كما يتحرّك به عطاؤك",
@@ -195,6 +201,7 @@ const COPY = defineCopy("routes/index", {
     startReal: "ابدأ من ملفٍّ حقيقي",
     partners: "مكاتب الندوة وشركاؤها الميدانيون",
     proofH: "المنصّة اليوم",
+    proofCaption: "شبكة الندوة التي تعمل المنصّة من خلالها",
     proofOffices: "دولةً فيها مكتبٌ للندوة، مع المقرّ",
     proofField: "دولةً بنشاطٍ ميداني للندوة بلا مكتب",
     proofFiles: "ملفات معتمدة على المنصّة",
@@ -322,7 +329,7 @@ const COPY = defineCopy("routes/index", {
     logo: (brand: string) => `${brand} logo`,
     h1a: "We don't offer temporary care:",
     h1b: "we build systems for thriving",
-    lead: "A file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with a receipt for everything you pay.",
+    lead: "Choose a child from the directory and sponsor them monthly: your gift is spent on the child's stated needs, and you get a receipt for everything you pay.",
     supportNow: "Support now",
     hallEyebrow: "The impact hall · 3D",
     hallH: "The world as your giving moves it",
@@ -346,6 +353,7 @@ const COPY = defineCopy("routes/index", {
     startReal: "Start with a real file",
     partners: "WAMY's offices and field partners",
     proofH: "The platform today",
+    proofCaption: "The WAMY network the platform works through",
     proofOffices: "countries with a WAMY office, headquarters included",
     proofField: "countries with WAMY field activity and no office",
     proofFiles: "approved files on the platform",
@@ -652,6 +660,10 @@ function HomePage() {
                 <h2 id="proof-heading" className="sr-only">
                   {c.proofH}
                 </h2>
+                {/* الرقمان عن مكاتب الندوة لا عن الأيتام: يقولها سطرٌ ظاهر فوقهما */}
+                <p className="eyebrow mb-4" data-home-proof-caption>
+                  {c.proofCaption}
+                </p>
                 <dl
                   className={
                     proof.length === 4
@@ -837,24 +849,33 @@ function HomePage() {
                 {c.programsP}
               </p>
 
-              {/* المعادلة الحاكمة — تُذكر لأنها تحكم التصميم لا لأنها شعار. */}
-              <figure className="mt-8 max-w-2xl border-s-2 border-primary/30 ps-6">
-                <blockquote className="text-base leading-9 font-bold md:text-lg">
-                  {c.eqLabel} <span className="text-shore-need">{c.eqA}</span> +{" "}
-                  <span className="text-shore-thrive">{c.eqB}</span>
-                </blockquote>
-                <figcaption className="mt-2 text-sm leading-7 text-muted-foreground">
-                  {c.eqCaption}
-                </figcaption>
-              </figure>
+              <details className="group mt-6 border-y border-border" data-home-fold>
+                <summary className={FOLD_SUMMARY}>
+                  <span className="text-title font-semibold">
+                    {c.eqLabel} {c.eqA} + {c.eqB}
+                  </span>
+                  <ChevronDown className={FOLD_CHEVRON} aria-hidden="true" />
+                </summary>
+                <div className="pb-8">
+                  <figure className=" max-w-2xl border-s-2 border-primary/30 ps-6">
+                    <blockquote className="text-base leading-9 font-bold md:text-lg">
+                      {c.eqLabel} <span className="text-shore-need">{c.eqA}</span> +{" "}
+                      <span className="text-shore-thrive">{c.eqB}</span>
+                    </blockquote>
+                    <figcaption className="mt-2 text-sm leading-7 text-muted-foreground">
+                      {c.eqCaption}
+                    </figcaption>
+                  </figure>
 
-              <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground">
-                {c.programsP2[0]}
-                <strong>{c.programsP2[1]}</strong>
-                {c.programsP2[2]}
-                <strong>{c.programsP2[3]}</strong>
-                {c.programsP2[4]}
-              </p>
+                  <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground">
+                    {c.programsP2[0]}
+                    <strong>{c.programsP2[1]}</strong>
+                    {c.programsP2[2]}
+                    <strong>{c.programsP2[3]}</strong>
+                    {c.programsP2[4]}
+                  </p>
+                </div>
+              </details>
               <ul
                 className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 aria-labelledby="programs-heading"
@@ -962,34 +983,43 @@ function HomePage() {
               ))}
             </ol>
 
-            <div className="mt-16 grid gap-12 border-t border-border pt-12 md:mt-20 md:grid-cols-[1fr_0.85fr] md:gap-16 md:pt-14">
-              <div>
+            <details className="group mt-14 border-y border-border md:mt-16" data-home-fold>
+              <summary className={FOLD_SUMMARY}>
                 <h3 className="heading-sub">{c.childH}</h3>
-                <div className="mt-4 space-y-4 text-base leading-8 text-muted-foreground">
-                  <p>{c.childP1}</p>
-                  <p>{c.childP2}</p>
+                <ChevronDown className={FOLD_CHEVRON} aria-hidden="true" />
+              </summary>
+              <div className="grid gap-12 pb-10 md:grid-cols-[1fr_0.85fr] md:gap-16">
+                <div>
+                  <div className="space-y-4 text-base leading-8 text-muted-foreground">
+                    <p>{c.childP1}</p>
+                    <p>{c.childP2}</p>
+                  </div>
+                  <Link
+                    to="/organizations"
+                    className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline decoration-primary/30 underline-offset-[6px] transition-colors hover:decoration-primary"
+                  >
+                    {c.partners}
+                    <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
+                  </Link>
                 </div>
-                <Link
-                  to="/organizations"
-                  className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline decoration-primary/30 underline-offset-[6px] transition-colors hover:decoration-primary"
-                >
-                  {c.partners}
-                  <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
-                </Link>
-              </div>
 
-              <aside className="self-start rounded-2xl border border-border bg-card p-7 md:p-8">
-                <ScrollText className="size-6 text-primary" strokeWidth={1.5} aria-hidden="true" />
-                <h3 className="mt-5 text-lg font-bold">{c.dignityH}</h3>
-                <ul className="mt-4 divide-y divide-border text-sm leading-7 text-muted-foreground">
-                  {c.dignity.map((line) => (
-                    <li key={line} className="py-3 first:pt-0 last:pb-0">
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-              </aside>
-            </div>
+                <aside className="self-start rounded-2xl border border-border bg-card p-7 md:p-8">
+                  <ScrollText
+                    className="size-6 text-primary"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <h3 className="mt-5 text-lg font-bold">{c.dignityH}</h3>
+                  <ul className="mt-4 divide-y divide-border text-sm leading-7 text-muted-foreground">
+                    {c.dignity.map((line) => (
+                      <li key={line} className="py-3 first:pt-0 last:pb-0">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+              </div>
+            </details>
           </div>
         </section>
 

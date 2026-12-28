@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9190,
+ "count": 9194,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -27657,6 +27657,28 @@
    "kind": "text",
    "hash": "e72d1077b668",
    "file": "src/components/home/CrossingStrip.tsx"
+  },
+  "components/home/SampleJourneyPreview.age.age_12_14": {
+   "en": "Aged 12 to 14",
+   "ar": "من 12 إلى 14 سنة",
+   "kind": "text",
+   "hash": "f8f5ea23f3c1",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.age.age_6_11": {
+   "en": "Aged 6 to 11",
+   "ar": "من 6 إلى 11 سنة",
+   "kind": "text",
+   "hash": "c1f6c72fdd98",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.child": {
+   "en": "A child in {0} waiting for a sponsor",
+   "ar": "طفلٌ في {0} ينتظر كافلاً",
+   "kind": "template",
+   "params": 1,
+   "hash": "aee06b11788a",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
   },
   "components/home/SampleJourneyPreview.chip": {
    "en": "Sample for illustration",
@@ -55407,10 +55429,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.lead": {
-   "en": "A file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with a receipt for everything you pay.",
-   "ar": "ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُصرف على احتياج الطفل المعلَن، وإيصالٌ بكلّ ما دفعته.",
+   "en": "Choose a child from the directory and sponsor them monthly: your gift is spent on the child's stated needs, and you get a receipt for everything you pay.",
+   "ar": "اختر طفلاً من الدليل واكفله شهرياً: عطاؤك يُصرف على احتياج الطفل المعلَن، ولك إيصالٌ بكلّ ما دفعته.",
    "kind": "text",
-   "hash": "bba0092a3adc",
+   "hash": "d2570f686804",
    "file": "src/routes/index.tsx"
   },
   "routes/index.logo": {
@@ -55546,6 +55568,13 @@
    "ar": "، فتُنتج السمة أفعالاً، ثم يُقاس التحوّل. والخدمات أدناه مدخلاتٌ في هذا النظام لا غاياتٍ بذاتها.",
    "kind": "text",
    "hash": "61c28bdcac24",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.proofCaption": {
+   "en": "The WAMY network the platform works through",
+   "ar": "شبكة الندوة التي تعمل المنصّة من خلالها",
+   "kind": "text",
+   "hash": "86c85057862c",
    "file": "src/routes/index.tsx"
   },
   "routes/index.proofField": {
