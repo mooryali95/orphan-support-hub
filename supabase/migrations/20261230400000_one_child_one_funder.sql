@@ -68,15 +68,17 @@ CREATE VIEW public.child_held_places AS
 REVOKE ALL ON public.child_held_places FROM PUBLIC, anon, authenticated;
 
 -- كم على الطفل لغير `_mine`: المموَّل وما يُحجز فوقه. `_paid_only`: من دفع وحدهم، لا من فتح صفحةً ولم يدفع.
+-- plpgsql لأن خطّته تُحفظ: تُسأل عن الطفل الواحد مرّاتٍ في كلّ طلب.
 CREATE FUNCTION public.child_others(_orphan uuid, _mine text[] DEFAULT '{}', _paid_only boolean DEFAULT false)
-RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT GREATEST(o.funded_monthly - COALESCE((SELECT sum(s.amount) FROM public.sponsorships s
+RETURNS numeric LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+BEGIN
+  RETURN (SELECT GREATEST(o.funded_monthly - COALESCE((SELECT sum(s.amount) FROM public.sponsorships s
              WHERE s.orphan_id = o.id AND s.currency = o.currency AND s.type IN ('monthly', 'partial')
                AND s.status IN ('active', 'paused') AND 'u:' || s.sponsor_id = ANY (_mine)), 0), 0)
        + COALESCE((SELECT sum(h.amount) FROM public.child_held_places h
                     WHERE h.orphan_id = o.id AND NOT h.owners && _mine AND (h.paid OR NOT _paid_only)), 0)
-    FROM public.orphans o WHERE o.id = _orphan;
-$$;
+    FROM public.orphans o WHERE o.id = _orphan);
+END $$;
 -- وكم بقي من حاجته لمن هو `_mine`.
 CREATE FUNCTION public.child_room(_orphan uuid, _mine text[] DEFAULT '{}', _paid_only boolean DEFAULT false)
 RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
@@ -298,6 +300,10 @@ BEGIN
   FOR _x IN SELECT fn, array_agg(old) AS old, array_agg(new) AS new FROM (VALUES
     -- صفحتا الجهاز الواحد لشخصٍ واحد. ومبلغٌ فوق حاجة الطفل لم يُنشر ثمناً له يُقال قبل الدفع.
     ('public.create_guest_child_support(uuid, numeric, text, text, text, text, text)',
+     $a$IF _cc IS NULL THEN RAISE EXCEPTION 'target_not_found'; END IF;$a$,
+     $b$IF _cc IS NULL THEN
+    RAISE EXCEPTION '%', CASE WHEN EXISTS (SELECT 1 FROM public.orphans o WHERE o.id = _orphan AND o.status = 'fully_sponsored') THEN 'child_taken' ELSE 'target_not_found' END; END IF;$b$),
+    ('public.create_guest_child_support(uuid, numeric, text, text, text, text, text)',
      $a$IF NOT public.guest_child_free(_orphan) THEN RAISE EXCEPTION 'child_taken'; END IF;$a$,
      $b$IF public.child_others(_orphan, ARRAY['d:' || left(_ip_hash, 64)]) > 0 THEN RAISE EXCEPTION 'child_taken'; END IF;
   IF _verdict = 'none' AND EXISTS (SELECT 1 FROM public.orphans o LEFT JOIN LATERAL public.fx_convert(_cur, o.currency, _amount) q ON o.currency <> _cur
@@ -378,7 +384,9 @@ BEGIN$b$),
     ('public.record_provider_charge(uuid, text, text, text, text, text, numeric, text, timestamp with time zone, timestamp with time zone, numeric, text)',
      $a$    _kind := 'currency_mismatch';
   END IF;$a$, $b$    _kind := 'currency_mismatch';
-  ELSIF _s.status = 'pending_payment' AND public.request_overtaken(_s, _at) THEN
+  -- ولطلبٍ أُلغي قبل أن يبدأ ثم وصل خبرُ خصمٍ سبق إلغاءه: الحكم نفسه، ومن حلّت محلّ طلبه كفالةٌ أخرى دفع مرّتين.
+  ELSIF (_s.status = 'pending_payment' OR (_s.status = 'cancelled' AND _s.started_at IS NULL))
+    AND (COALESCE(_s.end_reason IN ('replaced', 'child_taken'), false) OR public.request_overtaken(_s, _at)) THEN
     _kind := 'charge_after_end';
     _taken := true;
   END IF;$b$),
