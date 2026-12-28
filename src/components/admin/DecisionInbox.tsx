@@ -415,7 +415,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
               onClick={() => act(false)}
             >
               {spinner}
-              {c.close}
+              {disputed ? c.lost : c.close}
             </Button>
           </div>
         </>

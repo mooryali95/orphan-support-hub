@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9438,
+ "count": 9440,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2101,6 +2101,13 @@
    "ar": "لم تنتهِ الكفالة به: دُفع شهرٌ بعده",
    "kind": "text",
    "hash": "64736dcfa248",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.disputeLost": {
+   "en": "Dispute lost",
+   "ar": "خسرنا المنازعة",
+   "kind": "text",
+   "hash": "a6f162252325",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.disputeWon": {
@@ -15147,10 +15154,10 @@
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.payment_disputed": {
-   "en": "A dispute ends the sponsorship and cancels its subscription at the provider, unless the sponsor paid a later month: then it does not end it. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
-   "ar": "المنازعة تُنهي الكفالة وتلغي اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فلا تُنهيها، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
+   "en": "A dispute ends the sponsorship and cancels its subscription at the provider, unless the sponsor paid a later month: then it does not end it. The line above says which. If the provider rules for us, record it here and the payment returns to its state. If it rules for the card holder, record the loss and write what was done. Do not close the item before the ruling.",
+   "ar": "المنازعة تُنهي الكفالة وتلغي اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فلا تُنهيها، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإن حكم لصاحب البطاقة فسجّل خسارتها واكتب ما فُعل. ولا تغلق البند قبل حكمه.",
    "kind": "text",
-   "hash": "177ce7b0168c",
+   "hash": "ce3e13831879",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.payment_refunded": {
@@ -15168,17 +15175,17 @@
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.refund_twice": {
-   "en": "This amount went back to the sponsor twice: by a transfer from our bank, and by the payment provider. The second one was not recorded and the sponsor was not told. Check the bank statement and the provider's dashboard, then write what you found and what was done.",
-   "ar": "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، ومن مزوّد الدفع. لم يُقيَّد الثاني ولم يُقل للكافل. تأكّد من كشف الحساب ومن لوحة المزوّد، ثم اكتب ما وجدت وما فُعل.",
+   "en": "This amount went back to the sponsor twice: by a transfer from our bank, and then by the payment provider or by a dispute at their bank. The second one was not recorded and the sponsor was not told. Check the bank statement and the provider's dashboard, then write what you found and what was done. The result of an open dispute is recorded in its own item, or for someone who paid without an account under “Guest support needing review”.",
+   "ar": "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، ثم من مزوّد الدفع أو بمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. تأكّد من كشف الحساب ومن لوحة المزوّد، ثم اكتب ما وجدت وما فُعل. والمنازعة التي لم تُحسم تُسجَّل نتيجتها في بندها هي، ولمن دفع بلا حساب في «دعمٌ بلا حساب يحتاج مراجعة».",
    "kind": "text",
-   "hash": "5b7275eea6cd",
+   "hash": "5b10e9499d87",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.refund_twice_disputed": {
-   "en": "This amount went back to the sponsor twice: by a transfer from our bank, and by a dispute at their bank. The second one was not recorded and the sponsor was not told. If the provider rules for us, record it here: the second amount came back to us. Otherwise write what you found and what was done.",
-   "ar": "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، وبمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. إن حكم المزوّد لصالحنا فسجّل كسبها هنا، فقد عاد الثاني إلينا. وإلا فاكتب ما وجدت وما فُعل.",
+   "en": "This amount went back to the sponsor twice: by a transfer from our bank, and by a dispute at their bank. The second one was not recorded and the sponsor was not told. If the provider rules for us, record it here: the second amount came back to us. If it rules for the card holder, record the loss and write what was done to get it back. Do not close the item before the ruling.",
+   "ar": "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، وبمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. إن حكم المزوّد لصالحنا فسجّل كسبها هنا، فقد عاد الثاني إلينا. وإن حكم لصاحب البطاقة فسجّل خسارتها واكتب ما فُعل لاسترداده. ولا تغلق البند قبل حكمه.",
    "kind": "text",
-   "hash": "df4eea9fbdb6",
+   "hash": "fc30f0416c95",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.refund_unmatched": {
@@ -15193,6 +15200,13 @@
    "ar": "على هذه الكفالة اشتراكان يُخصم بكلٍّ منهما كل شهر. ألغِ من لوحة المزوّد الاشتراك المذكور أعلاه وحده، ورُدّ ما خُصم به إن طلب صاحبه. لا تُلغِ الآخر: إلغاؤه يُنهي الكفالة. ويُغلق البند وحده حين يتأكّد الإلغاء.",
    "kind": "text",
    "hash": "cd5bc29bfa50",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.lost": {
+   "en": "We lost the dispute",
+   "ar": "خسرنا المنازعة",
+   "kind": "text",
+   "hash": "62971a81a9b2",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.unknown": {

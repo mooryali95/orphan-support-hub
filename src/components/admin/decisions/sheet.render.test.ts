@@ -127,6 +127,10 @@ it("ما يُغلقه خبرُ المزوّد وحده لا زرَّ يُغلق�
     expect(sheet(kind)).toContain("أُغلق: عولج");
     expect(sheet(kind)).not.toContain("كسبنا المنازعة");
   }
-  for (const kind of ["payment_disputed", "refund_twice_disputed"])
+  // إغلاقُ بند المنازعة حُكمٌ فيها، لا علاجٌ لما حولها: زرُّه يقول ذلك، فلا يضيع موضعُ كسبها بضغطةٍ قالت غيره.
+  for (const kind of ["payment_disputed", "refund_twice_disputed"]) {
     expect(sheet(kind)).toContain("كسبنا المنازعة");
+    expect(sheet(kind)).toContain("خسرنا المنازعة");
+    expect(sheet(kind)).not.toContain("أُغلق: عولج");
+  }
 });

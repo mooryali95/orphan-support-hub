@@ -55,6 +55,22 @@ it("زرّ الإقرار المعطّل يقول ما ينقصه: ملاحظة�
   expect(html).toContain('aria-describedby="guest-note-hint-g1"');
 });
 
+it("منازعةٌ لم تُحسم تُغلق بحكمٍ فيها، كسباً أو خسارة، لا بإقرار", () => {
+  const html = (status: string) =>
+    renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(Decide, { item: { ...row, status }, onDone: () => {} }),
+      ),
+    );
+  expect(html("disputed")).toContain(COPY.ar.disputeWon);
+  expect(html("disputed")).toContain(COPY.ar.disputeLost);
+  expect(html("disputed")).not.toContain(COPY.ar.acknowledge);
+  expect(html("refunded")).toContain(COPY.ar.acknowledge);
+  expect(html("refunded")).not.toContain(COPY.ar.disputeLost);
+});
+
 describe("طابور الدعم بلا حساب", () => {
   it.each(["ar", "en"] as const)(
     "الخصم الزائد يُسمّى بمرجعه، والدفعة الأولى يُقال إنها تبقى (%s)",
