@@ -60,6 +60,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     reached: "تمّت",
     waiting: "لم تتمّ بعد",
     monthLine: "محطّات الشهر",
+    foldOpen: (n: number) => `الإيصالات والتفاصيل (${n})`,
+    foldClose: "إخفاء الإيصالات والتفاصيل",
     showOlder: (n: number) => `عرض الأشهر الأقدم (${n})`,
     hideOlder: "إخفاء الأشهر الأقدم",
     delivered: (date: string) => `وصل ${date} بمستند استلام`,
@@ -132,6 +134,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     reached: "done",
     waiting: "not yet",
     monthLine: "This month's steps",
+    foldOpen: (n: number) => `Receipts and details (${n})`,
+    foldClose: "Hide receipts and details",
     showOlder: (n: number) => `Show older months (${n})`,
     hideOlder: "Hide older months",
     delivered: (date: string) => `Delivered ${date} with a receipt document`,
@@ -259,6 +263,7 @@ export function SponsorshipJourney({
   onPay,
   paying = false,
   pastDueMonth = null,
+  folded = false,
   now,
 }: {
   ledger: SponsorshipLedger;
@@ -270,26 +275,55 @@ export function SponsorshipJourney({
   paying?: boolean;
   /** الشهر الذي ما زال متعثّراً لدى المزوّد: «حدّث بطاقتك» فيه وحده */
   pastDueMonth?: string | null;
+  /**
+   * the page tells the events above («قصة الكفالة»), so the months wait behind one button with
+   * everything in them. Never folded while something here needs the sponsor: a payment to make,
+   * a past due month, or a month that failed, was refunded or is disputed
+   */
+  folded?: boolean;
   now?: Date;
 }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   const groups = journeyByMonth(ledger, reports, learned, now);
+  const needsEye =
+    !!onPay ||
+    !!pastDueMonth ||
+    ledger.months.some(
+      (m) =>
+        !m.upcoming &&
+        (m.payment_status === "failed" ||
+          m.payment_status === "refunded" ||
+          m.payment_status === "disputed" ||
+          Number(m.refunded_amount ?? 0) > 0),
+    );
+  const [foldChosen, setFoldChosen] = useState<boolean | null>(null);
+  const open = !folded || groups.length === 0 || (foldChosen ?? needsEye);
   const s = ledger.sponsorship;
   const told = tellsTransfer(ledger);
   const [showOlder, setShowOlder] = useState(false);
   // a link to a month («قصة الكفالة» above) opens the older months on phones, where they are
   // folded, and then lands on that month: a link never points at something hidden
   useEffect(() => {
-    const open = () => {
+    const go = () => {
       const id = window.location.hash.slice(1);
       if (!/^m-\d{4}-\d{2}$/.test(id)) return;
       setShowOlder(true);
+      setFoldChosen(true);
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
     };
-    open();
-    window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
+    // a second press on the same month link changes no hash, and must still open and land
+    const pressed = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href^="#m-"]');
+      if (a) setTimeout(go);
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    document.addEventListener("click", pressed);
+    return () => {
+      window.removeEventListener("hashchange", go);
+      document.removeEventListener("click", pressed);
+    };
   }, []);
 
   return (
@@ -298,12 +332,32 @@ export function SponsorshipJourney({
         {c.title}
       </h2>
       <p className="mt-1 text-sm leading-7 text-muted-foreground">{told ? c.lead : c.leadUntold}</p>
+      {folded && groups.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-3 min-h-11 w-full justify-between sm:w-auto sm:justify-center"
+          aria-expanded={open}
+          aria-controls="journey-months"
+          data-journey-fold=""
+          onClick={() => setFoldChosen(!open)}
+        >
+          {open ? c.foldClose : c.foldOpen(groups.length)}
+          <ChevronDown
+            className={cn(
+              "size-4 transition-transform duration-[var(--dur-1)]",
+              open && "rotate-180",
+            )}
+            aria-hidden="true"
+          />
+        </Button>
+      )}
       {groups.length === 0 ? (
         <p className="mt-4 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           {c.empty}
         </p>
       ) : (
-        <div className="mt-4 space-y-6">
+        <div id="journey-months" hidden={!open} className="mt-4 space-y-6">
           {groups.map((g, gi) => (
             <section
               key={g.month}

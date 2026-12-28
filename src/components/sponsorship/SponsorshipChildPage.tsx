@@ -458,6 +458,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
           {/* 2. خطّ الرحلة الموحّد */}
           <SponsorshipJourney
+            folded
             ledger={l}
             reports={reports}
             learned={learnedByMonth(qualification)}

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9233,
+ "count": 9235,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -37105,6 +37105,21 @@
    "ar": "أوّل شهرٍ وصل الطفل بمستند",
    "kind": "text",
    "hash": "eb770fc37e49",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
+  "components/sponsorship/SponsorshipJourney.foldClose": {
+   "en": "Hide receipts and details",
+   "ar": "إخفاء الإيصالات والتفاصيل",
+   "kind": "text",
+   "hash": "bfc01def3c77",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
+  "components/sponsorship/SponsorshipJourney.foldOpen": {
+   "en": "Receipts and details ({0})",
+   "ar": "الإيصالات والتفاصيل ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "a191abd0ebb1",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.handed": {
