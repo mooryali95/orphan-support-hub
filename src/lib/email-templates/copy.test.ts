@@ -28,6 +28,22 @@ describe("email locale", () => {
     );
   });
 
+  // a notice may stay Arabic inside an English frame, and the reverse: its text takes its own direction
+  it("lets a notice's title and body take the direction of their own text", () => {
+    const html = renderToStaticMarkup(
+      createElement(NotificationEmail, {
+        siteName: "Site",
+        siteUrl: "https://app.example",
+        kind: "other",
+        title: "رددنا إليك 20.00 USD",
+        body: "شكراً لك.",
+        locale: "en",
+      }),
+    );
+    expect(html).toMatch(/dir="auto"[^>]*>رددنا إليك/);
+    expect(html).toMatch(/dir="auto"[^>]*>شكراً لك/);
+  });
+
   // the label and the button must match what the notice says: a sponsorship that ended has no
   // payment to fix, and a declined charge is not a payment to make from the email
   it("labels a payment notice by its event, not only by its kind", () => {

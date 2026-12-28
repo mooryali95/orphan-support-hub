@@ -389,6 +389,9 @@ describe("notification text per recipient locale", () => {
     const bell = readFileSync("src/components/NotificationBell.tsx", "utf8");
     expect(bell).toContain('await import("@/lib/notification-text")');
     expect(bell).not.toMatch(/^import .*notification-text/m);
+    // نصٌّ لم يُترجم يبقى عربياً في صفحةٍ إنجليزية: يأخذ اتجاهه من نفسه.
+    expect(bell).toMatch(/dir="auto"[^>]*>\s*\{n\.title\}/);
+    expect(bell).toMatch(/dir="auto"[^>]*>\s*\{n\.body\}/);
   });
 
   it("sends English content, not only an English frame, to English recipients", async () => {
