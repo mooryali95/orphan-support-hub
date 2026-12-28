@@ -797,6 +797,19 @@ BEGIN
 END $$;
 ROLLBACK TO tf;
 
+-- TF-31 نصيبٌ عاد بثلاث خانات، ثم أنقصت الجهة ما وصل فصار ما عاد أكثر من نصيبه: لا يُطلب من التقريب فلسٌ لا وجود له، ولا يبقى التحويل مفتوحاً به.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-31', 'KWD'); _d UUID[] := pg_temp.rows_of(_b);
+BEGIN
+  PERFORM pg_temp.is('وصل أقلّ وقُبل، وعاد بعضُ نصيب الأوّل', concat_ws(' ', pg_temp.got(_b, 45, 'KWD', 5), pg_temp.accepts(_b)), 'ok short ok');
+  PERFORM pg_temp.gives_back(_d[1], 14.125, 'BACK-31');
+  PERFORM pg_temp.is('وأُنقص وقُبل', concat_ws(' ', pg_temp.got(_b, 20, 'KWD', 5), pg_temp.accepts(_b)), 'ok lowered ok');
+  PERFORM pg_temp.is('ما عاد هو نصيبُه، ولا شيء ينقص', (SELECT concat_ws(' ', q.step, q.due, COALESCE(q.rest, 0)::float, q.leftover::float) FROM public.transfer_rows(_b) q WHERE q.id = _d[1]), 'done 14.125 0 0');
+  PERFORM pg_temp.is('والثاني يأخذ الباقي فيُغلق', concat_ws(' ', pg_temp.gave(_d[2], 5.87, 'KWD'), pg_temp.confirms(_d[2]), pg_temp.turns(_b)), 'ok ok closed - - -');
+  RAISE NOTICE 'PASS TF-31 لا فلسَ من التقريب يُطلب من أحد';
+END $$;
+ROLLBACK TO tf;
+
 -- TF-12 تحويلٌ بخمسمئة سطر: القاعدة نفسها لا تُحسب مرّةً لكلّ سطر، فلا تطول شاشةٌ على جهةٍ ولا على مدير، قبل القبول وبعده.
 DO $$
 DECLARE _b UUID; _d UUID[]; _t TIMESTAMPTZ; _ms NUMERIC; _r RECORD; _all TEXT := '';
