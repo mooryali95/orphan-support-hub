@@ -66,6 +66,14 @@ END $$;
 CREATE FUNCTION pg_temp.money(_d UUID) RETURNS text LANGUAGE sql AS $$
   SELECT concat_ws(' ', p.handed, p.waiting, p.lost, p.paid - p.handed - p.waiting - p.lost - p.fee, (SELECT came_back FROM public.sponsorship_balance() WHERE currency = 'USD'))
     FROM public.payment_places() p WHERE p.source_id = (SELECT payment_id FROM public.disbursements WHERE id = _d) $$;
+-- من TF-15: ما كُتب للأسرة وما سبقه، والمؤكِّد يفتح إيصالات ما سبق، ويردّ صورةً لا تُقرأ. ومن يُدعى الآن: من يقبل، ثم المؤكِّد، ثم المعتمِد.
+CREATE FUNCTION pg_temp.fact(_d UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws(' ', handed_amount, public.transfer_today() - handed_on, '[' || COALESCE((SELECT string_agg(p.amount || '@' || (public.transfer_today() - p.handed_on), ' ') FROM public.transfer_handover_parts p WHERE p.disbursement_id = _d), '') || ']', slip_refused_amount, handover_problem)
+    FROM public.disbursements WHERE id = _d $$;
+CREATE FUNCTION pg_temp.opened(_d UUID) RETURNS bigint LANGUAGE sql AS $$ SELECT count(pg_temp.as_user('confirmer', format('transfer_slip_open_part(%L)', p.id))) FROM public.transfer_handover_parts p WHERE p.disbursement_id = _d $$;
+CREATE FUNCTION pg_temp.blurred(_d UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.seen(_d), pg_temp.opened(_d); SELECT COALESCE(pg_temp.as_user('confirmer', format('transfer_slip_refuse(%L, %L)', _d, 'لا يُقرأ التوقيع'))->>'code', 'ok') $$;
+CREATE FUNCTION pg_temp.turns(_b UUID) RETURNS text LANGUAGE sql AS $$ SELECT string_agg(COALESCE(pg_temp.turn(w, _b), '-'), ' ') FROM unnest(ARRAY['plain', 'confirmer', 'approver']) w $$;
 SELECT pg_temp.open_a() IS NOT NULL AS ready;
 SAVEPOINT tf;
 
@@ -442,6 +450,77 @@ BEGIN
   PERFORM pg_temp.is('وُجدت الأسرة فأخذتها كلّها', pg_temp.again(_d[3], 30) || ' ' || pg_temp.confirms(_d[3]), 'ok ok closed');
   PERFORM pg_temp.is('ولا شيء ينتظر', pg_temp.money(_d[3]) || ' ' || (SELECT concat_ws(' ', handed_amount, COALESCE(rest_state, '-')) FROM public.disbursements WHERE id = _d[3]), '50.00 0 0.00 0.00 0 50.00 -');
   RAISE NOTICE 'PASS TF-13ج مالٌ وصل وأسرةٌ تُنتظر بباقيها: يزيد نصيبها ويُسلَّم';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-14 القرار على ما رآه صاحبه: تغيّر المبلغ والشاشة مفتوحة، فلا يُقبل ولا يُؤكَّد ولا يُقترح ما لم يره. ومن لا يرسل ما رآه يبقى كما كان.
+DO $$
+DECLARE _b UUID := pg_temp.batch(3, 50, 'WIRE-14'); _d UUID[] := pg_temp.rows_of(_b); _view TEXT; _on TEXT := (public.transfer_today() - 4)::text; _r UUID;
+BEGIN
+  PERFORM pg_temp.is('كُتب ما وصل', pg_temp.got(_b, 135, 'USD', 6), 'ok short');
+  _view := pg_temp.admin_sees(_b)->'asks'->>'view';
+  PERFORM pg_temp.is('ثم غُيّر والشاشة مفتوحة', pg_temp.got(_b, 13.5, 'USD', 6), 'ok lowered');
+  PERFORM pg_temp.want('لا يُقبل ما لم يُرَ', 'plain', format('transfer_received_accept(%L, %L, %L)', _b, 'طابق إشعار البنك 135', _view), 'stale_view');
+  PERFORM pg_temp.is('ولم يُقبل شيء', pg_temp.state(_b), 'short');
+  PERFORM pg_temp.is('ثم صُحّح', pg_temp.got(_b, 135, 'USD', 6), 'ok lowered');
+  _view := pg_temp.admin_sees(_b)->'asks'->>'view';
+  PERFORM pg_temp.is('سُلّمت أسرةٌ أكثر من نصيبها بعد أن فُتحت', pg_temp.gave(_d[1], 50, 'USD', 4), 'ok lowered');
+  PERFORM pg_temp.want('ولا يُقبل ما لم يُذكر على الشاشة', 'plain', format('transfer_received_accept(%L, %L, %L)', _b, 'طابق إشعار البنك', _view), 'stale_view');
+  _view := pg_temp.admin_sees(_b)->'asks'->>'view';
+  PERFORM pg_temp.is('ومن قرأه ثانيةً لم يتغيّر عليه شيء', pg_temp.admin_sees(_b)->'asks'->>'view', _view);
+  PERFORM pg_temp.want('يقبله', 'plain', format('transfer_received_accept(%L, %L, %L)', _b, 'طابق إشعار البنك', _view), 'ok');
+  -- التأكيد: رأى خمسين، ثم صحّحتها الجهة.
+  PERFORM pg_temp.is('صُحّح التسليم', pg_temp.gave(_d[1], 45, 'USD', 4), 'ok');
+  PERFORM pg_temp.seen(_d[1]);
+  PERFORM pg_temp.want('لا يُؤكَّد بمبلغٍ كان', 'confirmer', format('transfer_confirm_delivery(%L, NULL, 50, %L)', _d[1], _on), 'stale_view');
+  PERFORM pg_temp.want('ولا بيومٍ كان', 'confirmer', format('transfer_confirm_delivery(%L, NULL, 45, %L)', _d[1], public.transfer_today()), 'stale_view');
+  PERFORM pg_temp.want('يُؤكَّد بما يراه الآن', 'confirmer', format('transfer_confirm_delivery(%L, NULL, 45, %L)', _d[1], _on), 'ok');
+  PERFORM pg_temp.is('والثانية بلا ما رآه، كما كانت', pg_temp.gave(_d[2], 45) || ' ' || pg_temp.confirms(_d[2]), 'ok ok');
+  -- عاد من نصيب الثالثة أربعون، وينقصه خمسة.
+  _r := (pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 40, %L)', _d[3], public.transfer_today(), 'BACK-14', 'لم تُوجد الأسرة')))->>'id';
+  PERFORM pg_temp.want('أُقرّ العائد', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'وصل حسابنا'), 'ok');
+  PERFORM pg_temp.want('نقصٌ بغير ما على الشاشة', 'approver', format('transfer_shortfall_propose(%L, %L, 4)', _d[3], 'ضاع في الطريق'), 'stale_view');
+  _r := (pg_temp.as_user('approver', format('transfer_shortfall_propose(%L, %L, 5)', _d[3], 'ضاع في الطريق')))->>'id';
+  PERFORM pg_temp.is('وبما عليها يُقترح', (_r IS NOT NULL)::text, 'true');
+  PERFORM pg_temp.want('رُفض', 'confirmer', format('transfer_return_decide(%L, false, %L)', _r, 'سيعود الباقي'), 'ok');
+  PERFORM pg_temp.want('وباقي التحويل بغير ما على الشاشة', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L, 4)', _b, public.transfer_today(), 'BACK-14-2', 'عاد الباقي'), 'stale_view');
+  PERFORM pg_temp.want('وبما عليها', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L, 5)', _b, public.transfer_today(), 'BACK-14-2', 'عاد الباقي'), 'ok');
+  RAISE NOTICE 'PASS TF-14 القبول والتأكيد والنقص والباقي بما رآه صاحبها، لا بما صار بعده';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-15 رُدّت صورة تسليمٍ ثانٍ وما وصل ينتظر من يقبله: ما يُكتب بعدها هو الثاني نفسه، والأوّل باقٍ كما وقع، من أيّ بابٍ جاء.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-15'); _d UUID[] := pg_temp.rows_of(_b);
+BEGIN
+  PERFORM pg_temp.is('وصل تسعون، وأخذت الأولى ثلاثين ثم خمسة عشر، والثانية خمسةً وأربعين', concat_ws(' ', pg_temp.got(_b, 90, 'USD', 6), pg_temp.gave(_d[1], 30, 'USD', 5), pg_temp.again(_d[1], 15, 'USD', 4), pg_temp.gave(_d[2], 45, 'USD', 4)), 'ok short ok short ok short ok short');
+  PERFORM pg_temp.is('رُدّت صورة الثاني', pg_temp.blurred(_d[1]), 'ok');
+  PERFORM pg_temp.is('والأوّل باقٍ', pg_temp.fact(_d[1]), '30.00 5 [] 45.00');
+  PERFORM pg_temp.is('كتبته الجهة من باب التصحيح', pg_temp.gave(_d[1], 15, 'USD', 4), 'ok short');
+  PERFORM pg_temp.is('فهو الثاني، والأوّل لم يُمحَ', pg_temp.fact(_d[1]), '45.00 4 [30.00@5]');
+  PERFORM pg_temp.is('رُدّت ثانيةً', pg_temp.blurred(_d[1]), 'ok');
+  PERFORM pg_temp.want('تعذّر تسليمُه', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _d[1], 'family_unreachable'), 'ok');
+  PERFORM pg_temp.is('سُحب الثاني وحده، ولا يُقال إن من أخذت لم تُوجد', pg_temp.fact(_d[1]), '30.00 5 []');
+  PERFORM pg_temp.is('كُتب ورُدّت، ثم سُحب', concat_ws(' ', pg_temp.again(_d[1], 15, 'USD', 4), pg_temp.blurred(_d[1])), 'ok short ok');
+  PERFORM pg_temp.want('سُحب', 'owner', format('org_undo_handover(%L)', _d[1]), 'ok');
+  PERFORM pg_temp.is('والأوّل باقٍ بعد السحب', pg_temp.fact(_d[1]), '30.00 5 []');
+  PERFORM pg_temp.is('ثم يُقبل ويُكمَّل ويُؤكَّد', concat_ws(' ', pg_temp.accepts(_b), pg_temp.again(_d[1], 15), pg_temp.opened(_d[1]), pg_temp.confirms(_d[1]), pg_temp.confirms(_d[2])), 'ok ok 1 ok ok closed');
+  RAISE NOTICE 'PASS TF-15 صورةٌ رُدّت لا تمحو تسليماً سبقها';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-16 مالٌ وصل بعد الإغلاق: يُدعى من يقبله وحده، ثم الجهة، ثم المؤكِّد. ولا يُدعى المعتمِد إلى باقٍ ما دام غيرُه يُنتظر.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-16'); _d UUID[] := pg_temp.rows_of(_b); _rest TEXT := format('transfer_remainder_propose(%L, %L, %L, %L)', _b, public.transfer_today(), 'REST-16', 'أعادت الجهة الباقي');
+BEGIN
+  PERFORM pg_temp.is('وصل ستّون وأُغلق', concat_ws(' ', pg_temp.got(_b, 60, 'USD', 6), pg_temp.accepts(_b), pg_temp.gave(_d[1], 30), pg_temp.gave(_d[2], 30), pg_temp.confirms(_d[1]), pg_temp.confirms(_d[2])), 'ok short ok ok ok ok ok closed');
+  PERFORM pg_temp.want('ثم وصل أربعون', 'owner', format('org_batch_late(%L, %L, 40)', _b, public.transfer_today()), 'ok');
+  PERFORM pg_temp.is('يُدعى من يقبل وحده', pg_temp.turns(_b), 'accept - -');
+  PERFORM pg_temp.want('ولا يُعاد باقٍ لم يُقبل أصلُه', 'approver', _rest, 'received_unverified');
+  PERFORM pg_temp.is('قُبل: لكلّ أسرةٍ عشرون، فلا يُدعى أحدٌ حتى تُسلَّم', pg_temp.accepts(_b) || ' ' || pg_temp.shown(_b) || ' ' || pg_temp.turns(_b), 'ok 50.00+20.00 | 50.00+20.00 - - -');
+  PERFORM pg_temp.is('سُلّمت أسرة: يُدعى المؤكِّد', pg_temp.again(_d[1], 20) || ' ' || pg_temp.turns(_b), 'ok - confirm -');
+  PERFORM pg_temp.is('وتُؤكَّد، ثم الثانية ويُغلق', concat_ws(' ', pg_temp.opened(_d[1]), pg_temp.confirms(_d[1]), pg_temp.again(_d[2], 20), pg_temp.opened(_d[2]), pg_temp.confirms(_d[2]), pg_temp.turns(_b)), '1 ok ok 1 ok closed - - -');
+  RAISE NOTICE 'PASS TF-16 واحدٌ يُدعى في كلّ وقت: من يقبل، ثم الجهة، ثم من يؤكّد';
 END $$;
 ROLLBACK TO tf;
 

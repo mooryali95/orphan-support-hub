@@ -776,7 +776,7 @@ function NextCard({
             quiet
             target={{ batch: b.id }}
             currency={rest.currency}
-            amount={0}
+            amount={rest.amount}
             button={c.restBack}
             lead={c.recordRestLead(formatMoneyExact(rest.amount, rest.currency, locale))}
             onDone={onDone}
@@ -788,7 +788,7 @@ function NextCard({
           <ReturnForm
             target={{ batch: b.id }}
             currency={gap.currency}
-            amount={0}
+            amount={gap.amount}
             lead={c.recordRestLead(formatMoneyExact(gap.amount, gap.currency, locale))}
             onDone={onDone}
           />

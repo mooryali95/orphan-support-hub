@@ -419,6 +419,7 @@ export class World {
         .map(([row, x]) => ({ line_no: no(row), handed: x.gone, share: x.first })),
       less: rows.filter(([, x]) => !x.took && x.due > 0 && x.due < x.first).length,
       empty: rows.filter(([, x]) => x.due === 0 && x.gone === 0).length,
+      view: `${why} ${this.batch.received_amount}`,
     };
   }
 
@@ -598,7 +599,9 @@ export class World {
         ...(money?.open_rows === 0 &&
         !pending &&
         !far &&
-        money.leftover > sum(b.lines.map((l) => this.rowFacts(l.row).more ?? 0))
+        count === 0 &&
+        money.leftover > 0 &&
+        !b.lines.some((l) => this.rowFacts(l.row).more > 0)
           ? { approver: "gap" }
           : {}),
       },
@@ -875,6 +878,8 @@ export class World {
       }
       case "acceptTransferReceived":
         if (!this.waits()) return no("bad_state");
+        // كما في القاعدة، وأشدّ: قرارٌ على مبلغٍ يحمل ما كان على الشاشة دائماً.
+        if (d.view !== this.asks().view) return no("stale_view");
         if (d.reason.length < 5) return no("reason_required");
         b.accepted = { by: who, reason: d.reason };
         return ok({ ok: true, closed: this.closeCheck() });
@@ -961,6 +966,8 @@ export class World {
       case "exportTransfers":
         return ok({ csv: "batch_no,line\r\nTB-000042,1\r\n", count: b?.lines.length ?? 0 });
       case "confirmTransferDelivery":
+        if (d.seen?.amount !== this.row(d.row).handed_amount) return no("stale_view");
+        if (d.seen.on !== this.row(d.row).handed_on) return no("stale_view");
         if (this.waits()) return no("received_unverified");
         if (this.rowFacts(this.row(d.row)).short) return no("short_handover");
         if (this.row(d.row).seen !== who) return no("slip_not_opened");
@@ -977,6 +984,7 @@ export class World {
         if (d.bankRef.length < 3) return no("bad_bank_ref");
         if (d.reason.length < 5) return no("reason_required");
         const line = b.lines.find((l) => l.row.id === d.row);
+        if (!line && d.seen !== this.balance().leftover) return no("stale_view");
         if (line) line.row.return_pending = true;
         this.returns.push({
           id: uuid("66", this.returns.length + 1),
@@ -1000,6 +1008,7 @@ export class World {
         const amount = cents(Math.min(this.missing(line), m.undistributed - m.waiting, m.leftover));
         if (this.waits()) return no("received_unverified");
         if (!(amount > 0)) return no("nothing_left");
+        if (d.seen !== amount) return no("stale_view");
         line.row.return_pending = true;
         this.returns.push({
           id: uuid("66", this.returns.length + 1),

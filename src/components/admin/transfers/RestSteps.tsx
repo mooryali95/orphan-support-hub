@@ -90,7 +90,7 @@ export default function RestSteps({
                 hook="rest-lost"
                 onSend={async (reason) => {
                   const done = await lost.send(() =>
-                    proposeTransferShortfall({ data: { row: r.id, reason } }),
+                    proposeTransferShortfall({ data: { row: r.id, reason, seen: more } }),
                   );
                   if (done) await onDone(x.shortfall.saved);
                   return done !== null;

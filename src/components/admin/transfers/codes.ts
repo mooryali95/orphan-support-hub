@@ -221,8 +221,8 @@ const ar: Codes = {
       next: "حدّثنا الشاشة. راجع الخطوة الحالية ثم أكمل.",
     },
     stale_view: {
-      what: "تغيّرت القائمة بعد أن فتحتها.",
-      next: "حدّث القائمة وراجع المجموع من جديد.",
+      what: "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء.",
+      next: "حدّثناها. راجع الأرقام ثم أكمل.",
     },
     line_changed: {
       what: pluralOf(
@@ -648,8 +648,8 @@ const en: Codes = {
       next: "We refreshed the screen. Check the current step, then continue.",
     },
     stale_view: {
-      what: "The list changed after you opened it.",
-      next: "Refresh the list and check the total again.",
+      what: "What is on the screen changed after you opened it, so nothing was recorded.",
+      next: "We refreshed it. Check the figures, then continue.",
     },
     line_changed: {
       what: pluralOf({
