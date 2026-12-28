@@ -632,3 +632,50 @@ BEGIN
   IF public.sponsorship_charge_stopped(_sponsorship) THEN PERFORM public.charge_stop_resumed(_sponsorship); END IF;
   PERFORM public.charge_mistake_notice(_sponsorship, _p.amount, _p.currency, _p.paid_at, _p.period_start);
 END $$;
+
+-- ٨) ما بقي من دفعةٍ رُدّ بعضُها ----------------------------------------------------------------------------------
+-- «دعمٌ قائم» ما لم نَعِد بردّه. والموعودُ بردّه قيد الردّ، بلا موعد. ولا يُقال شيءٌ عن باقي دفعةٍ منازَعة أو تنتظر المراجعة.
+CREATE FUNCTION public.guest_returning(_guest UUID, _sponsorship UUID) RETURNS numeric
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN _sponsorship IS NULL THEN 0 ELSE
+    COALESCE((SELECT x.promised FROM public.payment_places(NULL, NULL, ARRAY[_sponsorship]) x WHERE x.source_id = _guest), 0) END
+$fn$;
+CREATE FUNCTION public.guest_refund_rest(_g public.guest_supports, _lang TEXT) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN _g.status NOT IN ('paid', 'claimed') OR _g.refunded_amount >= COALESCE(_g.paid_amount, _g.amount) THEN ''
+              WHEN _lang = 'en' THEN
+                CASE WHEN q.owed > 0 THEN to_char(q.owed, 'FM999999990.00') || q.cur || ' is still being returned to you. ' ELSE '' END
+                || CASE WHEN q.kept > 0 THEN to_char(q.kept, 'FM999999990.00') || q.cur || ' stays as active support. ' ELSE '' END
+              ELSE
+                CASE WHEN q.owed > 0 THEN 'وما زال ' || to_char(q.owed, 'FM999999990.00') || q.cur || ' قيد الردّ إليك. ' ELSE '' END
+                || CASE WHEN q.kept > 0 THEN 'يبقى ' || to_char(q.kept, 'FM999999990.00') || q.cur || ' دعماً قائماً. ' ELSE '' END END
+    FROM (SELECT o.owed, COALESCE(_g.paid_amount, _g.amount) - _g.refunded_amount - o.owed AS kept, ' ' || COALESCE(_g.paid_currency, _g.currency) AS cur
+            FROM (SELECT public.guest_returning(_g.id, _g.sponsorship_id) AS owed) o) q
+$fn$;
+REVOKE ALL ON FUNCTION public.guest_refund_rest(public.guest_supports, TEXT), public.guest_returning(UUID, UUID) FROM PUBLIC, anon, authenticated;
+
+DO $patch$
+DECLARE _r RECORD; _def TEXT;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES
+    ('public.account_refund_notice(public.guest_supports, numeric)',
+     $o$              WHEN _g.status IN ('claimed', 'paid') THEN
+                'يبقى ' || to_char(COALESCE(_g.paid_amount, _g.amount) - _g.refunded_amount, 'FM999999990.00')
+                   || ' ' || _cur || ' دعماً قائماً. '
+              ELSE '' END$o$,
+     $n$              ELSE public.guest_refund_rest(_g, 'ar') END$n$),
+    ('public.guest_refund_notice()', $o$'). يبقى ' || _left || ' دعماً قائماً. يصل المبلغ حسابك$o$, $n$'). ' || public.guest_refund_rest(NEW, 'ar') || 'يصل المبلغ حسابك$n$),
+    ('public.guest_refund_notice()', $o$'). ' || _left || ' stays as active support. The money reaches$o$, $n$'). ' || public.guest_refund_rest(NEW, 'en') || 'The money reaches$n$),
+    ('public.guest_refund_notice()', $o$    _left := to_char(COALESCE(NEW.paid_amount, NEW.amount) - NEW.refunded_amount, 'FM999999990.00')
+             || ' ' || _cur;
+$o$, ''),
+    ('public.guest_refund_notice()', $o$_back TEXT; _left TEXT; _ar TEXT;$o$, $n$_back TEXT; _ar TEXT;$n$),
+    -- صفحة الإيصال تقول الجملة نفسها.
+    ('public.public_guest_receipt(uuid, text)', $o$    'refunded_amount', _g.refunded_amount,$o$,
+     $n$    'refunded_amount', _g.refunded_amount, 'returning_amount', public.guest_returning(_g.id, _g.sponsorship_id),$n$)
+  ) v(f, was, new) LOOP
+    _def := pg_get_functiondef(_r.f::regprocedure);
+    IF (length(_def) - length(replace(_def, _r.was, ''))) <> length(_r.was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in %: %', _r.f, left(_r.was, 60); END IF;
+    EXECUTE replace(_def, _r.was, _r.new);
+  END LOOP;
+END $patch$;

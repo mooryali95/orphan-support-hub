@@ -1187,4 +1187,34 @@ BEGIN
   RAISE NOTICE 'PASS — CS-39: يُحكم بضغطته وبهامش دقيقتين للساعة';
 END $$;
 ROLLBACK TO t;
+
+-- CS-40 رُدّ بعضُ شهر ضيفٍ ربطه بحسابه وبقيته موعودٌ بردّها: خبرُه يقول إن الباقي قيد الردّ، من البنك أو من المزوّد، لا إنه دعمٌ
+-- قائم. وإن رُجع عن الوعد فما بقي دعمٌ قائم. ومن لم يربطه، والدفعة منازَعة، لا يُقال له عن الباقي شيء.
+CREATE FUNCTION pg_temp.last_told(_src UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT body FROM public.notifications WHERE entity_id = _src ORDER BY created_at DESC, (body ~ 'المردود: 10.00|\(10.00') DESC LIMIT 1 $$;
+DO $$
+DECLARE _g UUID; _s UUID; _ref TEXT; _i UUID; _n INTEGER; _b TEXT;
+BEGIN
+  FOR _n IN 1..2 LOOP
+    _g := pg_temp.tf_claimed_guest(pg_temp.child(_n), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+    SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _g;
+    PERFORM pg_temp.freeze(_n); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+    PERFORM pg_temp.want('نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    _i := pg_temp.issue(_s, 'refund_due');
+    DELETE FROM public.notifications WHERE entity_id = _g;
+    IF _n = 1 THEN PERFORM pg_temp.bank_out(_i, 20); ELSE PERFORM public.mark_guest_payment(_g, 'refunded', 20, _ref, 'evt-40', 'ref-40', 'USD'); END IF;
+    _b := pg_temp.last_told(_g);
+    PERFORM pg_temp.must(_b LIKE '%المردود: 20.00 USD%' AND _b LIKE '%وما زال 30.00 USD قيد الردّ إليك.%' AND _b NOT LIKE '%قائماً%' AND _b !~ 'غداً|أيام|خلال', _n || ': الباقي موعودٌ وقيل: ' || _b);
+    INSERT INTO public.guest_claim_tokens (token_hash, guest_support_id, expires_at) VALUES (repeat(_n::text, 64), _g, now() + interval '1 day');
+    PERFORM pg_temp.must((public.public_guest_receipt(_g, repeat(_n::text, 64))->>'returning_amount')::numeric = 30, _n || ': صفحة إيصاله لا تعرف ما وُعد به');
+    PERFORM pg_temp.want('رجعنا عنه', 'finance', format('admin_refund_ask_again(%L, %L)', (SELECT id FROM public.transfer_exclusions WHERE guest_support_id = _g AND lifted_at IS NULL), 'زال السبب'), 'ok');
+    PERFORM pg_temp.thaw(_n);
+    PERFORM pg_temp.want('تُرسل', 'finance', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'send', 'زال السبب فتُرسل'), 'ok');
+    PERFORM public.mark_guest_payment(_g, 'refunded', 10, _ref, 'evt-40b' || _n, 'ref-40b' || _n, 'USD');
+    _b := pg_temp.last_told(_g);
+    PERFORM pg_temp.must(_b LIKE '%المردود: 10.00 USD%' AND _b LIKE '%يبقى 20.00 USD دعماً قائماً.%' AND _b NOT LIKE '%قيد الردّ%', _n || ': لا وعد وقيل: ' || _b);
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-40: ما بقي موعوداً لا يُسمّى دعماً قائماً';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;

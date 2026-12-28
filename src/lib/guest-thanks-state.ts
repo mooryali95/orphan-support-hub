@@ -22,6 +22,19 @@ export function refundStateOf(r: ReceiptLike): "none" | "partial" | "full" {
 }
 
 /**
+ * دفعةٌ رُدّ بعضُها: ما رُدّ، وما وُعد بردّه ولم يصل، وما بقي منها دعماً. باقي دفعةٍ منازَعة أو تُراجَع أو أُلغيت لا يُسمّى
+ * دعماً، ولا يُسمّى ما وُعد بردّه.
+ */
+export function refundSplit(
+  r: Pick<GuestReceipt, "status" | "amount" | "refunded_amount" | "returning_amount">,
+) {
+  const stands = r.status === "paid" || r.status === "claimed";
+  const back = Number(r.refunded_amount ?? 0);
+  const returning = stands ? Number(r.returning_amount ?? 0) : 0;
+  return { back, returning, kept: stands ? Math.max(r.amount - back - returning, 0) : 0 };
+}
+
+/**
  * `token` غير معروفٍ بعد (`undefined`) يُعامل كالانتظار، لا كغيابه، فلا يومض نصّ
  * «لا رمز» قبل قراءة الرابط.
  */

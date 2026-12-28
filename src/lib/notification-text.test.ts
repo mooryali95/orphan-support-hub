@@ -171,21 +171,23 @@ describe("notification text per recipient locale", () => {
 
   // two live subscriptions: until the second is cancelled the Arabic promises nothing (`no_more_charges`), nor does the English
   it("says that nothing more will be charged only when the Arabic says it", () => {
-    const en = (kind: string, entity: string, body: string) =>
-      localizeNotification({ kind, entity, title: "انتهت كفالتك", body }, "en").body!;
-    const ends: Array<[string, string, string]> = [
+    const en = (kind: string, entity: string, body: string, title = "انتهت كفالتك") =>
+      localizeNotification({ kind, entity, title, body }, "en").body!;
+    const ends: Array<[string, string, string, string?]> = [
       ["payment_failed", "sponsorship_ended", "لم ينجح الخصم بعد عدة محاولات، فانتهت الكفالة"],
       ["other", "sponsorship_provider_ended", "أُلغي اشتراكك في صفحة الدفع، فانتهت الكفالة"],
       ["other", "sponsorship_dispute_ended", "اعتُرض لدى مصرفك على خصمٍ من بطاقتك، فانتهت الكفالة"],
       ["other", "sponsorship_hold_refund", "كفالتك منتهية"],
       ["payment_succeeded", "sponsorship_late_end", "خُصم 50 $ قبل أن تنتهي كفالتك"],
       ["payment_succeeded", "sponsorship_late_refund", "خُصم 50 $ قبل أن تنتهي كفالتك"],
+      ["other", "guest_support", "المبلغ المردود: 50 $. انتهى هذا الدعم", "رُدّت دفعتك كاملة"],
     ];
-    for (const [kind, entity, said] of ends) {
-      expect(en(kind, entity, `${said}، ولن يُخصم منك شيء بعدها. وما بعدها.`)).toContain(
+    for (const [kind, entity, said, title] of ends) {
+      const more = title ? " ولن نحصّل عنه شيئاً" : "، ولن يُخصم منك شيء بعدها";
+      expect(en(kind, entity, `${said}${more}. وما بعدها.`, title)).toContain(
         "ended, and nothing more will be charged. ",
       );
-      const quiet = en(kind, entity, `${said}. وما بعدها.`);
+      const quiet = en(kind, entity, `${said}. وما بعدها.`, title);
       expect(quiet).toContain("ended. ");
       expect(quiet).not.toMatch(/nothing more|[{}]/);
     }
@@ -200,7 +202,49 @@ describe("notification text per recipient locale", () => {
       Object.keys(kinds)
         .filter((k) => kinds[k]!.body.includes("{promise}"))
         .sort(),
-    ).toEqual(ends.map(([kind, entity]) => `${kind}:${entity}`).sort());
+    ).toEqual(
+      ends.map(([kind, entity, , title]) => [kind, entity, title].filter(Boolean).join(":")).sort(),
+    );
+  });
+
+  // a part returned: the rest is support only when none of it was promised back, and the English says what the Arabic says
+  it("a partial refund names what remains as the Arabic names it", () => {
+    const sql = readFileSync("supabase/migrations/20261230420000_refund_roads.sql", "utf8");
+    const rest = /FUNCTION public\.guest_refund_rest\([\s\S]*?\$fn\$;/.exec(sql)![0];
+    for (const said of ["'وما زال '", "' قيد الردّ إليك. '", "'يبقى '", "' دعماً قائماً. '"])
+      expect(rest).toContain(said);
+    const en = (remains: string, title = "رُدّ جزءٌ من دفعتك") =>
+      localizeNotification(
+        {
+          kind: "other",
+          entity: "guest_support",
+          title,
+          body: `المبلغ المردود: 20.00 USD من دفعة شهر ديسمبر 2026، إيصال G-1. ${remains}يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.`,
+        },
+        "en",
+      );
+    const back = "20.00 USD of your payment for December 2026 was refunded to you.";
+    const when = "When the money arrives depends on the payment provider and the bank.";
+    expect(en("وما زال 30.00 USD قيد الردّ إليك. ").title).toBe(
+      "Part of your payment was refunded",
+    );
+    expect(en("وما زال 30.00 USD قيد الردّ إليك. ").body).toBe(
+      `${back} 30.00 USD is still being returned to you. ${when}`,
+    );
+    expect(en("يبقى 30.00 USD دعماً قائماً. ").body).toBe(
+      `${back} 30.00 USD stays as active support. ${when}`,
+    );
+    expect(en("وما زال 10.00 USD قيد الردّ إليك. يبقى 20.00 USD دعماً قائماً. ").body).toBe(
+      `${back} 10.00 USD is still being returned to you. 20.00 USD stays as active support. ${when}`,
+    );
+    expect(en("").body).toBe(`${back} ${when}`);
+    // two events of one entity are told apart by the title the database writes
+    const notice = readFileSync("supabase/migrations/20261230100000_payment_truth.sql", "utf8");
+    for (const title of ["رُدّت دفعتك كاملة", "رُدّ جزءٌ من دفعتك"])
+      expect(notice).toContain(`'${title}'`);
+    expect(en("انتهى هذا الدعم. ", "رُدّت دفعتك كاملة").title).toBe(
+      "Your payment was refunded in full",
+    );
   });
 
   // what the database writes for a payment, and what the English reader gets, are kept in step here

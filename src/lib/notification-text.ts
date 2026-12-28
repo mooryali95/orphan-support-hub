@@ -15,6 +15,8 @@ import { copyOf, defineCopy, type Locale } from "@/lib/locale";
  * بشهره، كي لا يقرأ أحدٌ قديماً كأنه وقع اليوم. وإلا حُذف.
  * و«لن يُخصم منك شيء» (`{promise}`) تُقال هنا حين يقولها النصّ العربي وحده: تسكت عنها القاعدة ما دام اشتراكٌ ثانٍ حيّاً
  * (`no_more_charges`).
+ * و`{remains}` ما بقي من دفعةٍ رُدّ بعضُها كما قاله النصّ العربي (`guest_refund_rest`): قيد الردّ، أو دعمٌ قائم، أو لا شيء.
+ * وحدثان لكيانٍ واحد (رُدّت كلُّها، ورُدّ بعضُها) يُفرَّق بينهما بالعنوان العربي نفسه.
  */
 type Text = { title: string; body: string; bare?: string };
 
@@ -23,6 +25,8 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
     kinds: {} as Record<string, Text>,
     other: { title: "إشعارٌ جديد", body: "افتح المنصّة لقراءة التفاصيل." },
     promise: "، ولن يُخصم منك شيء بعدها",
+    returning: " وما زال {amount} قيد الردّ إليك.",
+    kept: " يبقى {amount} دعماً قائماً.",
   },
   en: {
     kinds: {
@@ -120,6 +124,16 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         body: "{amount}[ of your payment for {month}] was refunded to you. The payment and its credit note stay in your account.",
         bare: "A payment was refunded to you. The payment and its credit note stay in your account.",
       },
+      "other:guest_support:رُدّ جزءٌ من دفعتك": {
+        title: "Part of your payment was refunded",
+        body: "{amount}[ of your payment for {month}] was refunded to you.{remains} When the money arrives depends on the payment provider and the bank.",
+        bare: "Part of your payment was refunded to you. When the money arrives depends on the payment provider and the bank.",
+      },
+      "other:guest_support:رُدّت دفعتك كاملة": {
+        title: "Your payment was refunded in full",
+        body: "{amount}[ of your payment for {month}] was refunded to you. This support has ended{promise}. When the money arrives depends on the payment provider and the bank.",
+        bare: "Your payment was refunded to you, and this support has ended. When the money arrives depends on the payment provider and the bank.",
+      },
       "other:sponsorship_first_refunded": {
         title: "Your first payment was refunded in full",
         body: "{amount}[ of your payment for {month}] was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
@@ -169,14 +183,18 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
     } as Record<string, Text>,
     other: { title: "New notice", body: "Open the platform to read the details." },
     promise: ", and nothing more will be charged",
+    returning: " {amount} is still being returned to you.",
+    kept: " {amount} stays as active support.",
   },
 });
 
 const ARABIC = /[؀-ۿ]/;
 
-/** «50 $» في النصّ العربي هو $50 في الإنجليزي، و«50 AED» يبقى كما هو. */
-function amountIn(body: string): string | null {
-  const m = /(\d+(?:\.\d{2})?) (\p{Sc}|[A-Z]{3})(?![A-Za-z])/u.exec(body);
+const MONEY = String.raw`(\d+(?:\.\d{2})?) (\p{Sc}|[A-Z]{3})(?![A-Za-z])`;
+
+/** «50 $» في النصّ العربي هو $50 في الإنجليزي، و«50 AED» يبقى كما هو. و`before` و`after` ما يحيط به من النصّ. */
+function amountIn(body: string, before = "", after = ""): string | null {
+  const m = new RegExp(before + MONEY + after, "u").exec(body);
   if (!m) return null;
   return m[2]!.length === 1 ? `${m[2]}${m[1]}` : `${m[1]} ${m[2]}`;
 }
@@ -206,13 +224,21 @@ export function localizeNotification<
 >(n: N, locale: string): N {
   if (locale === "ar" || !ARABIC.test(`${n.title} ${n.body ?? ""}`)) return n;
   const c = copyOf(NOTIFICATION_TEXT_COPY, locale as Locale);
-  const text: Text = c.kinds[`${n.kind}:${n.entity ?? ""}`] ?? c.kinds[n.kind] ?? c.other;
+  const event = `${n.kind}:${n.entity ?? ""}`;
+  const text: Text = c.kinds[`${event}:${n.title}`] ?? c.kinds[event] ?? c.kinds[n.kind] ?? c.other;
   const amount = amountIn(n.body ?? "");
   const month = monthIn(n.body ?? "", locale);
-  const promise = n.body?.includes("يُخصم منك شيء") ? c.promise : "";
+  // القاعدة تقولها بصيغتين: «ولن يُخصم منك شيء» و«ولن نحصّل عنه شيئاً».
+  const promise = /يُخصم منك شيء|نحصّل عنه شيئاً/.test(n.body ?? "") ? c.promise : "";
+  const returning = amountIn(n.body ?? "", "وما زال ", " قيد الردّ");
+  const kept = amountIn(n.body ?? "", "يبقى ", " دعماً قائماً");
+  const remains =
+    (returning ? c.returning.replace("{amount}", () => returning) : "") +
+    (kept ? c.kept.replace("{amount}", () => kept) : "");
   const said = text.body
     .replace(/\[(.*?)\]/, (_, part) => (month ? part.replace("{month}", month) : ""))
-    .replace("{promise}", promise);
+    .replace("{promise}", promise)
+    .replace("{remains}", () => remains);
   const body = amount ? said.replace("{amount}", () => amount) : (text.bare ?? said);
   return { ...n, title: text.title, body };
 }
