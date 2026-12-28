@@ -170,14 +170,14 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         body: "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned for now, and it stays kept for your sponsorship. Nothing is needed from you.",
       },
       "other:sponsorship_transfer_taken": {
-        title: "Your bank transfer arrived, and we will return it",
+        title: "Your payment arrived, and we will return it",
         body: "{amount} arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
-        bare: "Your transfer arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+        bare: "Your payment arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
       },
       "other:sponsorship_transfer_back": {
-        title: "Your bank transfer arrived, and we will return it",
+        title: "Your payment arrived, and we will return it",
         body: "{amount} arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
-        bare: "Your transfer arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
+        bare: "Your payment arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
       },
       "other:sponsorship_request_ended": {
         title: "Your sponsorship request was closed",

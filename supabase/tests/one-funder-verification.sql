@@ -43,7 +43,8 @@ BEGIN
   PERFORM pg_temp.need(_r->>'reason' = 'charge_after_end' AND _r->>'cancel_subscription' IS NOT NULL, 'خُصم من كافلين لحاجةٍ واحدة', _r::text);
   PERFORM pg_temp.need((SELECT funded_monthly FROM public.orphans WHERE id = _c) = 100, 'مُوّل الطفل فوق حاجته');
   PERFORM pg_temp.need((SELECT status = 'cancelled' AND end_reason = 'child_taken' FROM public.sponsorships WHERE id = _b), 'طلبُ من سُبق لم ينتهِ');
-  PERFORM pg_temp.need(pg_temp.told(_b, 'sponsorship_charge_mistake') = 1 AND pg_temp.told(_b, 'sponsorship') = 0, 'لم يُقل له إن ماله يعود، أو بُشّر');
+  PERFORM pg_temp.need(pg_temp.told(_b, 'sponsorship_transfer_taken') = 1 AND pg_temp.told(_b, 'sponsorship') + pg_temp.told(_b, 'sponsorship_charge_mistake') = 0,
+    'لم يُقل له إن ماله يعود لأن غيره سبقه، أو قيل «بالخطأ» وهو من دفع، أو بُشّر');
   PERFORM pg_temp.need(pg_temp.state_of('badr', _b) @> '{"state": "returning", "currency": "USD"}' AND (pg_temp.state_of('badr', _b)->>'amount')::numeric = 100,
     'صفحتُه لا تقول إن ماله يُردّ', pg_temp.state_of('badr', _b)::text);
   -- ومن سُبق يبدأ بطفلٍ آخر، ومن كفل لا يُعرض عليه طلبٌ لم يبدأ.

@@ -326,7 +326,7 @@ describe("notification text per recipient locale", () => {
     );
     const told = [
       ...funder.matchAll(
-        /notify\(_s(?:\.sponsor_id|ponsor), '(\w+)',[^;]*?\|\| _sponsorship, '(\w+)'/g,
+        /notify\(_s(?:\.sponsor_id|ponsor), '(\w+)',[^;]*?\|\| _s(?:ponsorship|\.id), '(\w+)'/g,
       ),
     ].map((m) => `${m[1]}:${m[2]}`);
     expect(told).toEqual([

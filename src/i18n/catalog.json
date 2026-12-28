@@ -54027,10 +54027,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_back.bare": {
-   "en": "Your transfer arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
+   "en": "Your payment arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "3b57d8cb4556",
+   "hash": "03f71118e8ca",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_back.body": {
@@ -54041,17 +54041,17 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_back.title": {
-   "en": "Your bank transfer arrived, and we will return it",
+   "en": "Your payment arrived, and we will return it",
    "ar": "",
    "kind": "text",
-   "hash": "bfbf3bb26e01",
+   "hash": "a99c3b133eb5",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.bare": {
-   "en": "Your transfer arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+   "en": "Your payment arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "111ca1d2d65f",
+   "hash": "0711e3edf2aa",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.body": {
@@ -54062,10 +54062,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.title": {
-   "en": "Your bank transfer arrived, and we will return it",
+   "en": "Your payment arrived, and we will return it",
    "ar": "",
    "kind": "text",
-   "hash": "bfbf3bb26e01",
+   "hash": "a99c3b133eb5",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:transfer_accept.bare": {

@@ -344,6 +344,9 @@ BEGIN
   SELECT string_agg('ر' || r.n, ',') INTO _t FROM pg_temp.cp_req r WHERE (SELECT count(*) FROM pg_temp.cp_money m WHERE m.src = r.s AND m.what = 'back')
      > (SELECT count(*) FROM public.notifications n WHERE n.entity_id = r.s AND n.entity IN ('sponsorship_charge_mistake', 'sponsorship_transfer_taken', 'sponsorship_transfer_back'));
   IF _t IS NOT NULL THEN PERFORM pg_temp.broken('هـ عاد مالُه ولم يُقل له', _t); END IF;
+  -- ومن دفع لطلبٍ لم يبدأ دفع بيده: يُقال له لماذا يعود، لا «خُصم بالخطأ».
+  SELECT string_agg('ر' || r.n, ',') INTO _t FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.started_at IS NULL JOIN public.notifications n ON n.entity_id = r.s AND n.entity = 'sponsorship_charge_mistake';
+  IF _t IS NOT NULL THEN PERFORM pg_temp.broken('هـ قيل خُصم بالخطأ وهو من دفع', _t); END IF;
   -- د) ما يُعرض عن الطفل هو ما بقي.
   FOR _k IN SELECT k.*, public.child_offer(k.id) AS o, pg_temp.others(k.id, NULL, NULL) AS on_it, (SELECT COALESCE(sum(s.amount), 0) FROM public.sponsorships s WHERE s.orphan_id = k.id AND s.type <> 'one_time' AND s.status IN ('active', 'paused')) AS paid, pg_temp.need_of(k.id) AS need FROM pg_temp.cp_kid k ORDER BY k.n LOOP
     IF (_k.o->>'room')::numeric <> GREATEST(_k.need - _k.on_it, 0) OR (_k.o->>'guest')::boolean <> (_k.on_it = 0 AND (SELECT status = 'approved' FROM public.orphans WHERE id = _k.id))
