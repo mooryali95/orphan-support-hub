@@ -134,8 +134,8 @@ BEGIN
   INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('transfer-slips', _p, jsonb_build_object('eTag', '"' || md5(_p) || '"', 'mimetype', 'image/jpeg'));
   IF public.transfer_received_state(_b) IN ('ok', 'accepted') THEN SELECT jsonb_object_agg(u.id, u.due) INTO _was FROM public.transfer_batch_dues(_b) u WHERE u.id <> _row; END IF;
   _j := pg_temp.as_user(pg_temp.owner_of(_org), format('org_mark_handover(%L, %L, %L, %L, %L)', _row, public.transfer_today(), _amount, _cur, _p));
-  -- عُرفت الأنصبة: ما سُلّم لأسرةٍ الآن لا يُنقص نصيبَ غيرها.
-  SELECT string_agg((_was->>u.id::text) || ' صار ' || u.due, ' ؛ ') INTO _bad FROM public.transfer_batch_dues(_b) u WHERE u.due < (_was->>u.id::text)::numeric;
+  -- عُرفت الأنصبة: ما سُلّم لأسرةٍ الآن لا يُنقص نصيبَ غيرها إلا وهو ينتظر من يقبله. وتسليمٌ في حدود ما بقي لا يُردّ لأنه جاوز نصيباً.
+  SELECT string_agg((_was->>u.id::text) || ' صار ' || u.due, ' ؛ ') INTO _bad FROM public.transfer_batch_shares(_b, 'accepted') u WHERE u.due < (_was->>u.id::text)::numeric AND public.transfer_waits(_b) IS NULL;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C2 ما سُلّم لأسرةٍ أكل نصيب أخرى', _bad); END IF;
   RETURN _j;
 END $$;
@@ -504,7 +504,7 @@ BEGIN
     IF _x.id IS NULL THEN RETURN '-'; END IF;
     RETURN pg_temp.said(pg_temp.as_user('approver2', format('transfer_received_accept(%L, %L)', _x.id, 'رأيت إشعار البنك المراسل')));
   WHEN 'recount' THEN
-    -- الجهة تصحّح ما قالت إنه وصلها بعد أن أُكّد تسليمُ أسرة: يزيد فيُقبل، ولا ينقص ولا تتغيّر عملته. وإن لم يُؤكَّد شيءٌ أُكّد أوّلاً.
+    -- الجهة تصحّح ما قالت إنه وصلها بعد أن أُكّد تسليمُ أسرة: يزيد، أو ينقص إلى ما سُلّم لا دونه وينتظر من يقبله، ولا تتغيّر عملته. وإن لم يُؤكَّد شيءٌ أُكّد أوّلاً.
     IF NOT EXISTS (SELECT 1 FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id WHERE d.status = 'delivered' AND b.closed_at IS NULL) THEN _pre := pg_temp.first('confirm'); END IF;
     SELECT b.*, public.transfer_effective_total(b.id) AS due, g.given INTO _x FROM public.transfer_batches b
      CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = b.id AND d.status = 'delivered') AS given) g
@@ -514,7 +514,10 @@ BEGIN
     _a := round(CASE _n WHEN 4 THEN _x.received_amount * 0.97 WHEN 5 THEN _x.due * 0.9 ELSE
             CASE WHEN _x.received_currency <> _x.currency THEN _x.received_amount * 1.0133 WHEN _n < 2 THEN _x.due ELSE (_x.received_amount + _x.due) / 2 END END, 2);
     _j := pg_temp.as_user(pg_temp.owner_of(_x.org_id), format('org_batch_received(%L, %L, %L, %L)', _x.id, public.transfer_today(), _a, _cur));
-    IF _x.given AND _n >= 4 AND pg_temp.code(_j) = 'ok' THEN PERFORM pg_temp.broken('C2 نقص ما وصل بعد أن سُلّم منه', _a || ' ' || _cur); END IF;
+    -- لا تتغيّر عملته بعد أن سُلّم منه، ولا ينزل عمّا سُلّم، وما نقص منه ينتظر من يقبله.
+    IF pg_temp.code(_j) = 'ok' AND (_x.given AND _cur <> _x.received_currency OR _a < COALESCE((SELECT sum(d.handed_amount) FROM public.disbursements d WHERE d.batch_id = _x.id), 0)
+         OR (_cur = _x.received_currency AND _a < _x.received_amount AND public.transfer_received_state(_x.id) NOT IN ('short', 'unverified'))) THEN
+      PERFORM pg_temp.broken('C2 نقص ما وصل بعد أن سُلّم منه', _a || ' ' || _cur); END IF;
     RETURN concat(_pre, _x.received_amount, ' إلى ', _a, ' ', _cur, CASE WHEN _x.given THEN ' بعد تسليم ' ELSE ' ' END, pg_temp.said(_j));
   WHEN 'hand', 'problem', 'confirm', 'back' THEN
     -- لا يُسلَّم ولا يُؤكَّد ما لم يخرج ويصل: فإن لم يكن خرج شيءٌ خرج الآن.
@@ -761,8 +764,13 @@ BEGIN
              FROM public.disbursements d LEFT JOIN LATERAL (SELECT sum(t.amount) AS back FROM public.transfer_returns t
                WHERE t.disbursement_id = d.id AND t.kind = 'return' AND NOT t.before_receipt AND t.state = 'confirmed') r ON true WHERE d.batch_id = b.id)
              + COALESCE((SELECT sum(t.amount) FROM public.transfer_returns t WHERE t.batch_id = b.id AND t.disbursement_id IS NULL AND NOT t.before_receipt AND t.state = 'confirmed'), 0) AS total
-      FROM public.transfer_batches b WHERE b.status = 'recorded' AND (b.received_ok_at IS NOT NULL OR (b.received_currency = b.currency AND b.received_amount >= public.transfer_effective_total(b.id)))) q WHERE q.total > q.received_amount;
+      FROM public.transfer_batches b WHERE b.status = 'recorded' AND public.transfer_received_state(b.id) IN ('ok', 'accepted')) q WHERE q.total > q.received_amount;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C2 يُسلَّم أكثرُ ممّا وصل', _bad); END IF;
+  -- وما كُتب أنه سُلّم أو عاد لا يتجاوز ما وصل، قُبل أو لم يُقبل بعد.
+  SELECT string_agg(b.batch_no || ' ' || q.gone || ' من ' || b.received_amount, ' ؛ ') INTO _bad FROM public.transfer_batches b CROSS JOIN LATERAL (
+    SELECT COALESCE((SELECT sum(d.handed_amount) FROM public.disbursements d WHERE d.batch_id = b.id), 0)
+         + COALESCE((SELECT sum(t.amount) FROM public.transfer_returns t WHERE t.batch_id = b.id AND t.state = 'confirmed' AND NOT t.before_receipt), 0) AS gone) q WHERE q.gone > b.received_amount;
+  IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C2 كُتب أكثرُ ممّا وصل', _bad); END IF;
   -- C4 وما يحقّ للأسرة يُعدّ في اليد: لا سنتَ في روبيةٍ ولا في فرنك. وما ترك التقريبُ من التحويل كلّه أقلّ من وحدةٍ لكلّ صفّ.
   -- إلا صفّاً عاد مالُه من الجهة: لا يُسلَّم منه شيء، ويُعدّ بما ردّه البنك بسنتاته، لا بغيره.
   SELECT string_agg(q.cur || ' ' || q.due, ' ؛ ') INTO _bad FROM (SELECT COALESCE(b.received_currency, b.currency) AS cur, public.transfer_row_due(d.id) AS due,
@@ -1065,6 +1073,11 @@ BEGIN
         CONTINUE;
       END IF;
       _d.due := public.transfer_row_due(_d.id);
+      -- أخذ غيرُه ما وصل كلَّه: نقصٌ يقترحه واحدٌ ويقرّره غيرُه، ولا يُنتظر.
+      IF _d.due = 0 AND _d.handed_on IS NULL THEN
+        _j := pg_temp.as_user('approver', format('transfer_shortfall_propose(%L, %L)', _d.id, 'أخذت الأسر ما وصل')); _log := _log || ' بلا نصيب:' || pg_temp.code(_j);
+        IF _j->>'id' IS NOT NULL THEN _log := _log || ':' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'لم يصل من نصيبه شيء'))); END IF;
+        CONTINUE; END IF;
       IF _d.handed_amount IS DISTINCT FROM _d.due THEN _log := _log || ' تسليم ' || _d.due || ':' || pg_temp.code(pg_temp.hand_row(_d.id, _b.org_id, _d.due, (SELECT received_currency FROM public.transfer_batches WHERE id = _batch))); END IF;
       PERFORM pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _d.id));
       _log := _log || ' تأكيد:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d.id)));

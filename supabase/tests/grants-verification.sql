@@ -721,6 +721,10 @@ DECLARE _allowed TEXT[] := ARRAY[
     'org_batch_received(uuid,date,numeric,text)',
     'org_slip_upload_path(uuid,text)',
     'org_mark_handover(uuid,date,numeric,text,text,text)',
+    'org_add_handover(uuid,date,numeric,text,text)', -- أسرةٌ سُلّم لها ثانيةً بإيصالٍ ثانٍ
+    'org_undo_handover(uuid)', -- تسليمٌ كُتب خطأً ولم يُؤكَّد
+    'org_batch_late(uuid,date,numeric)', -- وصل الباقي بعد الإغلاق
+    'transfer_slip_open_part(uuid)', -- إيصال تسليمٍ سبق، بفحص transfer_slip_open نفسه
     'transfer_slip_open(uuid)',
     'transfer_confirm_delivery(uuid,text)',
     'transfer_slip_refuse(uuid,text)', -- المؤكِّد: الإيصال لا يطابق فيعود الصفّ إلى الجهة

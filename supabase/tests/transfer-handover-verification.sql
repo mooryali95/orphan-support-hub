@@ -59,7 +59,7 @@ BEGIN
     PERFORM pg_temp.want('مسارٌ لغير الجهة', _r, format('org_slip_upload_path(%L, %L)', _d1, 'a.jpg'), 'not_found');
   END LOOP;
   PERFORM pg_temp.want('نوعٌ غير مقبول', 'owner', format('org_slip_upload_path(%L, %L)', _d1, 'slip.exe'), 'slip_type');
-  PERFORM pg_temp.want('يومٌ قبل الوصول', 'owner', pg_temp.hand(_d1, 50, _p1, 'USD', _t - 1), 'bad_date');
+  PERFORM pg_temp.want('يومٌ قبل أن يُرسل', 'owner', pg_temp.hand(_d1, 50, _p1, 'USD', _t - 1), 'bad_date');
   PERFORM pg_temp.want('سنتٌ ثالث', 'owner', pg_temp.hand(_d1, 49.999, _p1), 'bad_amount');
   PERFORM pg_temp.want('عملةٌ غير ما وصل', 'owner', pg_temp.hand(_d1, 50, _p1, 'LKR'), 'bad_currency');
   PERFORM pg_temp.want('أكثر مما وصل', 'owner', pg_temp.hand(_d1, 200.01, _p1), 'over_received');
@@ -75,8 +75,8 @@ BEGIN
   PERFORM pg_temp.want('صورةٌ واحدة لطفلين', 'owner', pg_temp.hand(_d2, 50, pg_temp.upload(_d2, 'etag-one')), 'slip_reused');
   IF NOT EXISTS (SELECT 1 FROM public.transfer_audit WHERE action = 'slip_reused') THEN RAISE EXCEPTION 'FAIL — المحاولة لم تُكتب'; END IF;
   PERFORM pg_temp.want('تسليم الثاني', 'owner', pg_temp.hand(_d2, 50, pg_temp.upload(_d2)), 'ok');
-  -- بعد التسليم: لا يُخفض ما وصل ولا تتغيّر عملته.
-  PERFORM pg_temp.want('خفض ما وصل', 'owner', format('org_batch_received(%L, %L, 199, %L)', pg_temp.v('b'), _t, 'USD'), 'locked');
+  -- بعد التسليم: لا ينزل ما وصل عمّا سُلّم منه ولا تتغيّر عملته، وما بينهما يُصحَّح (في transfer-facts-verification).
+  PERFORM pg_temp.want('أقلّ ممّا سُلّم', 'owner', format('org_batch_received(%L, %L, 69.99, %L)', pg_temp.v('b'), _t, 'USD'), 'below_handed');
   PERFORM pg_temp.want('تغيير عملته', 'owner', format('org_batch_received(%L, %L, 60000, %L)', pg_temp.v('b'), _t, 'LKR'), 'locked');
   RAISE NOTICE 'PASS — TH-02: إيصالٌ لكلّ طفل، والنقص مسجَّلٌ ظاهر';
 END $$;
@@ -183,8 +183,11 @@ BEGIN
   PERFORM pg_temp.want('بلا سبب', 'confirmer', format('transfer_family_wait(%L, %L)', _d3, 'لا'), 'reason_required');
   PERFORM pg_temp.want('الانتظار', 'confirmer', _w, 'ok');
   IF (SELECT status FROM public.disbursements WHERE id = _d3) <> 'waiting_family' THEN RAISE EXCEPTION 'FAIL — حالة الانتظار'; END IF;
-  -- نصيبها محجوز: لا تُسلَّم خمسونها لغيرها.
-  PERFORM pg_temp.want('نصيب الغائب', 'owner', pg_temp.hand(pg_temp.v('d4'), 50.01, pg_temp.upload(pg_temp.v('d4'))), 'over_received');
+  -- نصيبها محجوز: ما سُلّم منه لغيرها يُكتب كما وقع، ولا يُؤكَّد فيه شيءٌ حتى يقبله من لم يشارك. فإن كان خطأً وسُحب زال السؤال.
+  _j := pg_temp.as_user('owner', pg_temp.hand(pg_temp.v('d4'), 50.01, pg_temp.upload(pg_temp.v('d4'))));
+  IF _j->>'waits' IS DISTINCT FROM 'over' OR public.transfer_received_state(pg_temp.v('b')) <> 'short' THEN RAISE EXCEPTION 'FAIL — نصيب الغائب: %', _j; END IF;
+  PERFORM pg_temp.want('سحبه', 'owner', format('org_undo_handover(%L)', pg_temp.v('d4')), 'ok');
+  IF public.transfer_received_state(pg_temp.v('b')) <> 'ok' THEN RAISE EXCEPTION 'FAIL — سُحب الزائد وبقي السؤال'; END IF;
   -- لم يعد الطفل عندنا: بلاغٌ لمسؤول الحماية فوراً، مرّةً واحدة، بلا اسمه.
   FOR _n IN 1..2 LOOP PERFORM pg_temp.want('غادر الطفل', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', pg_temp.v('d4'), 'child_left'), 'ok'); END LOOP;
   SELECT count(*) INTO _n FROM public.cc_tickets t JOIN public.cc_conversations c ON c.id = t.conversation_id
@@ -235,7 +238,7 @@ BEGIN
   IF _j->>'state' <> 'confirmed' OR NOT (_j->>'closed')::boolean THEN RAISE EXCEPTION 'FAIL — التأكيد يغلق التحويل: %', _j; END IF;
   IF (SELECT closed_at FROM public.transfer_batches WHERE id = pg_temp.v('b')) IS NULL
      OR (SELECT count(*) FROM public.transfer_audit WHERE action = 'batch_closed') <> 1 THEN RAISE EXCEPTION 'FAIL — التحويل لم يُغلق: اثنان وصلا وواحدٌ ينتظر وواحدٌ عاد'; END IF;
-  PERFORM pg_temp.want('ما وصل بعد الإغلاق', 'owner', format('org_batch_received(%L, %L, 200, %L)', pg_temp.v('b'), _t, 'USD'), 'locked');
+  PERFORM pg_temp.want('ما وصل بعد الإغلاق', 'owner', format('org_batch_received(%L, %L, 200, %L)', pg_temp.v('b'), _t, 'USD'), 'batch_closed');
   -- الدفعة مرشّحةٌ بعلامتها، ومن اقترح إعادتها لا يعتمد إرسالها.
   _j := pg_temp.as_user('preparer', format('transfer_batch_prepare(%L, %L, %L, %L)', 'LK', pg_temp.org_a(), 'USD', pg_temp.last_month()));
   _b2 := pg_temp.as_user('preparer', format('transfer_batch_get(%L)', _j->>'batch'));
@@ -259,10 +262,12 @@ BEGIN
   _d := ARRAY[pg_temp.row_for(_b, 1), pg_temp.row_for(_b, 2), pg_temp.row_for(_b, 3)];
   PERFORM pg_temp.want('وصل بالروبية', 'owner', format('org_batch_received(%L, %L, 40000, %L)', _b, _t, 'LKR'), 'ok');
   _j := pg_temp.as_user('owner', pg_temp.hand(_d[1], 13332, pg_temp.upload(_d[1]), 'LKR'));
-  IF NOT (_j->>'short')::boolean THEN RAISE EXCEPTION 'FAIL — أقلّ من النصيب بروبيةٍ لم يُعدّ ناقصاً: %', _j; END IF;
+  IF (_j->>'short')::boolean THEN RAISE EXCEPTION 'FAIL — لا يُعرف النصيب قبل أن يُقبل ما وصل، فلا يُسمّى ناقصاً: %', _j; END IF;
   -- لا سعر عند المنصّة لهذه العملة: لا يُؤكَّد على المبلغ شيءٌ حتى يقبله مديرٌ لم يشارك.
   PERFORM pg_temp.want('ما وصل لم يُصدَّق', 'confirmer', format('transfer_confirm_delivery(%L)', _d[1]), 'received_unverified');
   PERFORM pg_temp.want('يقبله مدير', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك بالروبية'), 'ok');
+  IF NOT (SELECT (r->>'short')::boolean FROM jsonb_array_elements(pg_temp.as_user('owner', 'org_transfer_batches()')->'batches') x, jsonb_array_elements(x->'rows') r
+           WHERE r->>'id' = _d[1]::text) THEN RAISE EXCEPTION 'FAIL — أقلّ من النصيب بروبيةٍ لم يُعدّ ناقصاً'; END IF;
   PERFORM pg_temp.want('الناقص', 'confirmer', format('transfer_confirm_delivery(%L)', _d[1]), 'short_handover');
   FOR _i IN 1..2 LOOP
     PERFORM pg_temp.want('النصيب', 'owner', pg_temp.hand(_d[_i], 13333, pg_temp.upload(_d[_i]), 'LKR'), 'ok');
@@ -328,8 +333,8 @@ BEGIN
   RAISE NOTICE 'PASS — TH-09: ما يُطلب من الجهة يُدفع في اليد، وباقي التقريب مسمّى';
 END $$;
 
--- TH-10 صُحّح ما وصل بعد أن أُكّد تسليمُ أسرةٍ على نصيبها الأوّل: ما زاد لها لا يُسلَّم ثانيةً، فيُطلب من الجهة مرّةً واحدة، ويُغلق
--- التحويل بعودته. ومن عاد نصيبُه في التحويل نفسه لا يبقى محبوساً. ونقصٌ اقتُرح قبل التصحيح لا يُؤكَّد بمبلغه القديم.
+-- TH-10 صُحّح ما وصل بعد أن أُكّد تسليمُ أسرةٍ على نصيبها الأوّل: ما زاد لها تسلّمه الجهة ثانيةً أو تعيده؛ وهنا تعيده: يُطلب
+-- منها مرّةً واحدة، ويُغلق التحويل بعودته. ومن عاد نصيبُه في التحويل نفسه لا يبقى محبوساً. ونقصٌ اقتُرح قبل التصحيح لا يُؤكَّد بمبلغه القديم.
 CREATE FUNCTION pg_temp.tell(_b UUID, _in NUMERIC, _cur TEXT, _code TEXT DEFAULT 'ok') RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM pg_temp.want('وصل ' || _in, 'owner', format('org_batch_received(%L, %L, %L, %L)', _b, public.transfer_today(), _in, _cur), _code);
@@ -359,8 +364,8 @@ BEGIN
     _b := pg_temp.send('REF-' || _x.cur, _x.cur); _d := ARRAY(SELECT pg_temp.row_for(_b, i) FROM generate_series(1, _x.n) i);
     PERFORM pg_temp.tell(_b, _x.first, _x.got); PERFORM pg_temp.give(_d[1], _x.due1, _x.got);
     PERFORM pg_temp.tell(_b, _x.later, _x.got);
-    -- وبعد التسليم لا يُنقَص ما وصل ولا تتغيّر عملته.
-    PERFORM pg_temp.tell(_b, _x.later - 1, _x.got, 'locked'); PERFORM pg_temp.tell(_b, _x.later, 'EUR', 'locked');
+    -- وبعد التسليم لا تتغيّر عملة ما وصل. ويُنقَص، فينتظر مديراً لم يشارك ولو قارب السعر، حتى يعود كاملاً أو يُقبل.
+    PERFORM pg_temp.tell(_b, _x.later - 1, _x.got); PERFORM pg_temp.tell(_b, _x.later, 'EUR', 'locked'); PERFORM pg_temp.tell(_b, _x.later, _x.got);
     FOR _i IN 2.._x.n LOOP PERFORM pg_temp.give(_d[_i], _x.due2, _x.got); END LOOP;
     IF (SELECT closed_at FROM public.transfer_batches WHERE id = _b) IS NOT NULL THEN RAISE EXCEPTION 'FAIL — أُغلق وعند الجهة % %', _x.rest, _x.got; END IF;
     PERFORM pg_temp.back_ok(format(_rest, _b, _t, 'BACK-' || _x.cur, 'أعادت الجهة ما زاد'), _x.rest, true);

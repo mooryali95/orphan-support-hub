@@ -259,9 +259,9 @@ BEGIN
   _b := pg_temp.send('REF-MP4'); _d := pg_temp.row_for(_b, 1);
   PERFORM pg_temp.want('وصل 95 من 99.99', 'owner', format('org_batch_received(%L, %L, 95, %L)', _b, _t, 'USD'), 'ok');
   PERFORM pg_temp.want('يُسلَّم ناقصاً', 'owner', pg_temp.hand(_d, 31.66, pg_temp.upload(_d)), 'ok');
-  PERFORM pg_temp.want('ولا يُؤكَّد قبل القبول', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'short_handover');
+  PERFORM pg_temp.want('ولا يُؤكَّد قبل القبول', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'received_unverified');
   PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'أخذ البنك المراسل رسمه وإشعاره عندي'), 'ok');
-  PERFORM pg_temp.want('لا يُسلَّم أكثرُ ممّا وصل', 'owner', pg_temp.hand(_d, 33.33, pg_temp.upload(_d)), 'over_received');
+  PERFORM pg_temp.want('لا يُسلَّم أكثرُ ممّا وصل', 'owner', pg_temp.hand(_d, 95.01, pg_temp.upload(_d)), 'over_received');
   FOR _x IN SELECT id FROM public.disbursements WHERE batch_id = _b ORDER BY id LOOP
     PERFORM pg_temp.is('النصيب', public.transfer_row_due(_x.id)::text, '31.66');
     PERFORM pg_temp.want('تسليم النصيب', 'owner', pg_temp.hand(_x.id, 31.66, pg_temp.upload(_x.id)), 'ok');
@@ -563,11 +563,12 @@ BEGIN
   _r := (pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 70, %L)', _d, _t, 'BK-MP19', 'لم تُوجد الأسرة'))->>'id')::uuid;
   PERFORM pg_temp.want('عاد 70', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'رأيته في الحساب'), 'ok');
   PERFORM pg_temp.want('سُلّم الثاني', 'owner', pg_temp.hand(_e, 100, pg_temp.upload(_e)), 'ok');
-  PERFORM pg_temp.seen(_e); PERFORM pg_temp.want('وأُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _e), 'ok');
+  PERFORM pg_temp.seen(_e); PERFORM pg_temp.want('ولا يُؤكَّد قبل القبول', 'confirmer', format('transfer_confirm_delivery(%L)', _e), 'received_unverified');
   PERFORM pg_temp.is('بقي في الحساب عشرة', (SELECT x.undistributed::text FROM public.transfer_batch_balance(_b) x), '10.00');
   PERFORM pg_temp.is('لا يُدعى المعتمِد إلى خطوةٍ تُرفض', pg_temp.turn('approver', _b), NULL);
   PERFORM pg_temp.is('يُدعى من لم يشارك ليقبل', pg_temp.turn('approver2', _b), 'accept');
   PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok');
+  PERFORM pg_temp.want('ثم يُؤكَّد', 'confirmer', format('transfer_confirm_delivery(%L)', _e), 'ok');
   PERFORM pg_temp.is('ثم المعتمِد', pg_temp.turn('approver', _b), 'gap');
   PERFORM pg_temp.want('وخطوتُه تُقبل', 'approver', format('transfer_shortfall_propose(%L, %L)', _d, 'رسمٌ أخذه البنك'), 'ok');
   RAISE NOTICE 'PASS MP-19 لا يُدعى أحدٌ إلى نقصٍ لم يُقبل أصلُه';
@@ -1001,7 +1002,7 @@ BEGIN
   _b := pg_temp.send('REF-MP28'); _d := pg_temp.row_for(_b, 1); _e := pg_temp.row_for(_b, 2);
   BEGIN
     PERFORM pg_temp.want('وصل كاملاً', 'owner', format('org_batch_received(%L, %L, 100, %L)', _b, _t, 'USD'), 'ok');
-    PERFORM pg_temp.want('سنتٌ زائد لأسرة', 'owner', pg_temp.hand(_d, 50.01, pg_temp.upload(_d)), 'over_received');
+    PERFORM pg_temp.want('أكثرُ ممّا وصل', 'owner', pg_temp.hand(_d, 100.01, pg_temp.upload(_d)), 'over_received');
     PERFORM pg_temp.want('نصيبها', 'owner', pg_temp.hand(_d, 50, pg_temp.upload(_d)), 'ok');
     PERFORM pg_temp.want('ونصيب الأخرى', 'owner', pg_temp.hand(_e, 50, pg_temp.upload(_e)), 'ok');
     PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
@@ -1023,7 +1024,7 @@ BEGIN
   -- وعُرفت الأنصبة قبل التسليم: باقي التقريب وحده يزيد لأسرة، ونصيبُ الأخرى كما هو.
   PERFORM pg_temp.want('وصل بعملةٍ أخرى', 'owner', format('org_batch_received(%L, %L, 31001, %L)', _b, _t, 'LKR'), 'ok');
   PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok');
-  PERFORM pg_temp.want('أكثر من نصيبها والباقي', 'owner', pg_temp.hand(_d, 15502, pg_temp.upload(_d), 'LKR'), 'over_received');
+  PERFORM pg_temp.is('أكثر من نصيبها والباقي يُكتب ويُسأل عنه', pg_temp.as_user('owner', pg_temp.hand(_d, 15502, pg_temp.upload(_d), 'LKR'))->>'waits', 'over');
   PERFORM pg_temp.want('نصيبها والروبية الباقية', 'owner', pg_temp.hand(_d, 15501, pg_temp.upload(_d), 'LKR'), 'ok');
   PERFORM pg_temp.is('ونصيب الأخرى كما هو', public.transfer_row_due(_e)::text, '15500.00');
   RAISE NOTICE 'PASS MP-28 ما يُسلَّم لأسرةٍ لا يأكل نصيب أخرى، ولمن سبق طريقٌ يُغلق بها';
