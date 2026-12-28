@@ -29,6 +29,7 @@ vi.mock("@tanstack/react-router", () => ({
     useSearch: () => nav.search,
     useNavigate: () => () => undefined,
     useRouteContext: () => ({}),
+    useParams: () => ({ orphanId: "11111111-1111-4111-8111-111111111111" }),
   }),
 }));
 vi.mock("@tanstack/react-start", () => ({
@@ -381,5 +382,31 @@ describe("صفحة الطفل قبل المبلغ", () => {
     expect(ar).toMatch(/محجوزٌ الآن.*شاهد الأطفال المنتظرين/s);
     expect(ar).not.toMatch(/قيد التحقّق|مراجعة/);
     expect(await text(createElement(OfferNote, { kind: "gave_once" }))).toMatch(/كلّ شهر/);
+  });
+
+  it("وبقيّةٌ لا تُدفع (93 دُفع منها 92.59) لا تُعرض حاجةً: اكتمل، بالصفحة كلّها", async () => {
+    const { Route: Child } = await import("@/routes/orphans.$orphanId");
+    const child = (Child as unknown as { component: ComponentType }).component;
+    const orphan = {
+      id: ID,
+      code: "C-7",
+      display_name: "سلمى",
+      monthly_need: 93,
+      funded_monthly: 92.59,
+      currency: "EUR",
+      status: "fully_sponsored",
+      country: "Senegal",
+      needs: [],
+    };
+    const page = (o: ChildOffer, locale: Locale) =>
+      text(createElement(child), undefined, locale, (qc) => {
+        qc.setQueryData(["orphan", ID], { orphan, failed: false });
+        qc.setQueryData(["child-offer", ID, undefined], o);
+      });
+    const full = offer({ need: 93, currency: "EUR", room: 0, state: "full", guest: false });
+    expect(await page(full, "ar")).toMatch(/اكتملت تغطية الاحتياج الشهري/);
+    expect(await page(full, "en")).toMatch(/fully covered/);
+    for (const l of ["ar", "en"] as const)
+      expect(await page(full, l)).not.toMatch(/والمتبقي|still needed/);
   });
 });

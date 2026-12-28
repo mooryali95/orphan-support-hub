@@ -825,7 +825,7 @@ function OrphanDetail() {
                 </p>
                 <CrossingProgress percent={percent} className="mt-4" />
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {surplus > 0
+                  {surplus > 0 || offer?.state === "full"
                     ? t.covered
                     : remaining > 0 && remaining < gap
                       ? t.paidNow(formatMoney(remaining, orphan.currency, locale))
