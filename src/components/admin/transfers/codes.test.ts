@@ -65,7 +65,7 @@ describe("رموز التحويل", () => {
   it("كلّ رمزٍ تعيده دوالّ التحويل في القاعدة له نصّ", () => {
     const dir = "supabase/migrations";
     const sql = readdirSync(dir)
-      .filter((f) => /^2026123020[23]|^20261230210/.test(f))
+      .filter((f) => /^2026123020[23]|^20261230210|^20261230400000/.test(f))
       .map((f) => readFileSync(`${dir}/${f}`, "utf8"))
       .join("\n");
     const found = new Set([...sql.matchAll(/transfer_no\('([a-z_]+)'/g)].map((m) => m[1] ?? ""));

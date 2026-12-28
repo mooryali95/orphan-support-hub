@@ -92,6 +92,11 @@ export const TRANSFER_CODES = [
   "rows_open",
   "nothing_left",
   "gap_changed",
+  // طلبُ كفالةٍ لم يُدفع
+  "nothing_recorded",
+  "money_recorded",
+  "not_pending",
+  "page_open",
   // ما لا اسم له
   "failed",
 ] as const;

@@ -221,6 +221,11 @@ BEGIN
     PERFORM pg_temp.need((SELECT status FROM public.guest_supports WHERE id = CASE _i WHEN 1 THEN _g2 ELSE _g1 END) = 'cancelled', 'بقيت صفحته الأخرى');
     _r := pg_temp.fo_guest_paid(CASE _i WHEN 1 THEN _g2 ELSE _g1 END, 'of9' || _i || '@example.test');
     PERFORM pg_temp.need(_r->>'reason' = 'paid_twice', 'دفع مرّتين وقيل سبقك غيرك', _r::text);
+    -- وإيصاله يقول ذلك، ولا يقول إن الطفل لم يعد متاحاً.
+    _r := public.public_guest_receipt(CASE _i WHEN 1 THEN _g2 ELSE _g1 END, pg_temp.fo_token(CASE _i WHEN 1 THEN _g2 ELSE _g1 END));
+    PERFORM pg_temp.need(COALESCE((_r->>'paid_twice')::boolean, false), 'إيصال الدفعة الثانية', _r::text);
+    _r := public.public_guest_receipt(CASE _i WHEN 1 THEN _g1 ELSE _g2 END, pg_temp.fo_token(CASE _i WHEN 1 THEN _g1 ELSE _g2 END));
+    PERFORM pg_temp.need((_r->>'reserved')::boolean AND NOT (_r->>'paid_twice')::boolean, 'إيصال الدفعة الأولى', _r::text);
   END LOOP;
   RAISE NOTICE 'PASS — صفحتا الجهاز الواحد لشخصٍ واحد، وغيرُه يُردّ قبل الدفع، ومن دفع مرّتين يُسمّى باسمه';
 END $$;
@@ -325,6 +330,29 @@ BEGIN
   PERFORM pg_temp.need(pg_temp.fo_guest(_c, 'd13') ~ '^[0-9a-f]{8}-', 'الطفل خالٍ ولا يدخله ضيف');
   PERFORM pg_temp.need(pg_temp.fo_open(_b, 'card') = 'child_taken', 'فُتحت له صفحةٌ على طفلٍ كلُّه لضيف');
   RAISE NOTICE 'PASS — ما رآه صاحب الطلب ثابت، والزيادة لا تأخذ مكان غيره';
+END $$;
+
+-- ١٣) ما سُجّل من مالٍ يجده المدير الثاني أوّلاً، وإن أغلق صاحبه طلبه أو سبقته مئة صفحةٍ مهجورة.
+DO $$
+DECLARE _c UUID := pg_temp.child('14'); _told UUID; _got UUID; _d UUID := pg_temp.who('admin1'); _x JSONB; _in BOOLEAN;
+BEGIN
+  FOR _i IN 1..101 LOOP
+    _got := pg_temp.fo_ask(pg_temp.who('ali'), pg_temp.child('14.' || _i), 100)::uuid;
+    UPDATE public.sponsorships SET created_at = now() - interval '90 days' WHERE id = _got;
+  END LOOP;
+  _told := pg_temp.fo_ask(pg_temp.who('badr'), _c, 10)::uuid; PERFORM pg_temp.fo_open(_told, 'bank');
+  _got := pg_temp.fo_ask(pg_temp.who('ali'), pg_temp.child('15'), 100)::uuid; PERFORM pg_temp.fo_open(_got, 'bank');
+  PERFORM pg_temp.fo_as(_d, format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _got, 'USD', public.transfer_today(), 'OF-13'));
+  PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_cancel_sponsorship(%L)', _got));
+  PERFORM pg_temp.need((SELECT status = 'cancelled' FROM public.sponsorships WHERE id = _got), 'لم يُلغَ');
+  _x := pg_temp.fo_as(pg_temp.who('admin2'), 'admin_awaiting_transfers()');
+  PERFORM pg_temp.need(_x->'rows'->0 @> jsonb_build_object('id', _got, 'mark', 'recorded') AND EXISTS (SELECT 1 FROM jsonb_array_elements(_x->'rows') WITH ORDINALITY r(v, n) WHERE v->>'id' = _told::text AND v->>'mark' = 'announced'
+    AND n < (SELECT min(o.n) FROM jsonb_array_elements(_x->'rows') WITH ORDINALITY o(v, n) WHERE o.v->>'mark' = 'asked')), 'المسجَّل ثم المُعلَن ثم الباقي', _x::text);
+  PERFORM pg_temp.need((_x->>'total')::int >= jsonb_array_length(_x->'rows') AND jsonb_array_length(_x->'rows') <= 100, 'العدد');
+  PERFORM pg_temp.need(pg_temp.fo_as(pg_temp.who('ali'), 'admin_awaiting_transfers()')->>'state' = '42501', 'قرأها غيرُ مدير');
+  _in := pg_temp.fo_as(pg_temp.who('admin2'), 'admin_decision_inbox()')::text LIKE '%' || _got || '%';
+  PERFORM pg_temp.need(_in, 'مالٌ وصل ولا يظهر في صندوق القرارات');
+  RAISE NOTICE 'PASS — ما سُجّل من مالٍ أوّلُ القائمة وفي الصندوق وإن أُغلق طلبه';
 END $$;
 DO $$ BEGIN RAISE NOTICE '── جميع فحوص الكافل الواحد اجتازت ──'; END $$;
 ROLLBACK;

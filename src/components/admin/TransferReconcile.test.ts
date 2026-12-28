@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
@@ -24,7 +25,7 @@ const { RECONCILE_COPY } = await import("./transfer-reconcile-copy");
 const c = RECONCILE_COPY.ar;
 
 const ID = "11111111-1111-4111-8111-111111111111";
-function show(recorded: "mine" | "other" | null) {
+function page(recorded: "mine" | "other" | null, more: Record<string, unknown> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(
     ["decision-context", "transfer", ID],
@@ -41,15 +42,21 @@ function show(recorded: "mine" | "other" | null) {
       name: "ليلى",
       awaiting: true,
       recorded,
+      status: "pending_payment",
+      ...more,
     }),
   );
-  return renderToStaticMarkup(
-    createElement(
-      QueryClientProvider,
-      { client },
-      createElement(TransferReconcile, { sponsorshipId: ID }),
-    ),
+  return createElement(
+    QueryClientProvider,
+    { client },
+    createElement(TransferReconcile, { sponsorshipId: ID }),
   );
+}
+const show = (recorded: "mine" | "other" | null) => renderToStaticMarkup(page(recorded));
+/** الصفحة بعد أن وصل ما يُحمَّل عند الطلب */
+async function whole(recorded: "mine" | "other" | null, more?: Record<string, unknown>) {
+  const { prelude } = await prerender(page(recorded, more));
+  return new Response(prelude as unknown as ReadableStream).text();
 }
 
 describe("مطابقة تحويل الكافل: شخصان", () => {
@@ -71,6 +78,37 @@ describe("مطابقة تحويل الكافل: شخصان", () => {
     const html = show("mine");
     expect(html).toContain(c.mine);
     expect(html).not.toMatch(/<input|<button/);
+  });
+
+  it("سبقه غيره إلى الطفل: لا يُقال لأحدٍ إنّ الكفالة تبدأ، بل يُردّ إلى صاحبه", async () => {
+    const back = { goes_back: true };
+    expect(await whole(null, back)).toContain(c.back2);
+    const second = await whole("other", back);
+    expect(second).toContain(c.secondBack);
+    expect(second).toContain(c.confirmBack);
+    const mine = await whole("mine", back);
+    expect(mine).toContain(c.mineBack);
+    for (const html of [second, mine]) {
+      expect(html).not.toContain(c.confirm);
+      expect(html).not.toContain("بدأت الكفالة");
+      expect(html).not.toContain("تبدأ الكفالة");
+    }
+    expect(second).not.toContain(c.back2);
+  });
+
+  it("ما سُجّل على غير صاحبه يُسحب، ولمن سجّله أيضاً. وما لم يصل منه شيء يُغلق طلبه", async () => {
+    for (const who of ["mine", "other"] as const) {
+      const html = await whole(who);
+      expect(html).toContain(c.withdraw);
+      expect(html).not.toContain(c.end);
+    }
+    const none = await whole(null);
+    expect(none).toContain(c.end);
+    expect(none).not.toContain(c.withdraw);
+    // أُغلق من قبل: لا يُغلق ثانية، وما يصل منه يُسجَّل
+    const ended = await whole(null, { status: "cancelled", goes_back: true });
+    expect(ended).not.toContain(c.end);
+    expect(ended).toContain(c.record);
   });
 
   it("المتوقَّع بعملة ما يدفعه الكافل، وبهللاته", () => {

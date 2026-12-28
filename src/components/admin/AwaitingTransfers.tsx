@@ -1,15 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useRef, useState } from "react";
-import { PanelState } from "@/components/admin/PanelState";
+import { lazy, Suspense, useRef, useState } from "react";
+import { PanelSkeleton, PanelState } from "@/components/admin/PanelState";
 import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { defineCopy, useCopy } from "@/lib/locale";
 import { Button } from "@/components/ui/button";
 import { listAwaitingTransfers } from "@/lib/manual-payments.functions";
-import { TransferReconcile } from "@/components/admin/TransferReconcile";
 import { focusFirst } from "@/lib/focus-first";
 import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { Name } from "@/components/kit/Name";
+
+const TransferReconcile = lazy(() =>
+  import("@/components/admin/TransferReconcile").then((m) => ({ default: m.TransferReconcile })),
+);
 
 /**
  * تحويلات بانتظار التأكيد.
@@ -27,6 +30,11 @@ const COPY = defineCopy("components/admin/AwaitingTransfers", {
     monthly: "شهرياً",
     once: "لمرة واحدة",
     reference: (ref: string) => `مرجع ${ref}`,
+    mark: {
+      recorded: "سُجّل من كشف البنك، وينتظر مديراً ثانياً",
+      announced: "أخذ صاحبه بيانات التحويل",
+      asked: "لم يأخذ بيانات التحويل بعد",
+    },
     close: "إغلاق",
     reconcile: "مطابقة التحويل",
   },
@@ -38,6 +46,11 @@ const COPY = defineCopy("components/admin/AwaitingTransfers", {
     monthly: "monthly",
     once: "one time",
     reference: (ref: string) => `Reference ${ref}`,
+    mark: {
+      recorded: "Recorded from the bank statement, waits for a second admin",
+      announced: "The sponsor took the bank details",
+      asked: "Bank details not taken yet",
+    },
     close: "Close",
     reconcile: "Match transfer",
   },
@@ -62,7 +75,7 @@ export function AwaitingTransfers() {
   return (
     <section>
       <h2 ref={title} tabIndex={-1} className="text-lg font-bold focus:outline-none">
-        {t.title(rows.length)}
+        {t.title(data?.allowed ? data.total : 0)}
       </h2>
       <div className="mt-4 space-y-3">
         <PanelState
@@ -83,15 +96,21 @@ export function AwaitingTransfers() {
           >
             <div className="flex-1">
               <p className="font-bold">
-                <Name>{r.orphanName}</Name>
+                <Name>{r.name}</Name>
               </p>
               <p className="text-muted-foreground mt-1 text-xs">
                 {[
-                  r.orphanCode,
+                  r.code,
                   `${formatMoneyPaid(r.amount, r.currency)} ${r.type === "monthly" ? t.monthly : t.once}`,
-                  t.reference(r.reference),
-                  formatDate(r.createdAt),
+                  // المرجع الذي يراه الكافل في صفحة التحويل
+                  t.reference(r.id.slice(0, 8).toUpperCase()),
+                  formatDate(r.created_at),
                 ].join(" · ")}
+              </p>
+              <p
+                className={r.mark === "recorded" ? "mt-1 text-small font-bold" : "mt-1 text-small"}
+              >
+                {t.mark[r.mark]}
               </p>
             </div>
             <Button
@@ -104,13 +123,15 @@ export function AwaitingTransfers() {
             </Button>
             {open === r.id && (
               <div className="basis-full">
-                <TransferReconcile
-                  sponsorshipId={r.id}
-                  onDone={() => {
-                    setOpen(null);
-                    focusFirst(() => [title.current, document.getElementById("transfers-title")]);
-                  }}
-                />
+                <Suspense fallback={<PanelSkeleton shape="block" />}>
+                  <TransferReconcile
+                    sponsorshipId={r.id}
+                    onDone={() => {
+                      setOpen(null);
+                      focusFirst(() => [title.current, document.getElementById("transfers-title")]);
+                    }}
+                  />
+                </Suspense>
               </div>
             )}
           </div>

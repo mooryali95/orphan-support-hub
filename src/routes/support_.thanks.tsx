@@ -103,6 +103,8 @@ const COPY = defineCopy("routes/support.thanks", {
     monthlyClaimTitle: "سجّل الآن لتتعرّف على من تكفله وتتابع كفالته",
     monthlyReview:
       "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. فريقنا يراجع دفعتك يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
+    paidTwice:
+      "دفعت لهذا الطفل من قبل بهذا البريد، ومكانه محفوظٌ لك. لم نحصّل منك شيئاً بعد هذه الدفعة الثانية، وفريقنا يراجعها يدوياً، ويمكنك أن تطلب منه استردادها كاملة.",
     cancelMonthly: "ألغِ الكفالة الشهرية",
     cancelConfirm: "تأكيد الإلغاء",
     cancelNote: "يبقى الشهر الأوّل دعماً لبلد الطفل، ولا نحصّل بعده شيئاً.",
@@ -182,6 +184,8 @@ const COPY = defineCopy("routes/support.thanks", {
     monthlyClaimTitle: "Sign up now to meet who you sponsor and follow the sponsorship",
     monthlyReview:
       "This child was no longer available when your payment arrived, and nothing more was charged. Our team is reviewing your payment by hand, and you can ask it for a full refund.",
+    paidTwice:
+      "You had already paid for this child with this email, and the child is still kept for you. Nothing was charged after this second payment. Our team is reviewing it by hand, and you can ask it for a full refund.",
     cancelMonthly: "Cancel the monthly sponsorship",
     cancelConfirm: "Confirm cancellation",
     cancelNote:
@@ -542,7 +546,9 @@ function GuestThanks() {
       {receipt?.status === "cancelled" && <StatusLine text={t.cancelled} />}
       {receipt?.status === "disputed" && <StatusLine text={t.disputed} />}
       {receipt?.status === "needs_review" && (
-        <StatusLine text={monthly ? t.monthlyReview : t.needsReview} />
+        <StatusLine
+          text={!monthly ? t.needsReview : receipt.paid_twice ? t.paidTwice : t.monthlyReview}
+        />
       )}
       {monthly && receipt?.reserved && stage !== "linked" && cancelStage !== "done" && (
         <div className="mt-4 rounded-xl border bg-card p-4 text-sm leading-7" data-guest-reserved>

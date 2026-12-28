@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { paidTerms } from "@/lib/sponsorship-terms";
+import { callRpc } from "@/lib/rpc-call";
 
 /**
  * تأكيد التحويل البنكي يدوياً.
@@ -11,54 +11,33 @@ import { paidTerms } from "@/lib/sponsorship-terms";
  * يسلك نفس مسار الـwebhook تماماً: دفعة مدفوعة، ثم تفعيل العقد، ثم
  * إعلان الكافل — فلا يختلف أثر التحويل البنكي عن أثر البطاقة.
  *
- * الصلاحية تُفحص بعميل المستخدم قبل أي كتابة بـservice_role.
+ * الصلاحية تُفحص في القاعدة بعميل المستخدم، ولا مفتاح خدمةٍ هنا.
  */
 
-async function assertAdmin(supabase: unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data } = await (supabase as any).rpc("is_admin");
-  return data === true;
-}
+/** `mark`: سجّله مديرٌ وينتظر الثاني، أو أخذ صاحبه بيانات التحويل، أو طلبٌ لم يُدفع بعد. */
+export type AwaitingTransfer = {
+  id: string;
+  amount: number;
+  currency: string;
+  type: string;
+  created_at: string;
+  name: string;
+  code: string;
+  mark: "recorded" | "announced" | "asked";
+};
 
-/** الكفالات المعلّقة بانتظار تأكيد تحويل. */
+/** من ينتظر تحويلاً، والمال الذي وصل أوّلاً: ترتيبه وحدّه في القاعدة (`admin_awaiting_transfers`). */
 export const listAwaitingTransfers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    if (!(await assertAdmin(context.supabase))) return { allowed: false as const };
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { withPayments } = await import("@/integrations/supabase/types.extra");
-
-    const { data, error } = await withPayments(supabaseAdmin)
-      .from("sponsorships")
-      .select(
-        // شروط الدفع ليست في الأنواع المولَّدة بعد.
-        "id, amount, currency, charge_amount, charge_currency, type, created_at, orphans(display_name, code)" as "id, amount, currency, type, created_at, orphans(display_name, code)",
-      )
-      .eq("status", "pending_payment")
-      .order("created_at", { ascending: true })
-      .limit(100);
-
-    if (error) return { allowed: true as const, rows: [] };
-
-    const rows = (data ?? []).map((s) => {
-      const orphan = s.orphans as { display_name?: string; code?: string } | null;
-      const paid = paidTerms(s);
-      return {
-        id: s.id,
-        // ما اتُّفق على دفعه: به يُطابَق التحويل (`confirm_manual_transfer`).
-        amount: paid.amount,
-        currency: paid.currency,
-        type: s.type,
-        createdAt: s.created_at,
-        orphanName: orphan?.display_name ?? "—",
-        orphanCode: orphan?.code ?? "—",
-        // نفس المرجع الذي يراه الكافل في صفحة التحويل.
-        reference: s.id.slice(0, 8).toUpperCase(),
-      };
-    });
-
-    return { allowed: true as const, rows };
+    const res = await callRpc<{ total: number; rows: AwaitingTransfer[] }>(
+      context.supabase,
+      "admin_awaiting_transfers",
+    );
+    if (res.ok) return { allowed: true as const, ...res.data };
+    if (res.error.includes("admin_only")) return { allowed: false as const };
+    // تعذّر، لا «فارغة»: الشاشة تقول ذلك وتعيد.
+    throw new Error("admin_awaiting_transfers");
   });
 
 /**
@@ -98,7 +77,7 @@ export const confirmManualTransfer = createServerFn({ method: "POST" })
           fn: string,
           args: Record<string, unknown>,
         ) => PromiseLike<{
-          data: { state?: string } | null;
+          data: { state?: string; returned?: boolean } | null;
           error: { code?: string; message: string; hint?: string } | null;
         }>;
       }
@@ -113,7 +92,11 @@ export const confirmManualTransfer = createServerFn({ method: "POST" })
     });
     // شخصان (LB-TRANSFER): الأوّل يُسجّل، وغيره يؤكّد بالقيم نفسها.
     if (!error)
-      return { ok: true as const, state: res?.state === "recorded" ? "recorded" : "confirmed" };
+      return {
+        ok: true as const,
+        // `returned`: سبقه غيره إلى الطفل أو أُغلق طلبه، فقُيّد ما وصل ليُردّ إليه ولم تبدأ كفالة.
+        state: res?.state === "recorded" ? "recorded" : res?.returned ? "returned" : "confirmed",
+      } as const;
     if (error.hint === "second_approver_required")
       return { ok: false as const, code: "same_person" as const };
     return { ok: false as const, code: CONFIRM_REFUSALS[error.code ?? ""] ?? ("failed" as const) };
