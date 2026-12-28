@@ -11,6 +11,7 @@
 -- SL-6 مواعيد التذاكر لوقتٍ لا يُحسب، والدولة برمزها في المقاييس والتحليلات.
 -- SL-7 قائمةٌ تُقرأ مرّتين بترتيبٍ واحد.
 -- SL-8 من كتب من /contact وحده يُعثر عليه ويُعرض، والعنوان الواحد معلَّم بلا دمج، والبلاغ وحده لا يُعثر عليه.
+-- SL-9 كلُّ حالٍ لكفالة، وما تقبله القاعدة من صاحبها فيها: الجدول الذي تُفحص به صفحة إدارتها.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/transfer-fixture.sql
@@ -419,7 +420,9 @@ BEGIN
                 WHEN _s.cancel_requested_at IS NOT NULL THEN 'دفع بعد أن طلب إنهاءها' ELSE 'دفع فعادت جارية' END;
   ELSIF _what = 'amount' THEN
     BEGIN PERFORM pg_temp.as_user('sponsor', format('sponsor_change_amount(%L, %s)', _sp, pg_temp.sl_pick('45', '50', '60')));
-    EXCEPTION WHEN SQLSTATE '55000' OR SQLSTATE '0A000' THEN RESET ROLE; RETURN NULL; END;
+    EXCEPTION WHEN SQLSTATE '55000' OR SQLSTATE '0A000' THEN RESET ROLE;
+      IF _s.cancel_requested_at IS NULL AND _s.provider_subscription_id IS NULL AND _s.status = 'paused' THEN PERFORM pg_temp.did('رُدّ تغييرُ المبلغ في يومها الأخير'); END IF;
+      RETURN NULL; END;
     RETURN 'تغيّر المبلغ';
   ELSIF _what = 'put' THEN
     -- ملفٌّ عليه كفالةٌ جارية لا يعود إلى المراجعة.
@@ -464,6 +467,8 @@ BEGIN
   IF _day IS NOT NULL AND _g.reserved_until <= now() THEN PERFORM pg_temp.did('مضى الحجز وصفحته مفتوحة'); END IF;
   PERFORM pg_temp.is('موعدُ المتابعة على الشاشة', _mine->>'continue_by', _day::text);
   PERFORM pg_temp.is('ولا شهرَ متعثّراً لبطاقةٍ رُفضت في صفحة المتابعة', _mine->>'past_due_month', NULL);
+  PERFORM pg_temp.is('ويومُها الأخير', COALESCE(_mine ? 'last_day', false)::text, (_s.status = 'paused' AND _s.provider_subscription_id IS NULL AND _g.reserved_until <= now())::text);
+  IF _what = 'amount' AND (_before->'sponsorships'->0) ? 'continue_by' AND _day IS NULL THEN RAISE EXCEPTION 'FAIL — غيّر المبلغ فذهب ما كان له أن يتابعه'; END IF;
   -- المانع لا يغيّر شيئاً يقرؤه صاحبها.
   IF _what IN ('put', 'lift') AND _s.provider_subscription_id IS NULL THEN PERFORM pg_temp.is('ما يراه بعد المانع', _state::text, _before::text); END IF;
   -- المزوّد: لا اشتراكَ حيّاً على كفالةٍ انتهت أو طُلب إنهاؤها إلا وهو في دور الإلغاء، ولا يُوعد صاحبُه أن الخصم انتهى وهو حيّ.
@@ -543,7 +548,7 @@ BEGIN
   END LOOP;
   IF _lives >= 60 THEN
     SELECT array_agg(x) INTO _all FROM unnest(ARRAY['طُلب إنهاؤها', 'فُتحت الصفحة', 'فُتحت الصفحة بمبلغٍ آخر', 'رُفض مبلغٌ أقلّ من المنشور', 'رُفضت بطاقته', 'رُفضت بطاقته بعد أن طلب إنهاءها', 'مضى الحجز وصفحته مفتوحة', 'دفع فعادت جارية', 'دفع بعد أن طلب إنهاءها',
-      'دفع بعد أن انتهت', 'وصل خبرُ دفعه بعد أن انتهت', 'دفع صفحةً ثانية', 'مضى وقت', 'وُضع المانع', 'رُفع المانع', 'تغيّر المبلغ', 'أُلغي اشتراكٌ لدى المزوّد', 'لم يجب المزوّد', 'انتهت مدّتها', 'قيل له إن مدّتها انتهت']) x
+      'دفع بعد أن انتهت', 'وصل خبرُ دفعه بعد أن انتهت', 'دفع صفحةً ثانية', 'مضى وقت', 'وُضع المانع', 'رُفع المانع', 'تغيّر المبلغ', 'رُدّ تغييرُ المبلغ في يومها الأخير', 'أُلغي اشتراكٌ لدى المزوّد', 'لم يجب المزوّد', 'انتهت مدّتها', 'قيل له إن مدّتها انتهت']) x
      WHERE NOT EXISTS (SELECT 1 FROM sl_did d WHERE d.what = x);
     IF _all IS NOT NULL THEN RAISE EXCEPTION 'FAIL — خطواتٌ لم تقع مرّة، فلا تفحص شيئاً: %', _all; END IF;
   END IF;
@@ -856,6 +861,98 @@ BEGIN
     END LOOP;
   END LOOP;
   RAISE NOTICE 'PASS — SL-8: من كتب من النموذج يُعثر عليه مقنّعاً، والعنوان الواحد معلَّم بلا دمج، والبلاغ لا يُعثر عليه';
+END $$;
+ROLLBACK TO sl;
+
+-- ---------------------------------------------------------------- SL-9
+-- كلُّ حالٍ تعيدها القاعدة لصاحب كفالة، وما تقبله منه دوالُّها فيها. الجدول في fixtures/manage-actions.json: هنا يُقارَن بما
+-- تفعله القاعدة، وفي manage-actions.render.test.ts بما تعرضه صفحة إدارة الكفالة. فلا يُعرض زرٌّ تردّه القاعدة.
+\set manage `cat supabase/tests/fixtures/manage-actions.json`
+SELECT set_config('sl.manage', :'manage', true) \g /dev/null
+CREATE FUNCTION pg_temp.mg_scene(_state TEXT) RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE _me UUID := pg_temp.who('sponsor'); _child UUID := pg_temp.child(1); _sp UUID; _g UUID; _r RECORD; _base TEXT := split_part(_state, '، ثم ', 1);
+BEGIN
+  IF _base LIKE 'رُبطت بعد مهلتها%' THEN
+    _g := public.create_guest_child_support(_child, 50, 'USD', repeat('a', 64), NULL, 'SA', 'explicit');
+    UPDATE public.guest_supports SET provider = 'fake', provider_checkout_id = 'co-sl' WHERE id = _g;
+    PERFORM public.record_guest_payment(_g, 'fake', 'co-sl', 'pay-sl', 'cus', 'sub-sl', 'tw-sponsor@example.test', 50, 'USD', now() - interval '26 days');
+    PERFORM public.guest_subscription_stops_due(50), public.mark_guest_subscription_stop(_g, true, NULL);
+    _sp := (pg_temp.as_user('sponsor', format('claim_guest_support(%L)', repeat('a', 64)))->>'sponsorship_id')::uuid;
+    IF _base LIKE '%انقضى حجزها%' THEN UPDATE public.guest_supports SET reserved_until = now() - interval '1 minute' WHERE id = _g; END IF;
+    IF _base LIKE '%صفحتها مفتوحة%' THEN
+      INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_checkout_id, checkout_url)
+      VALUES (_sp, _me, 50, 'USD', 'pending', 'fake', 'co-again', 'https://pay.test/c');
+    END IF;
+  ELSE
+    PERFORM set_config('session_replication_role', 'replica', true);
+    IF _base LIKE 'طلبٌ%' THEN
+      INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency, status) VALUES (_me, _child, 50, 'USD', 'pending_payment') RETURNING id INTO _sp;
+    ELSE
+      _g := pg_temp.tf_paid(_child, 50, 'USD', CASE WHEN _base LIKE '%لم يُدفع شهرها%' THEN pg_temp.last_month() ELSE public.transfer_today() END, _me, CASE WHEN _base LIKE '%بالبطاقة%' THEN 'fake' ELSE 'manual' END);
+      UPDATE public.sponsorships s SET status = 'active' FROM public.sponsorship_payments p WHERE p.id = _g AND s.id = p.sponsorship_id RETURNING s.id INTO _sp;
+    END IF;
+    IF _base LIKE '%بالبطاقة%' THEN UPDATE public.sponsorships SET provider = 'fake', provider_subscription_id = 'sub-sl' WHERE id = _sp; END IF;
+    PERFORM set_config('session_replication_role', 'origin', true);
+    IF _base LIKE '%بالبطاقة%' THEN PERFORM public.billing_state_apply(_sp, 'fake', 'cus', 'active', NULL, now() - interval '40 minutes', 'sub-sl'); END IF;
+    IF _base LIKE '%أوقفها صاحبها%' THEN PERFORM pg_temp.as_user('sponsor', format('sponsor_pause_sponsorship(%L, 1)', _sp)); END IF;
+    IF _base LIKE '%أُوقفت عند المزوّد%' THEN PERFORM public.record_provider_subscription_state(_sp, 'paused', 'sub-sl', now()); END IF;
+    IF _base LIKE '%أوقفنا خصمها%' OR _base LIKE '%زال ما أوقفه%' THEN
+      UPDATE public.sponsorship_billing SET next_charge_on = now() + interval '2 days' WHERE sponsorship_id = _sp;
+      INSERT INTO public.orphan_freezes (orphan_id, reason, frozen_by) VALUES (_child, 'سبب', pg_temp.who('officer'));
+      PERFORM public.transfer_charge_stop_tick();
+      FOR _r IN SELECT * FROM public.charge_pauses_due() LOOP PERFORM public.mark_charge_pause_result(_r.stop_id, _r.action, 'ok'); END LOOP;
+      IF _base LIKE '%زال ما أوقفه%' THEN DELETE FROM public.orphan_freezes WHERE orphan_id = _child; PERFORM public.transfer_charge_stop_tick(); END IF;
+    END IF;
+    IF _base LIKE '%لم يُدفع شهرها%' THEN PERFORM public.record_provider_failure(_sp, 'fake', 'evt-sl', NULL, NULL, NULL, NULL, 'past_due', now(), 'sub-sl', now()); END IF;
+    IF _base LIKE '%ولها اشتراكٌ ثانٍ%' THEN INSERT INTO public.money_issues (kind, sponsorship_id, status, provider, detail) VALUES ('second_subscription', _sp, 'open', 'fake', '{}'); END IF;
+  END IF;
+  IF _base LIKE '%بعملةٍ أخرى%' THEN
+    PERFORM set_config('session_replication_role', 'replica', true);
+    UPDATE public.sponsorships SET (charge_currency, charge_amount, fx_pair, fx_rate, fx_as_of, fx_source) = ROW ('EUR', 45, 'EUR/USD', 1.1111, current_date, 'test') WHERE id = _sp;
+    PERFORM set_config('session_replication_role', 'origin', true);
+  END IF;
+  IF _state LIKE '%، ثم انتهت مدّتها' THEN PERFORM public.guest_release_lapsed_resumes(); END IF;
+  IF _state LIKE '%، ثم أنهاها' THEN PERFORM pg_temp.as_user('sponsor', format('sponsor_cancel_sponsorship(%L)', _sp)); END IF;
+  RETURN _sp;
+END $$;
+-- هل تقبله القاعدة الآن؟ يُجرَّب ويُتراجع عنه. و«تابع الكفالة» لمن رُبطت بعد مهلتها صفحةُ دفعٍ تفتحها `startCheckout` بحكم `claimed_late`.
+CREATE FUNCTION pg_temp.mg_accepts(_sp UUID, _what TEXT) RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE _j JSONB;
+BEGIN
+  IF _what = 'continue' THEN
+    IF EXISTS (SELECT 1 FROM public.claimed_late(_sp) l WHERE l.continue_by IS NOT NULL) THEN RETURN true; END IF;
+    _j := public.charge_resume_begin(_sp, pg_temp.who('sponsor'));
+    IF _j->>'code' <> 'not_released' THEN RAISE EXCEPTION 'FAIL — رفضٌ لا يُعرف: %', _j; END IF;
+  ELSE
+    _j := pg_temp.as_user('sponsor', format((CASE _what WHEN 'pause' THEN 'sponsor_pause_sponsorship(%L, 1)' WHEN 'resume' THEN 'sponsor_resume_sponsorship(%L)'
+                                               WHEN 'amount' THEN 'sponsor_change_amount(%L, 40)' ELSE 'sponsor_cancel_sponsorship(%L)' END), _sp));
+  END IF;
+  RAISE EXCEPTION USING ERRCODE = 'ZZ004', MESSAGE = COALESCE((_j->>'ok')::boolean, true)::text;
+EXCEPTION WHEN SQLSTATE 'ZZ004' THEN RETURN SQLERRM::boolean;
+  WHEN SQLSTATE '55000' OR SQLSTATE '0A000' THEN RETURN false;
+END $$;
+DO $$
+DECLARE _row JSONB; _got JSONB; _state TEXT; _sp UUID; _n INTEGER := 0; _bad TEXT := '';
+BEGIN
+  PERFORM pg_temp.open_a('wamy_bears', pg_temp.last_month());
+  UPDATE auth.users SET email = 'tw-sponsor@example.test' WHERE id = pg_temp.who('sponsor');
+  FOR _row IN SELECT * FROM jsonb_array_elements(current_setting('sl.manage')::jsonb) LOOP
+    _state := _row->>'state'; _n := _n + 1;
+    BEGIN
+      _sp := pg_temp.mg_scene(_state);
+      SELECT jsonb_build_object('state', _state, 'status', s.status, 'charge', COALESCE(m.x->>'charge', 'on'),
+               'facts', (SELECT COALESCE(jsonb_agg(f ORDER BY i), '[]') FROM unnest(ARRAY['card', 'other_currency', 'paused_until', 'ending', 'continue_by', 'last_day', 'second_live', 'past_due'],
+                 ARRAY[s.provider_subscription_id IS NOT NULL, s.charge_currency IS NOT NULL, s.paused_until IS NOT NULL, s.cancel_effective_at IS NOT NULL,
+                       m.x ? 'continue_by', m.x ? 'last_day', g.j->'second' ? _sp::text, m.x->>'past_due_month' IS NOT NULL]) WITH ORDINALITY u(f, yes, i) WHERE yes),
+               'accepts', (SELECT COALESCE(jsonb_agg(a ORDER BY i), '[]') FROM unnest(ARRAY['pause', 'resume', 'amount', 'cancel', 'continue']) WITH ORDINALITY u(a, i) WHERE pg_temp.mg_accepts(_sp, a)))
+        INTO _got FROM public.sponsorships s CROSS JOIN LATERAL (SELECT pg_temp.as_user('sponsor', 'my_giving_state()') AS j) g
+        LEFT JOIN LATERAL (SELECT x FROM jsonb_array_elements(g.j->'sponsorships') x WHERE x->>'id' = _sp::text) m ON true WHERE s.id = _sp;
+      RAISE EXCEPTION USING ERRCODE = 'ZZ001', MESSAGE = _got::text;
+    EXCEPTION WHEN SQLSTATE 'ZZ001' THEN IF SQLERRM::jsonb <> _row THEN _bad := _bad || E'\n' || SQLERRM; END IF;
+    END;
+  END LOOP;
+  IF _bad <> '' THEN RAISE EXCEPTION 'FAIL — حالٌ في manage-actions.json غيرُ ما تعيده القاعدة، وهذا ما تعيده: %', _bad; END IF;
+  RAISE NOTICE 'PASS — SL-9: % حالاً لكفالة، وما تقبله القاعدة فيها هو ما في الجدول الذي تُفحص به صفحة إدارتها', _n;
 END $$;
 ROLLBACK TO sl;
 

@@ -1,0 +1,177 @@
+[
+  {
+    "state": "جاريةٌ بالتحويل",
+    "status": "active",
+    "charge": "on",
+    "facts": [],
+    "accepts": ["pause", "amount", "cancel"]
+  },
+  {
+    "state": "جاريةٌ بالتحويل بعملةٍ أخرى",
+    "status": "active",
+    "charge": "on",
+    "facts": ["other_currency"],
+    "accepts": ["pause", "cancel"]
+  },
+  {
+    "state": "جاريةٌ بالبطاقة",
+    "status": "active",
+    "charge": "on",
+    "facts": ["card"],
+    "accepts": ["cancel"]
+  },
+  {
+    "state": "جاريةٌ بالبطاقة لم يُدفع شهرها",
+    "status": "active",
+    "charge": "on",
+    "facts": ["card", "past_due"],
+    "accepts": ["cancel"]
+  },
+  {
+    "state": "جاريةٌ بالبطاقة ولها اشتراكٌ ثانٍ",
+    "status": "active",
+    "charge": "on",
+    "facts": ["card", "second_live"],
+    "accepts": ["cancel"]
+  },
+  {
+    "state": "طلبٌ لم يُدفع",
+    "status": "pending_payment",
+    "charge": "on",
+    "facts": [],
+    "accepts": ["amount", "cancel"]
+  },
+  {
+    "state": "طلبٌ لم يُدفع بعملةٍ أخرى",
+    "status": "pending_payment",
+    "charge": "on",
+    "facts": ["other_currency"],
+    "accepts": ["cancel"]
+  },
+  {
+    "state": "أوقفها صاحبها",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["paused_until"],
+    "accepts": ["resume", "amount", "cancel"]
+  },
+  {
+    "state": "أوقفنا خصمها، وهي بالبطاقة",
+    "status": "paused",
+    "charge": "stopped",
+    "facts": ["card"],
+    "accepts": ["cancel"]
+  },
+  {
+    "state": "زال ما أوقفه، وهي بالبطاقة",
+    "status": "paused",
+    "charge": "released",
+    "facts": ["card"],
+    "accepts": ["cancel", "continue"]
+  },
+  {
+    "state": "أُوقفت عند المزوّد، وهي بالبطاقة",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["card"],
+    "accepts": ["cancel"]
+  },
+  {
+    "state": "رُبطت بعد مهلتها",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["continue_by"],
+    "accepts": ["amount", "cancel", "continue"]
+  },
+  {
+    "state": "رُبطت بعد مهلتها بعملةٍ أخرى",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["other_currency", "continue_by"],
+    "accepts": ["cancel", "continue"]
+  },
+  {
+    "state": "رُبطت بعد مهلتها وصفحتها مفتوحة",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["continue_by"],
+    "accepts": ["amount", "cancel", "continue"]
+  },
+  {
+    "state": "رُبطت بعد مهلتها وانقضى حجزها وصفحتها مفتوحة",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["continue_by", "last_day"],
+    "accepts": ["cancel", "continue"]
+  },
+  {
+    "state": "رُبطت بعد مهلتها وانقضى حجزها ولم يمرّ المُطابِق",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["last_day"],
+    "accepts": ["cancel"]
+  },
+  {
+    "state": "جاريةٌ بالتحويل، ثم أنهاها",
+    "status": "active",
+    "charge": "on",
+    "facts": ["ending"],
+    "accepts": []
+  },
+  {
+    "state": "جاريةٌ بالبطاقة، ثم أنهاها",
+    "status": "active",
+    "charge": "on",
+    "facts": ["card", "ending"],
+    "accepts": []
+  },
+  {
+    "state": "أوقفها صاحبها، ثم أنهاها",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["paused_until", "ending"],
+    "accepts": ["resume"]
+  },
+  {
+    "state": "أوقفنا خصمها، وهي بالبطاقة، ثم أنهاها",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["card", "ending"],
+    "accepts": []
+  },
+  {
+    "state": "زال ما أوقفه، وهي بالبطاقة، ثم أنهاها",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["card", "ending"],
+    "accepts": []
+  },
+  {
+    "state": "رُبطت بعد مهلتها، ثم أنهاها",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["ending"],
+    "accepts": []
+  },
+  {
+    "state": "رُبطت بعد مهلتها وانقضى حجزها وصفحتها مفتوحة، ثم أنهاها",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["ending", "last_day"],
+    "accepts": []
+  },
+  {
+    "state": "طلبٌ لم يُدفع، ثم أنهاها",
+    "status": "cancelled",
+    "charge": "on",
+    "facts": ["ending"],
+    "accepts": []
+  },
+  {
+    "state": "رُبطت بعد مهلتها وانقضى حجزها ولم يمرّ المُطابِق، ثم انتهت مدّتها",
+    "status": "cancelled",
+    "charge": "on",
+    "facts": [],
+    "accepts": []
+  }
+]

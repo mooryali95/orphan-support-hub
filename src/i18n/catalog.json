@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9446,
+ "count": 9440,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -36920,6 +36920,13 @@
    "hash": "0e4d133fd413",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
+  "components/sponsorship/ManageSponsorship.why.currency": {
+   "en": "Its amount is fixed in the currency you chose to pay in, so it can't change here.",
+   "ar": "مبلغها مثبّتٌ بعملة الدفع التي اخترتها، فلا يُعدَّل من هنا.",
+   "kind": "text",
+   "hash": "f233ffb7c855",
+   "file": "src/components/sponsorship/ManageSponsorship.tsx"
+  },
   "components/sponsorship/ManageSponsorship.why.ending": {
    "en": "This sponsorship is already set to end, so it no longer changes.",
    "ar": "سُجّل إنهاء هذه الكفالة، فلا تُغيَّر بعد الآن.",
@@ -36927,18 +36934,11 @@
    "hash": "e8c828dce108",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
-  "components/sponsorship/ManageSponsorship.why.notActive": {
-   "en": "Available for an ongoing sponsorship only.",
-   "ar": "متاحٌ للكفالة الجارية وحدها.",
+  "components/sponsorship/ManageSponsorship.why.lastDay": {
+   "en": "The time the child is kept for you is at its end, so the amount can't change.",
+   "ar": "مدّة حفظ الطفل لك في آخرها، فلا يُعدَّل المبلغ.",
    "kind": "text",
-   "hash": "1d106ff329bd",
-   "file": "src/components/sponsorship/ManageSponsorship.tsx"
-  },
-  "components/sponsorship/ManageSponsorship.why.notPaused": {
-   "en": "This sponsorship isn't paused at your request.",
-   "ar": "الكفالة ليست موقوفةً بطلبك.",
-   "kind": "text",
-   "hash": "162320c80ba0",
+   "hash": "380cd307e889",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorshipLink.manage": {
@@ -38167,39 +38167,11 @@
    "hash": "5b6f2e7bb1da",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
-  "components/sponsorship/SponsorshipControls.cancelRequest": {
-   "en": "Cancel request",
-   "ar": "إلغاء الطلب",
-   "kind": "text",
-   "hash": "ca217db10433",
-   "file": "src/components/sponsorship/SponsorshipControls.tsx"
-  },
-  "components/sponsorship/SponsorshipControls.changeAmount": {
-   "en": "Change amount",
-   "ar": "تعديل المبلغ",
-   "kind": "text",
-   "hash": "baca4adabe9b",
-   "file": "src/components/sponsorship/SponsorshipControls.tsx"
-  },
-  "components/sponsorship/SponsorshipControls.child": {
-   "en": "the child",
-   "ar": "الطفل",
-   "kind": "text",
-   "hash": "f4f31c8d0549",
-   "file": "src/components/sponsorship/SponsorshipControls.tsx"
-  },
   "components/sponsorship/SponsorshipControls.endSponsorship": {
    "en": "End sponsorship",
    "ar": "إنهاء الكفالة",
    "kind": "text",
    "hash": "096ae58b2fd2",
-   "file": "src/components/sponsorship/SponsorshipControls.tsx"
-  },
-  "components/sponsorship/SponsorshipControls.pause": {
-   "en": "Pause",
-   "ar": "إيقاف مؤقّت",
-   "kind": "text",
-   "hash": "d8dbacfa88c7",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.pauseForm.duration": {
@@ -38259,20 +38231,6 @@
    "kind": "template",
    "params": 1,
    "hash": "9f04489b5d2b",
-   "file": "src/components/sponsorship/SponsorshipControls.tsx"
-  },
-  "components/sponsorship/SponsorshipControls.resumeNow": {
-   "en": "Resume now",
-   "ar": "استئناف الآن",
-   "kind": "text",
-   "hash": "a1f4eddedf7f",
-   "file": "src/components/sponsorship/SponsorshipControls.tsx"
-  },
-  "components/sponsorship/SponsorshipControls.resumed": {
-   "en": "Sponsorship resumed",
-   "ar": "استُؤنفت الكفالة",
-   "kind": "text",
-   "hash": "1a5b57134386",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipJourney.anniversary.one": {

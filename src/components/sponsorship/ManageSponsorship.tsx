@@ -11,6 +11,7 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/co
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChildTimeline } from "@/components/sponsorship/ChildTimeline";
 import { AmountForm, CancelForm, PauseForm } from "@/components/sponsorship/SponsorshipControls";
+import { useSponsorshipActions } from "@/components/sponsorship/manage-actions";
 import { hasBegun } from "@/lib/my-impact";
 import { mayPay } from "@/lib/sponsor-center";
 import {
@@ -82,8 +83,8 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     why: {
       card: "كفالة البطاقة لا تُوقَف ولا يُعدَّل مبلغها من هنا بعد.",
       ending: "سُجّل إنهاء هذه الكفالة، فلا تُغيَّر بعد الآن.",
-      notActive: "متاحٌ للكفالة الجارية وحدها.",
-      notPaused: "الكفالة ليست موقوفةً بطلبك.",
+      currency: "مبلغها مثبّتٌ بعملة الدفع التي اخترتها، فلا يُعدَّل من هنا.",
+      lastDay: "مدّة حفظ الطفل لك في آخرها، فلا يُعدَّل المبلغ.",
     },
     unavailable: "غير متاح الآن",
     notFound: "لم نجد هذه الكفالة في حسابك.",
@@ -139,8 +140,8 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     why: {
       card: "Card sponsorships can't be paused or changed here yet.",
       ending: "This sponsorship is already set to end, so it no longer changes.",
-      notActive: "Available for an ongoing sponsorship only.",
-      notPaused: "This sponsorship isn't paused at your request.",
+      currency: "Its amount is fixed in the currency you chose to pay in, so it can't change here.",
+      lastDay: "The time the child is kept for you is at its end, so the amount can't change.",
     },
     unavailable: "Not available now",
     notFound: "We couldn't find this sponsorship in your account.",
@@ -151,21 +152,6 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
 });
 
 type Mode = "pause" | "amount" | "cancel" | "resume" | null;
-
-/** ما يُتاح لكفالةٍ، وسبب ما لا يُتاح — بحكم الدوالّ نفسها في القاعدة. */
-function sponsorshipActions(s: MySponsorship) {
-  const card = Boolean(s.provider_subscription_id);
-  const ending = Boolean(s.cancel_effective_at);
-  const ended = s.status === "cancelled" || s.status === "completed";
-  const changeable =
-    s.status === "active" || s.status === "paused" || s.status === "pending_payment";
-  type Why = keyof typeof COPY.ar.why | null;
-  const pause: Why = ending ? "ending" : card ? "card" : s.status !== "active" ? "notActive" : null;
-  const resume: Why = s.status !== "paused" ? "notPaused" : null;
-  const amount: Why = ending ? "ending" : card ? "card" : !changeable ? "notActive" : null;
-  const cancel: Why = ending ? "ending" : !changeable ? "notActive" : null;
-  return { ended, pause, resume, amount, cancel };
-}
 
 export function ManageSponsorship({ sponsorshipId }: { sponsorshipId: string }) {
   const c = useCopy(COPY);
@@ -229,7 +215,10 @@ function ManageBody({ s }: { s: MySponsorship }) {
     setModeState(m);
   };
   const name = s.orphan?.display_name ?? "—";
-  const a = sponsorshipActions(s);
+  // الموقوفة بلا موعد لا تُستأنف بزرّ الإيقاف المؤقّت: حالها وزرّها في `ChargeStopNotice`.
+  const open = pausedOpenly(s);
+  const a = useSponsorshipActions(s);
+  const ended = s.status === "cancelled" || s.status === "completed";
   const money = formatMoney(s.amount, s.currency, locale);
   const pending = s.status === "pending_payment";
 
@@ -244,11 +233,9 @@ function ManageBody({ s }: { s: MySponsorship }) {
   const state =
     endingOn(s) || (s.status === "paused" && s.paused_until)
       ? words(s)
-      : a.ended && !s.request
+      : ended && !s.request
         ? c.ended
         : null;
-  // الموقوفة بلا موعد لا تُستأنف بزرّ الإيقاف المؤقّت: حالها وزرّها في `ChargeStopNotice`.
-  const open = pausedOpenly(s);
 
   return (
     <div className="space-y-8">
@@ -324,28 +311,26 @@ function ManageBody({ s }: { s: MySponsorship }) {
         </Suspense>
       )}
 
-      {!a.ended && (
+      {!ended && (
         <section aria-label={c.manage} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {/* الاستئناف أوّلاً حين تكون موقوفة بطلبه: هو الفعل الأقرب لحاله */}
-          {s.status === "paused" && !open && (
+          {a.resume && (
             <ActionCard
               icon={<Play className="size-4" strokeWidth={1.75} />}
               title={c.resume.title}
               what={c.resume.what}
               action={c.resume.action}
-              blocked={a.resume && c.why[a.resume]}
-              unavailable={c.unavailable}
+              offer={a.resume}
               onClick={() => setMode("resume")}
             />
           )}
-          {s.status !== "paused" && !pending && (
+          {a.pause && (
             <ActionCard
               icon={<Pause className="size-4" strokeWidth={1.75} />}
               title={c.pause.title}
               what={c.pause.what}
               action={c.pause.action}
-              blocked={a.pause && c.why[a.pause]}
-              unavailable={c.unavailable}
+              offer={a.pause}
               onClick={() => setMode("pause")}
             />
           )}
@@ -354,8 +339,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
             title={c.amount.title}
             what={c.amount.what}
             action={c.amount.action}
-            blocked={a.amount && c.why[a.amount]}
-            unavailable={c.unavailable}
+            offer={a.amount}
             onClick={() => setMode("amount")}
           />
           <ActionCard
@@ -373,8 +357,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
                     : c.cancel.what
             }
             action={pending ? c.cancel.actionPending : c.cancel.action}
-            blocked={a.cancel && c.why[a.cancel]}
-            unavailable={c.unavailable}
+            offer={a.cancel}
             quiet
             onClick={() => setMode("cancel")}
           />
@@ -425,8 +408,7 @@ function ActionCard({
   title,
   what,
   action,
-  blocked,
-  unavailable,
+  offer,
   quiet = false,
   onClick,
 }: {
@@ -434,11 +416,12 @@ function ActionCard({
   title: string;
   what: string;
   action: string;
-  blocked: string | null | false;
-  unavailable: string;
+  offer: ReturnType<typeof useSponsorshipActions>["amount"];
   quiet?: boolean;
   onClick: () => void;
 }) {
+  const c = useCopy(COPY);
+  const blocked = typeof offer === "string" && c.why[offer];
   return (
     <article
       className={cn(
@@ -458,7 +441,7 @@ function ActionCard({
       <p className="mt-2 flex-1 text-small leading-7 text-pretty text-muted-foreground">{what}</p>
       {blocked ? (
         <p className="mt-4 text-small leading-6">
-          <span className="font-semibold">{unavailable}.</span> {blocked}
+          <span className="font-semibold">{c.unavailable}.</span> {blocked}
         </p>
       ) : (
         <Button

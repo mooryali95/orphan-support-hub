@@ -97,3 +97,7 @@ export function useChargeStates(enabled = true): Readonly<Record<string, Stopped
 /** اليوم الذي تنتهي فيه كفالةٌ `late` إن لم يتابعها صاحبها. */
 export const useContinueBy = (id: string) =>
   useGiving(true).list?.find((s) => s.id === id)?.continue_by;
+
+/** مضى يومُ حجزها ولا يحفظ الطفلَ له إلا صفحةُ دفعٍ مفتوحة، وتعديلُ المبلغ يُغلقها. */
+export const useLastDay = (id: string, enabled: boolean) =>
+  useGiving(enabled).list?.find((s) => s.id === id)?.last_day === true;

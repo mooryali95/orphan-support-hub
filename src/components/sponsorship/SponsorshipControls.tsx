@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { useDataFn, useDataKey } from "@/lib/data-port";
-import { useQueryClient } from "@tanstack/react-query";
+import { useDataFn } from "@/lib/data-port";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { BottomSheet, BottomSheetContent } from "@/components/ui/bottom-sheet";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,10 +13,10 @@ import {
   cancelSponsorship,
   changeSponsorshipAmount,
   pauseSponsorship,
-  resumeSponsorship,
   type MySponsorship,
 } from "@/lib/sponsorships.functions";
 import { useLedger } from "@/components/sponsorship/ledger-query";
+import { useSponsorshipActions } from "@/components/sponsorship/manage-actions";
 import { pausedOpenly } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
 import { coverageWith, endsOn, paidThrough, resumesOn } from "@/lib/sponsor-center";
@@ -26,12 +24,6 @@ import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
   ar: {
-    child: "الطفل",
-    resumed: "استُؤنفت الكفالة",
-    resumeNow: "استئناف الآن",
-    pause: "إيقاف مؤقّت",
-    changeAmount: "تعديل المبلغ",
-    cancelRequest: "إلغاء الطلب",
     endSponsorship: "إنهاء الكفالة",
     cancel: {
       cancelled: "أُلغيت الكفالة",
@@ -93,12 +85,6 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
     },
   },
   en: {
-    child: "the child",
-    resumed: "Sponsorship resumed",
-    resumeNow: "Resume now",
-    pause: "Pause",
-    changeAmount: "Change amount",
-    cancelRequest: "Cancel request",
     endSponsorship: "End sponsorship",
     cancel: {
       cancelled: "Sponsorship cancelled",
@@ -160,108 +146,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
 });
 
 /**
- * أدوات الكافل على كفالته (APP-02 / UX-02 / UX-13).
- *
- * الإنهاء بتأكيدٍ يسمّي الطفل والمبلغ وموعد النفاذ، وبسببٍ اختياري، ويعرض
- * البديلين قبله: إيقافاً مؤقّتاً أو مبلغاً أقلّ. والجارية لا تنتهي فوراً:
- * تبقى حتى آخر الشهر المدفوع ثم تنتهي — والنصّ يقول ذلك قبل الضغط.
- *
- * كفالة البطاقة (اشتراكٌ لدى المزوّد) لا تُوقَف ولا يُعدَّل مبلغها من هنا
- * بعد؛ فالزرّان لا يظهران لها بدل أن يَعِدا بما لا يحدث.
+ * أفعال الكافل على كفالته (APP-02 / UX-02 / UX-13): الإنهاء بتأكيدٍ يسمّي الطفل والمبلغ وموعد النفاذ، وبسببٍ اختياري،
+ * ويعرض قبله ما يُتاح من البديلين. والجارية تبقى حتى آخر الشهر المدفوع ثم تنتهي، والنصّ يقول ذلك قبل الضغط.
  */
-type Mode = "cancel" | "pause" | "amount" | null;
-
-export function SponsorshipControls({ s }: { s: MySponsorship }) {
-  const [mode, setMode] = useState<Mode>(null);
-  const qc = useQueryClient();
-  const listKey = useDataKey(["my-sponsorships"]);
-  const resume = useDataFn("sponsor.manage.resume", resumeSponsorship);
-  const [busy, setBusy] = useState(false);
-  const t = useCopy(COPY);
-  const name = s.orphan?.display_name ?? t.child;
-  const card = Boolean(s.provider_subscription_id);
-  const ending = Boolean(s.cancel_effective_at);
-  const live = s.status === "active" || s.status === "paused";
-
-  const refresh = () => qc.invalidateQueries({ queryKey: listKey });
-
-  if (!live && s.status !== "pending_payment") return null;
-
-  return (
-    <>
-      {s.status === "paused" && s.paused_until && (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            const res = await resume({ data: { id: s.id } });
-            setBusy(false);
-            if (!res.ok) return void toast.error(res.error);
-            toast.success(t.resumed);
-            await refresh();
-          }}
-        >
-          {t.resumeNow}
-        </Button>
-      )}
-      {s.status === "active" && !ending && !card && (
-        <Button size="sm" variant="outline" onClick={() => setMode("pause")}>
-          {t.pause}
-        </Button>
-      )}
-      {!ending && !card && (
-        <Button size="sm" variant="outline" onClick={() => setMode("amount")}>
-          {t.changeAmount}
-        </Button>
-      )}
-      {!ending && (
-        <Button size="sm" variant="ghost" onClick={() => setMode("cancel")}>
-          {s.status === "pending_payment" ? t.cancelRequest : t.endSponsorship}
-        </Button>
-      )}
-
-      <BottomSheet open={mode !== null} onOpenChange={(v) => !v && setMode(null)}>
-        <BottomSheetContent keepTarget>
-          {mode === "cancel" && (
-            <CancelForm
-              s={s}
-              name={name}
-              card={card}
-              onAlternative={(m) => setMode(m)}
-              onDone={async () => {
-                setMode(null);
-                await refresh();
-              }}
-            />
-          )}
-          {mode === "pause" && (
-            <PauseForm
-              s={s}
-              name={name}
-              onDone={async () => {
-                setMode(null);
-                await refresh();
-              }}
-            />
-          )}
-          {mode === "amount" && (
-            <AmountForm
-              s={s}
-              name={name}
-              onDone={async () => {
-                setMode(null);
-                await refresh();
-              }}
-            />
-          )}
-        </BottomSheetContent>
-      </BottomSheet>
-    </>
-  );
-}
-
 export function CancelForm({
   s,
   name,
@@ -280,6 +167,7 @@ export function CancelForm({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = s.status === "pending_payment";
+  const can = useSponsorshipActions(s);
   // موقوفةٌ بلا موعد: لا «آخر شهرٍ مدفوع» يُنتظر، والموعد تقوله القاعدة بعد التأكيد.
   const stopped = pausedOpenly(s);
   const all = useCopy(COPY);
@@ -338,11 +226,11 @@ export function CancelForm({
           {t.stays}
         </p>
       )}
-      {!pending && !card && (
+      {!pending && (can.pause === true || can.amount === true) && (
         <div className="mt-4 rounded-xl bg-secondary/60 p-3 text-sm leading-7">
           {t.alternatives}
           <div className="mt-2 flex flex-wrap gap-2">
-            {s.status === "active" && (
+            {can.pause === true && (
               <Button
                 type="button"
                 size="sm"
@@ -353,15 +241,17 @@ export function CancelForm({
                 {t.pauseInstead}
               </Button>
             )}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => onAlternative("amount")}
-            >
-              {t.lowerAmount}
-            </Button>
+            {can.amount === true && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => onAlternative("amount")}
+              >
+                {t.lowerAmount}
+              </Button>
+            )}
           </div>
         </div>
       )}
