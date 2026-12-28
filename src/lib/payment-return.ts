@@ -27,14 +27,27 @@ export type PaymentReturn = {
   dedication?: GiftRelation | null;
   /** ما لم تبدأ به كفالة بعد: حالُ الطلب بجملة `RequestLine`، وهي نفسها في كلّ شاشة. */
   request?: MyRequest;
-  /** خُصم بعد أن انتهت كفالته: ما نردّه إليه أو رُدّ، من بند المال نفسه (`refused_money`). */
+  /** وصل ماله ولم يُقيَّد: نراجعه، أو نردّه إليه، أو رُدّ، من بند المال نفسه (`refused_money`). */
   after?: MoneyBack;
 };
 
-export type MoneyBack = { state: "returning" | "returned"; amount: number; currency: string };
+export type MoneyBack = {
+  state: "checking" | "returning" | "returned";
+  amount: number;
+  currency: string;
+};
 
 /** صفحةٌ أغلقناها نحن: لا بطاقة رُفضت، ولا دفعة تُكمل من مكانها. */
-const CLOSED = ["sponsorship_cancelled", "child_exit", "amount_changed", "checkout_expired"];
+const CLOSED = [
+  "sponsorship_cancelled",
+  "child_exit",
+  "child_taken",
+  "replaced",
+  "request_ended",
+  "paid_another_way",
+  "amount_changed",
+  "checkout_expired",
+];
 
 /** جلسة دفعٍ لم تكتمل خلال يومٍ تُعدّ منتهية: البوابة لا تقبلها بعده. */
 export const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
@@ -57,9 +70,11 @@ export function paymentReturnState(
   return CLOSED.includes(row.failure_reason ?? "") ? "expired" : "failed";
 }
 
-/** ما خُصم بعد النهاية من `refused_money`: ما لم يُردّ بعد أوّلاً. وما وصل بغير عملته (`checking`) ليس منه. */
-export const chargedAfterEnd = (all: readonly MoneyBack[]): MoneyBack | undefined =>
-  all.find((m) => m.state === "returning") ?? all.find((m) => m.state === "returned");
+/** ما يُقال من `refused_money`: ما نراجعه (وصل بغير عملتها) أوّلاً، فلا يدفع ثانيةً، ثم ما لم يُردّ بعد. */
+export const refusedMoney = (all: readonly MoneyBack[]): MoneyBack | undefined =>
+  all.find((m) => m.state === "checking") ??
+  all.find((m) => m.state === "returning") ??
+  all.find((m) => m.state === "returned");
 
 /** فترات الانتظار بين قراءات الحالة المعلّقة: تتضاعف حتى حدٍّ، وتتوقّف بعد عددٍ محدود. */
 export const POLL_DELAYS_MS: readonly number[] = [2000, 4000, 8000, 15000, 30000, 30000];

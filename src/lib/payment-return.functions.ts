@@ -3,8 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseDedications, relationOf } from "@/lib/gift-dedication";
 import {
-  chargedAfterEnd,
   paymentReturnState,
+  refusedMoney,
   type PaymentReturn,
   type MoneyBack,
 } from "@/lib/payment-return";
@@ -84,14 +84,14 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
     if (!asked.ok) throw new Error("my_requests");
     const request = asked.data.find((r) => r.id === sponsorship.id);
     const state = paymentReturnState(row ?? null, Date.now(), request);
-    // بدأت كفالته ثم انتهت، ودفع صفحةً قديمة: صفُّها مغلق، والمال عندنا.
+    // وصل ماله ولم يُقيَّد لكفالته (انتهت، أو بغير عملتها): المال عندنا، أيّاً كان صفُّ صفحته.
     let after: MoneyBack | undefined;
-    if (state === "failed" || state === "expired") {
+    if (state !== "success" && state !== "arrived") {
       const refused = await callRpc<MoneyBack[]>(supabaseAdmin, "refused_money", {
         _sponsorship: sponsorship.id,
       });
       if (!refused.ok) throw new Error("refused_money");
-      after = chargedAfterEnd(refused.data);
+      after = refusedMoney(refused.data);
     }
 
     return {

@@ -12,6 +12,7 @@
 -- SL-7 قائمةٌ تُقرأ مرّتين بترتيبٍ واحد.
 -- SL-8 من كتب من /contact وحده يُعثر عليه ويُعرض، والعنوان الواحد معلَّم بلا دمج، والبلاغ وحده لا يُعثر عليه.
 -- SL-9 كلُّ حالٍ لكفالة، وما تقبله القاعدة من صاحبها فيها: الجدول الذي تُفحص به صفحة إدارتها.
+-- SL-10 صفحةُ دفعٍ أغلقناها أو انقضت ليست دفعاً تعذّر، والرفضُ رفض، وإيصالٌ صدر لا تتغيّر بصمته.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/transfer-fixture.sql
@@ -925,6 +926,9 @@ BEGIN
     PERFORM public.guest_subscription_stops_due(50), public.mark_guest_subscription_stop(_g, true, NULL);
     _sp := (pg_temp.as_user('sponsor', format('claim_guest_support(%L)', repeat('a', 64)))->>'sponsorship_id')::uuid;
     IF _base LIKE '%انقضى حجزها%' THEN UPDATE public.guest_supports SET reserved_until = now() - interval '1 minute' WHERE id = _g; END IF;
+    IF _base LIKE '%بغير عملتها%' THEN
+      PERFORM pg_temp.is('وصل ماله بغير عملتها', public.record_provider_charge(_sp, 'fake', 'ev-eur', 'pay-eur', 'co-again', NULL, 50, 'EUR', now(), now())->>'reason', 'currency_mismatch');
+    END IF;
     IF _base LIKE '%صفحتها مفتوحة%' THEN
       INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_checkout_id, checkout_url)
       VALUES (_sp, _me, 50, 'USD', 'pending', 'fake', 'co-again', 'https://pay.test/c');
@@ -999,6 +1003,50 @@ BEGIN
   END LOOP;
   IF _bad <> '' THEN RAISE EXCEPTION 'FAIL — حالٌ في manage-actions.json غيرُ ما تعيده القاعدة، وهذا ما تعيده: %', _bad; END IF;
   RAISE NOTICE 'PASS — SL-9: % حالاً لكفالة، وما تقبله القاعدة فيها هو ما في الجدول الذي تُفحص به صفحة إدارتها', _n;
+END $$;
+ROLLBACK TO sl;
+
+-- ---------------------------------------------------------------- SL-10
+\set closed `sed -n '/^const CLOSED = \[/,/\]/p' src/lib/payment-return.ts`
+SELECT set_config('sl.closed', :'closed', true) \g /dev/null
+CREATE OR REPLACE FUNCTION public.transfer_country_open(_country TEXT) RETURNS boolean LANGUAGE sql STABLE AS 'SELECT true';
+DO $$
+DECLARE _sp UUID; _pay UUID; _x TEXT; _m JSONB; _month TEXT := to_char(pg_temp.last_month(), 'YYYY-MM'); _n INTEGER := 0; _all TEXT[]; _row RECORD;
+  _ledger TEXT := $q$ SELECT x FROM jsonb_array_elements(pg_temp.as_user('sponsor', format('sponsorship_ledger(%L)', $1))->'months') x WHERE x->>'month' = $2 $q$;
+BEGIN
+  PERFORM pg_temp.open_a('wamy_bears', pg_temp.last_month());
+  -- كلُّ سببٍ تكتبه دالّةٌ حين تغلق صفحة، من نصّ الدوالّ نفسها.
+  SELECT array_agg(DISTINCT r[1]) INTO _all FROM pg_proc p
+   CROSS JOIN LATERAL regexp_matches(p.prosrc, 'close_pending_payments\(([^;]*)\);|failure_reason = (''[a-z_]+'')', 'g') c
+   CROSS JOIN LATERAL regexp_matches(COALESCE(c[1], c[2]), '''([a-z_]+)''', 'g') r WHERE p.pronamespace = 'public'::regnamespace;
+  IF cardinality(_all) < 8 THEN RAISE EXCEPTION 'FAIL — لم تُقرأ أسبابُ الإغلاق: %', _all; END IF;
+  PERFORM set_config('session_replication_role', 'replica', true);
+  _pay := pg_temp.tf_paid(pg_temp.child(1), 50, 'USD', pg_temp.last_month() + 2, pg_temp.who('sponsor'), 'fake');
+  SELECT sponsorship_id INTO _sp FROM public.sponsorship_payments WHERE id = _pay;
+  UPDATE public.sponsorships SET status = 'active', ended_at = NULL WHERE id = _sp;
+  FOREACH _x IN ARRAY _all || 'card_declined'::text LOOP
+    _n := _n + 1;
+    IF _x <> 'card_declined' AND current_setting('sl.closed') NOT LIKE '%"' || _x || '"%' THEN RAISE EXCEPTION 'FAIL — «%» سببُ إغلاقٍ لا تعرفه صفحةُ العودة (CLOSED في payment-return.ts)', _x; END IF;
+    INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, failure_reason, created_at)
+    VALUES (_sp, pg_temp.who('sponsor'), 50, 'USD', 'failed', 'fake', _x, public.transfer_today() + _n * interval '1 minute');
+    EXECUTE _ledger INTO _m USING _sp, to_char(public.transfer_today(), 'YYYY-MM');
+    PERFORM pg_temp.is('شهرٌ فيه ' || _x, _m->>'payment_status', CASE _x WHEN 'card_declined' THEN 'failed' END);
+  END LOOP;
+  INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, failure_reason, created_at)
+  VALUES (_sp, pg_temp.who('sponsor'), 50, 'USD', 'failed', 'fake', 'amount_changed', public.transfer_today() + interval '1 hour');
+  EXECUTE _ledger INTO _m USING _sp, to_char(public.transfer_today(), 'YYYY-MM');
+  PERFORM pg_temp.is('ورُفضت بطاقته ثم أُغلقت صفحةٌ بعدها', _m->>'payment_status', 'failed');
+  -- شهرٌ وصل ثم رُدّ، ثم أُغلقت فيه صفحة: بصمةُ إيصاله مما حُسبت منه دائماً، وحالُه «رُدّ».
+  PERFORM pg_temp.tf_sent(_pay, 'delivered');
+  UPDATE public.sponsorship_payments SET status = 'refunded', refunded_amount = amount, created_at = pg_temp.last_month() + 2 WHERE id = _pay;
+  INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, failure_reason, created_at)
+  VALUES (_sp, pg_temp.who('sponsor'), 50, 'USD', 'failed', 'fake', 'checkout_expired', pg_temp.last_month() + 20);
+  EXECUTE _ledger INTO _m USING _sp, _month;
+  PERFORM pg_temp.is('شهرٌ رُدّ ثم أُغلقت فيه صفحة', _m->>'payment_status', 'refunded');
+  PERFORM pg_temp.is('وبصمةُ إيصاله كما صدرت', _m->>'receipt',
+    public.ledger_receipt_v2(_sp, _month, 0, 'failed', _m->>'delivery_status', (_m->>'delivered_at')::timestamptz, public.month_payment_refs(_sp, _month)));
+  PERFORM pg_temp.is('وله إيصال', (_m->>'receipt' IS NOT NULL)::text, 'true');
+  RAISE NOTICE 'PASS — SL-10: % أسبابٍ تُغلق بها صفحةُ دفع، ولا يقول سجلُّ الشهر ولا صفحةُ العودة إن الدفع تعذّر، والرفضُ رفض، وبصمةُ الإيصال كما صدرت', cardinality(_all);
 END $$;
 ROLLBACK TO sl;
 

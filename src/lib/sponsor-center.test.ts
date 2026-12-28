@@ -266,6 +266,13 @@ describe("actionItems — شريط الإجراء", () => {
         sp({ id: "p", status: "pending_payment" }),
         sp({ id: "f" }),
         sp({ id: "z", status: "paused", paused_until: "2026-03-10T00:00:00Z" }),
+        // طُلب إنهاؤها: لا تُستأنف، فلا موعدَ يُقال
+        sp({
+          id: "ending",
+          status: "paused",
+          paused_until: "2026-03-10T00:00:00Z",
+          cancel_effective_at: "2026-03-20T00:00:00Z",
+        }),
         sp({ id: "far", status: "paused", paused_until: "2026-05-10T00:00:00Z" }),
         sp({ id: "x", status: "cancelled" }),
       ],

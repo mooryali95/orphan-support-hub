@@ -48,10 +48,10 @@ vi.mock("@tanstack/react-start", () => {
 const { getMyPaymentReturn } = await import("@/lib/payment-return.functions");
 const { PaymentReturnView } = await import("./PaymentReturnView");
 
-const read = (failure_reason: string, refused: unknown[] = []) => {
+const read = (failure_reason: string | null, refused: unknown[] = []) => {
   db.row = {
     id: ID,
-    status: "failed",
+    status: failure_reason ? "failed" : "pending",
     failure_reason,
     created_at: new Date().toISOString(),
     amount: 50,
@@ -120,6 +120,30 @@ describe("العودة إلى صفحةٍ أغلقناها بعد أن انتهت
       expect(en).toMatch(/arrived after the sponsorship ended/);
       expect(en).toMatch(/We will return [^,]*50[^,]* to you, and nothing is needed from you/);
       expect(en).not.toMatch(UNTRUE);
+    });
+
+  it("وصفحةٌ لم تُغلق بعد لا تقول «قيد التأكيد» ومالُها عندنا يُردّ", async () => {
+    expect((await read(null)).state).toBe("pending");
+    const back = await read(null, [money("returning")]);
+    expect(await shown(back, "ar")).toMatch(/وصل مبلغك بعد أن انتهت الكفالة/);
+    expect(await shown(back, "ar")).not.toMatch(/قيد التأكيد|لم يصلنا/);
+  });
+
+  for (const reason of [null, "checkout_expired", "sponsorship_cancelled"])
+    it(`وصل بغير عملة كفالته (${reason ?? "معلّقة"}): نراجعه، ولا يُطلب منه أن يدفع`, async () => {
+      const back = await read(reason, [
+        money("returning", 20),
+        { ...money("checking"), currency: "EUR" },
+      ]);
+      expect(back.state).toBe("arrived");
+      const ar = await shown(back, "ar");
+      expect(ar).toMatch(/وصل مبلغك ونراجعه/);
+      expect(ar).toMatch(/50[^.]* بغير عملة كفالتك ونراجعه، فلا تدفع مرّةً أخرى/);
+      expect(ar).not.toMatch(/انتهت الكفالة|قيد التأكيد|فسيظهر هنا/);
+      const en = await shown(back, "en");
+      expect(en).toMatch(/Your payment arrived and we are reviewing it/);
+      expect(en).toMatch(/50[^.]* in a different currency from your sponsorship[^.]*do not pay/);
+      expect(en).not.toMatch(/ended|being confirmed|will show here/);
     });
 
   it("ورُدّ إليه: يُقال ذلك", async () => {

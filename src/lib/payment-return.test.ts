@@ -25,6 +25,8 @@ describe("paymentReturnState", () => {
       paymentReturnState({ status: "failed", created_at: at(0), failure_reason }, now);
     for (const reason of ["sponsorship_cancelled", "child_exit", "amount_changed"])
       expect(failed(reason)).toBe("expired");
+    for (const reason of ["child_taken", "replaced", "request_ended", "paid_another_way"])
+      expect(failed(reason)).toBe("expired");
     expect(failed("checkout_expired")).toBe("expired");
     expect(failed("card_declined")).toBe("failed");
     expect(failed(null)).toBe("failed");
