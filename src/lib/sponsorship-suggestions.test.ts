@@ -49,6 +49,8 @@ const LEAKY_ROW = {
 
 function rpcImpl(name: string) {
   if (name === "orphan_funding_state") return { data: { gap: 20, currency: "EUR" }, error: null };
+  if (name === "child_offer")
+    return { data: { room: 20, currency: "EUR", state: "part" }, error: null };
   if (name === "suggest_orphans_for_amount") return { data: [LEAKY_ROW], error: null };
   return { data: null, error: null };
 }

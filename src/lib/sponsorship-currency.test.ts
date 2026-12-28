@@ -47,11 +47,16 @@ const call = (fn: unknown, args: unknown): Promise<Loose> =>
   (fn as (a: unknown) => Promise<Loose>)(args);
 
 let gap = 80;
+let offered: Record<string, unknown> = {};
 let payRows: unknown = OPTIONS;
 let payError: { message: string } | null = null;
 
 function rpcImpl(name: string) {
-  if (name === "orphan_funding_state") return { data: { gap, currency: "EUR" }, error: null };
+  if (name === "child_offer")
+    return {
+      data: { room: gap, currency: "EUR", state: "part", mine: null, ...offered },
+      error: null,
+    };
   if (name === "suggest_orphans_for_amount") return { data: [], error: null };
   if (name === "sponsorship_pay_options")
     return { data: payError ? null : payRows, error: payError };
@@ -98,6 +103,7 @@ const ENV = [
 beforeEach(() => {
   vi.clearAllMocks();
   gap = 80;
+  offered = {};
   payRows = OPTIONS;
   payError = null;
   for (const m of [mocks.userRpc, mocks.publicRpc]) {
@@ -153,12 +159,41 @@ describe("عملة الدفع عند إنشاء الكفالة", () => {
     expect(mocks.insert).toHaveBeenCalledTimes(1);
   });
 
-  it("بعملة الحاجة: أيّ زيادةٍ عن المتبقّي تُسأل كما كان قبل العملة الموحّدة", async () => {
+  it("بعملة الحاجة كغيرها: زيادةُ وحدةٍ تُسأل، وما دونها تقريبٌ لا زيادة", async () => {
     const over = await call(createSponsorship, input({ amount: 81 }));
     expect(over.needsExcessConfirmation).toBe(true);
+    // المتبقّي 80.55 والمبلغ وحداتٌ كاملة: من كتب 81 أتمّ الحاجة ولم يزد عليها
     gap = 80.55;
     const fraction = await call(createSponsorship, input({ amount: 81 }));
-    expect(fraction.needsExcessConfirmation).toBe(true);
+    expect(fraction.ok).toBe(true);
+    expect(mocks.insert.mock.calls[0]![0]).not.toHaveProperty("excess_at_creation");
+  });
+
+  it("الإقرار بما رآه: ما أخذه غيرُه بين العرض والضغط يُعرض عليه من جديد", async () => {
+    const seen = { amount: 100, confirmExcess: true, seenExcess: 20 };
+    expect((await call(createSponsorship, input(seen))).ok).toBe(true);
+    expect(mocks.insert.mock.calls[0]![0]).toMatchObject({ amount: 100, excess_at_creation: 20 });
+    gap = 40;
+    const grown = await call(createSponsorship, input(seen));
+    expect(grown).toMatchObject({ needsExcessConfirmation: true, gap: 40, excess: 60 });
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+  });
+
+  it("طفلٌ يدفع له غيرُه الآن، أو له فيه طلب: لا طلبٌ ثانٍ، ولكلٍّ سببه", async () => {
+    gap = 0;
+    offered = { state: "reserved" };
+    expect(await call(createSponsorship, input({ amount: 50 }))).toMatchObject({
+      ok: false,
+      code: "child_taken",
+    });
+    offered = { state: "open", mine: { id: "s9", state: "request" } };
+    expect(await call(createSponsorship, input({ amount: 50 }))).toMatchObject({
+      ok: false,
+      code: "already_yours",
+    });
+    // والعطاء لمرّةٍ واحدة لا يأخذ مكاناً من الكفالة، فلا يُردّ
+    expect((await call(createSponsorship, input({ amount: 50, type: "one_time" }))).ok).toBe(true);
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
   });
 
   it("عملةٌ لا تُدفع بها لهذا الطفل تُرفض قبل الإدراج", async () => {

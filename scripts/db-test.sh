@@ -38,16 +38,19 @@ if [ "${DB_TEST_ONLY_E2E:-0}" = 1 ]; then
   DATABASE_URL="$DB" npx tsx scripts/e2e-transfer-race.ts
   exit $?
 fi
-# DB_TEST_SEEDS="من عدد": الهجرات ثم تتابعات حفظ المال وحدها، على مدىً أوسع من المئتين في كلّ دمج (money-seeds.yml).
+# DB_TEST_SEEDS="من عدد": الهجرات ثم التتابعات العشوائية وحدها (حفظ المال، والكافل الواحد)، على مدىً أوسع ممّا في
+# كلّ دمج (money-seeds.yml). ومئةُ بذرةٍ في الجلسة: ذاكرتها تكبر.
 if [ -n "${DB_TEST_SEEDS:-}" ]; then
   read -r first count <<<"$DB_TEST_SEEDS"
   for ((at = first; at < first + count; at += 100)); do
     n=$((first + count - at < 100 ? first + count - at : 100))
-    echo "▸ حفظ المال: البذور $at إلى $((at + n - 1))"
-    if ! out=$("${PSQL[@]}" -v first="$at" -v seeds="$n" -f supabase/tests/money-conservation-verification.sql 2>&1); then
-      printf '%s\n' "$out" | grep -A40 -m1 -E 'FAIL|ERROR' | cut -c1-2000 | sed 's/^/  ✗ /'
-      fail=1
-    fi
+    for suite in money-conservation child-places; do
+      echo "▸ $suite: البذور $at إلى $((at + n - 1))"
+      if ! out=$("${PSQL[@]}" -v first="$at" -v seeds="$n" -f "supabase/tests/$suite-verification.sql" 2>&1); then
+        printf '%s\n' "$out" | grep -A40 -m1 -E 'FAIL|ERROR|البذرة' | cut -c1-2000 | sed 's/^/  ✗ /'
+        fail=1
+      fi
+    done
   done
   exit "$fail"
 fi
@@ -86,6 +89,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/money-places-verification.sql \
               supabase/tests/money-conservation-verification.sql \
               supabase/tests/one-funder-verification.sql \
+              supabase/tests/child-places-verification.sql \
               supabase/tests/owner-summary-verification.sql \
               supabase/tests/sponsorship-amounts-verification.sql \
               supabase/tests/impact-report-months-verification.sql \

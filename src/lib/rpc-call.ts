@@ -8,7 +8,7 @@ import { isMissingObject } from "@/lib/data-entry";
  * - الدوالّ تعيد `{ ok:false, code }` لرفضٍ مفهوم؛ يُسمّى ولا يُخفى.
  */
 
-export type DbError = { message: string; code?: string | null };
+export type DbError = { message: string; code?: string | null; details?: string | null };
 
 export type Rpc = {
   rpc: (

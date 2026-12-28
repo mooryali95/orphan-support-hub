@@ -68,15 +68,17 @@ CREATE VIEW public.child_held_places AS
 REVOKE ALL ON public.child_held_places FROM PUBLIC, anon, authenticated;
 
 -- كم على الطفل لغير `_mine`: المموَّل وما يُحجز فوقه. `_paid_only`: من دفع وحدهم، لا من فتح صفحةً ولم يدفع.
+-- plpgsql لأن خطّته تُحفظ: تُسأل عن الطفل الواحد مرّاتٍ في كلّ طلب.
 CREATE FUNCTION public.child_others(_orphan uuid, _mine text[] DEFAULT '{}', _paid_only boolean DEFAULT false)
-RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT GREATEST(o.funded_monthly - COALESCE((SELECT sum(s.amount) FROM public.sponsorships s
+RETURNS numeric LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+BEGIN
+  RETURN (SELECT GREATEST(o.funded_monthly - COALESCE((SELECT sum(s.amount) FROM public.sponsorships s
              WHERE s.orphan_id = o.id AND s.currency = o.currency AND s.type IN ('monthly', 'partial')
                AND s.status IN ('active', 'paused') AND 'u:' || s.sponsor_id = ANY (_mine)), 0), 0)
        + COALESCE((SELECT sum(h.amount) FROM public.child_held_places h
                     WHERE h.orphan_id = o.id AND NOT h.owners && _mine AND (h.paid OR NOT _paid_only)), 0)
-    FROM public.orphans o WHERE o.id = _orphan;
-$$;
+    FROM public.orphans o WHERE o.id = _orphan);
+END $$;
 -- وكم بقي من حاجته لمن هو `_mine`.
 CREATE FUNCTION public.child_room(_orphan uuid, _mine text[] DEFAULT '{}', _paid_only boolean DEFAULT false)
 RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
@@ -104,11 +106,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
 $$;
 
 -- هل يسع الطفل هذا الطلب؟ `ok`، أو `child_taken` حين لم يترك غيره شيئاً، أو `request_too_big` حين يبقى جزءٌ أو نقصت
--- الحاجة ولا أحد عليه (`shared` كاذبة). والزيادة تُقارن بما رآه صاحبها واختاره. ومن أعطى مرّةً لا يأخذ مكاناً.
+-- الحاجة ولا أحد عليه (`shared` كاذبة). والزيادة تُقارن بما رآه صاحبها واختاره، ولا تُختار على طفلٍ لضيفٍ كلُّه. ومن
+-- أعطى مرّةً لا يأخذ مكاناً.
 CREATE FUNCTION public.request_fit(_s public.sponsorships, _paid_only boolean DEFAULT false, _need numeric DEFAULT NULL)
 RETURNS TABLE(code text, room numeric, shared boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT CASE WHEN _s.type NOT IN ('monthly', 'partial')
+  SELECT CASE WHEN _s.type IN ('monthly', 'partial') AND x.others = 'Infinity' THEN 'child_taken'
+              WHEN _s.type NOT IN ('monthly', 'partial')
                 OR public.request_amount(_s) - r.room - COALESCE(_s.excess_at_creation, 0) < public.pay_unit(_s) THEN 'ok'
               WHEN r.room <= 0 AND x.others > 0 THEN 'child_taken' ELSE 'request_too_big' END, r.room, x.others > 0
     FROM public.orphans o
@@ -155,7 +159,7 @@ END $$;
 -- يقفل الطفل، ويرفض ما لا يسعه، ويكتب مدّة الحجز. فلا يخرج رابطٌ ولا بيانات بنكٍ لمالٍ يُرفض حين يصل.
 CREATE FUNCTION public.hold_child_place() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
-DECLARE _s public.sponsorships; _fit RECORD;
+DECLARE _s public.sponsorships; _fit RECORD; _need NUMERIC; _cur TEXT;
         _kind TEXT := CASE WHEN COALESCE(NEW.provider, 'manual') = 'manual' THEN 'transfer' ELSE 'card' END;
 BEGIN
   SELECT * INTO _s FROM public.sponsorship_lock(NEW.sponsorship_id);
@@ -166,8 +170,9 @@ BEGIN
    WHERE p.sponsorship_id = _s.id AND p.status = 'pending'
      AND p.created_at <= now() - public.child_hold_for(CASE WHEN COALESCE(p.provider, 'manual') = 'manual' THEN 'transfer' ELSE 'card' END);
   SELECT * INTO STRICT _fit FROM public.request_fit(_s);
-  IF _fit.code <> 'ok' THEN RAISE EXCEPTION '%', _fit.code USING ERRCODE = '42501', DETAIL = _fit.room::text; END IF;
-  NEW.need_seen := (SELECT o.monthly_need FROM public.orphans o WHERE o.id = _s.orphan_id);
+  SELECT o.monthly_need, o.currency INTO STRICT _need, _cur FROM public.orphans o WHERE o.id = _s.orphan_id;
+  IF _fit.code <> 'ok' THEN RAISE EXCEPTION '%', _fit.code USING ERRCODE = '42501', DETAIL = _fit.room || ' ' || _cur; END IF;
+  NEW.need_seen := _need;
   NEW.held_until := public.child_hold_until(_s.orphan_id, _s.sponsor_id, NULL, _kind);
   RETURN NEW;
 END $$;
@@ -188,7 +193,7 @@ BEGIN
   IF NEW.status = 'pending_payment' AND NEW.type IN ('monthly', 'partial') AND _over > 0 THEN
     IF _room <= 0 AND public.child_room(NEW.orphan_id, _mine, true) > 0 THEN RAISE EXCEPTION 'child_reserved' USING ERRCODE = '42501'; END IF;
     IF _over - NEW.excess_at_creation >= public.pay_unit(NEW) AND public.child_others(NEW.orphan_id, _mine) > 0 THEN
-      RAISE EXCEPTION '%', CASE WHEN _room <= 0 THEN 'child_reserved' ELSE 'request_too_big' END USING ERRCODE = '42501', DETAIL = _room::text;
+      RAISE EXCEPTION '%', CASE WHEN _room <= 0 THEN 'child_reserved' ELSE 'request_too_big' END USING ERRCODE = '42501', DETAIL = _room || ' ' || NEW.currency;
     END IF;
   END IF;
   NEW.exceeds_gap := _over > 0;
@@ -209,9 +214,14 @@ BEGIN
     -- ومن يزيد كفالته لا يأخذ ما يكفله غيرُه أو يدفعه الآن.
     ('public.sponsor_change_amount(uuid, numeric)', $a$  UPDATE public.sponsorships SET amount = _amount WHERE id = _sponsorship;$a$,
      $b$  IF _s.type <> 'one_time' AND _amount > _s.amount AND _amount - public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id]) >= 1 THEN
-    RAISE EXCEPTION 'request_too_big' USING ERRCODE = '42501', DETAIL = public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id])::text;
+    RAISE EXCEPTION 'request_too_big' USING ERRCODE = '42501', DETAIL = public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id]) || ' ' || _s.currency;
   END IF;
-  UPDATE public.sponsorships SET amount = _amount WHERE id = _sponsorship;$b$)) v(fn, old, new) LOOP
+  -- وما أنقصه يُنقص الزيادة التي اختارها.
+  UPDATE public.sponsorships SET amount = _amount, excess_at_creation = GREATEST(excess_at_creation - GREATEST(_s.amount - _amount, 0), 0),
+         exceeds_gap = exceeds_gap AND excess_at_creation > _s.amount - _amount WHERE id = _sponsorship;
+  -- وصفحةُ بطاقةٍ فُتحت بالمبلغ القديم تُترك: ما يُفتح بعدها بالمبلغ الجديد.
+  UPDATE public.sponsorship_payments SET status = 'failed', failure_reason = 'amount_changed', idempotency_key = idempotency_key || ':amount:' || id
+   WHERE sponsorship_id = _sponsorship AND status = 'pending' AND COALESCE(provider, 'manual') <> 'manual';$b$)) v(fn, old, new) LOOP
     _def := pg_get_functiondef(_x.fn::regprocedure);
     IF length(_def) - length(replace(_def, _x.old, '')) <> length(_x.old) THEN RAISE EXCEPTION 'patch failed: %', _x.fn; END IF;
     EXECUTE replace(_def, _x.old, _x.new);
@@ -298,11 +308,15 @@ BEGIN
   FOR _x IN SELECT fn, array_agg(old) AS old, array_agg(new) AS new FROM (VALUES
     -- صفحتا الجهاز الواحد لشخصٍ واحد. ومبلغٌ فوق حاجة الطفل لم يُنشر ثمناً له يُقال قبل الدفع.
     ('public.create_guest_child_support(uuid, numeric, text, text, text, text, text)',
+     $a$IF _cc IS NULL THEN RAISE EXCEPTION 'target_not_found'; END IF;$a$,
+     $b$IF _cc IS NULL THEN
+    RAISE EXCEPTION '%', CASE WHEN EXISTS (SELECT 1 FROM public.orphans o WHERE o.id = _orphan AND o.status = 'fully_sponsored') THEN 'child_taken' ELSE 'target_not_found' END; END IF;$b$),
+    ('public.create_guest_child_support(uuid, numeric, text, text, text, text, text)',
      $a$IF NOT public.guest_child_free(_orphan) THEN RAISE EXCEPTION 'child_taken'; END IF;$a$,
      $b$IF public.child_others(_orphan, ARRAY['d:' || left(_ip_hash, 64)]) > 0 THEN RAISE EXCEPTION 'child_taken'; END IF;
   IF _verdict = 'none' AND EXISTS (SELECT 1 FROM public.orphans o LEFT JOIN LATERAL public.fx_convert(_cur, o.currency, _amount) q ON o.currency <> _cur
                WHERE o.id = _orphan AND CASE WHEN o.currency = _cur THEN _amount ELSE q.converted END - o.monthly_need >= CASE WHEN o.currency = _cur THEN 1 ELSE q.converted / _amount END) THEN
-    RAISE EXCEPTION 'request_too_big'; END IF;$b$),
+    RAISE EXCEPTION 'request_too_big' USING DETAIL = (SELECT o.monthly_need || ' ' || o.currency FROM public.orphans o WHERE o.id = _orphan); END IF;$b$),
     -- السبب الحقّ: دفع هو نفسه مرّتين، أو سبقه غيره. وحين يُقبل تُترك صفحة جهازه الأخرى.
     ('public.record_guest_payment(uuid, text, text, text, text, text, text, numeric, text, timestamp with time zone)',
      $a$WHEN NOT public.guest_child_free(_g.orphan_id, _g.id) THEN 'child_taken'$a$,
@@ -519,8 +533,8 @@ $$;
 -- الباب نفسه قبل أن يُطلب من المزوّد رابط: ما سيقوله إدراج صفّ الدفع.
 CREATE FUNCTION public.request_door(_sponsorship uuid) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT jsonb_build_object('code', f.code, 'room', f.room, 'currency', s.currency)
-    FROM public.sponsorships s CROSS JOIN LATERAL public.request_fit(s) f WHERE s.id = _sponsorship;
+  SELECT jsonb_build_object('code', f.code, 'left', f.room || ' ' || o.currency)
+    FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id CROSS JOIN LATERAL public.request_fit(s) f WHERE s.id = _sponsorship;
 $$;
 
 -- طلباتي التي لم تبدأ: حالٌ واحدة لكلٍّ منها، يقرؤها «أثري» وصفحة الطلب وصفحة العودة من الدفع.
@@ -534,11 +548,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
                          WHEN NOT public.golden_accepts_new_support(s.orphan_id) THEN 'review'
                          WHEN f.code = 'child_taken' THEN 'taken' WHEN f.code <> 'ok' THEN 'too_big'
                          WHEN NOT public.transfer_support_open(s.orphan_id) THEN 'not_open' ELSE 'may_pay' END,
-           'room', CASE WHEN f.code = 'request_too_big' THEN f.room END, 'need_currency', s.currency,
+           'room', CASE WHEN f.code = 'request_too_big' THEN f.room END, 'need_currency', o.currency,
            'announced', CASE WHEN p.manual THEN true END, 'held_until', p.held_until, 'page_until', p.page_until,
            'amount', COALESCE(c.amount, b.paid), 'currency', COALESCE(c.currency, b.currency)))
            ORDER BY s.created_at DESC, s.id), '[]'::jsonb)
-    FROM public.sponsorships s
+    FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
    CROSS JOIN LATERAL public.request_fit(s) f
     LEFT JOIN public.manual_transfer_recordings w ON w.sponsorship_id = s.id
     LEFT JOIN LATERAL (SELECT m.id, m.kind, m.status, m.amount, m.currency FROM public.money_issues m

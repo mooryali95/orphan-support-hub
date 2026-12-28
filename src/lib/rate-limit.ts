@@ -105,6 +105,17 @@ export async function guestIdentities(request: Request, device?: string | null):
   return out;
 }
 
+/**
+ * من هو الضيف الذي يحجز طفلاً: جهازه، وإلا عنوانه؛ مجزّأً. شبكة الجوال الواحدة يشترك في
+ * عنوانها كثيرون، فلا يُحسبون واحداً. والحدّ على العنوان يبقى في `guestIdentities`.
+ */
+export async function guestHolder(request: Request, device?: string | null): Promise<string> {
+  const [address, own] = await guestIdentities(request, device);
+  if (!own) return address!.slice(2);
+  const { createHash } = await import("node:crypto");
+  return createHash("sha256").update(own).digest("hex").slice(0, 32);
+}
+
 /** يمرّ الطلب إن سمحت به كلّ الهويّات؛ وتُعدّ كلّها ولو رُفض بأوّلها. */
 export async function hitAll(bucket: Bucket, identities: string[]): Promise<RateVerdict> {
   let denied: RateVerdict | null = null;

@@ -302,9 +302,24 @@ BEGIN
   BEGIN UPDATE public.sponsorships SET excess_at_creation = 1000 WHERE id = _a; EXCEPTION WHEN insufficient_privilege THEN _ok := true; END;
   RESET ROLE;
   PERFORM pg_temp.need(_ok, 'كتب المتصفّح ما رآه صاحبه');
-  PERFORM pg_temp.need(pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_change_amount(%L, 100)', _a))->>'code' = 'request_too_big', 'زاد كفالته على ما يدفعه غيره');
+  _r := pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_change_amount(%L, 100)', _a));
+  PERFORM pg_temp.need(_r->>'code' = 'request_too_big' AND _r->>'left' = '60.00 USD', 'زاد كفالته على ما يدفعه غيره', _r::text);
+  -- وصفحةُ البطاقة بالمبلغ القديم لا تُعاد إليه بعد أن أنقصه.
+  PERFORM pg_temp.need(pg_temp.fo_open(_a, 'card', 'old') = 'ok', 'لم تُفتح صفحته');
   _r := pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_change_amount(%L, 50)', _a));
-  PERFORM pg_temp.need((_r->>'changed')::boolean, 'لا يُنقصها', _r::text);
+  PERFORM pg_temp.need((_r->>'changed')::boolean AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments WHERE sponsorship_id = _a AND status = 'pending'), 'صفحتُه بالمبلغ القديم', _r::text);
+  PERFORM pg_temp.need(pg_temp.fo_open(_a, 'card', 'old') = 'ok', 'لا تُفتح له صفحةٌ بمبلغه الجديد');
+  PERFORM pg_temp.need((SELECT amount FROM public.sponsorship_payments WHERE sponsorship_id = _a AND status = 'pending') = 50, 'الصفحة الجديدة بالمبلغ القديم');
+
+  -- ومن اختار زيادةً على طفلٍ مكفول لا يدفع لطفلٍ صار كلُّه لضيف: زيادتُه ليست مكاناً.
+  _c := pg_temp.child('13');
+  _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_card(_a, 'full-13');
+  _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 100, 100)::uuid;
+  PERFORM pg_temp.need(pg_temp.fo_open(_b, 'bank') = 'ok', 'الزيادة التي اختارها لا تُقبل');
+  UPDATE public.sponsorship_payments SET status = 'failed' WHERE sponsorship_id = _b;
+  UPDATE public.sponsorships SET status = 'cancelled', ended_at = now() WHERE id = _a;
+  PERFORM pg_temp.need(pg_temp.fo_guest(_c, 'd13') ~ '^[0-9a-f]{8}-', 'الطفل خالٍ ولا يدخله ضيف');
+  PERFORM pg_temp.need(pg_temp.fo_open(_b, 'card') = 'child_taken', 'فُتحت له صفحةٌ على طفلٍ كلُّه لضيف');
   RAISE NOTICE 'PASS — ما رآه صاحب الطلب ثابت، والزيادة لا تأخذ مكان غيره';
 END $$;
 DO $$ BEGIN RAISE NOTICE '── جميع فحوص الكافل الواحد اجتازت ──'; END $$;

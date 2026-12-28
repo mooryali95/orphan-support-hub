@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { GIFT_RELATIONS } from "@/lib/gift-dedication";
 import { guestAmountCap } from "@/lib/guest-cap";
+import { placeRefusal } from "@/lib/payments/support-open";
 import { refuse, type Refusal } from "@/lib/start-refusals";
 
 /**
@@ -169,6 +170,10 @@ export const startCheckout = createServerFn({ method: "POST" })
       const { childSupportRefusal } = await import("@/lib/payments/support-open");
       const closed = await childSupportRefusal(supabaseAdmin, sponsorship.orphan_id);
       if (closed) return { ok: false as const, ...closed };
+      // ولا يُرسَل ليدفع لطفلٍ سبقه غيره إليه، ولو كانت له صفحةٌ مفتوحة من قبل.
+      const { requestRefusal } = await import("@/lib/payments/support-open");
+      const taken = await requestRefusal(supabaseAdmin, sponsorship.id);
+      if (taken) return { ok: false as const, ...taken };
     }
 
     // ما يُحصَّل: المتّفق عليه بعملة الدفع إن اختار الكافل غير عملة الحاجة
@@ -296,26 +301,67 @@ export const startCheckout = createServerFn({ method: "POST" })
     const idempotencyKey =
       provider.id === "manual" ? `${sponsorship.id}:manual` : `${sponsorship.id}:${period}`;
 
-    // APP-07: جلسةٌ قائمة لهذا الشهر تُعاد كما هي، بدل جلسةٍ جديدة لدى المزوّد
-    // عند كل ضغطة. المهجورة تُنهيها المطابقة الدورية فيتحرّر المفتاح.
-    const { data: existing, error: existingError } = await admin
+    // الصفّ المعلّق قبل صفحة المزوّد: إدراجه يقفل الطفل ويرفض ما سبقه غيره ويحجز المكان، فلا
+    // يخرج رابطٌ ولا بيانات بنكٍ لمالٍ يُردّ حين يصل (`hold_child_place`). ويُكتب بـservice_role:
+    // سجلّ المدفوعات ممنوع على العميل عمداً (إصلاح C3)، وهذا المسار خادمي بعد التحقّق من الهوية.
+    const { data: opened, error: paymentError } = await admin
       .from("sponsorship_payments")
-      .select("checkout_url")
-      .eq("idempotency_key", idempotencyKey)
-      .eq("status", "pending")
-      .maybeSingle();
-    if (existingError) {
-      console.error("[payments] تعذّر قراءة الجلسة القائمة", existingError.message);
-      return { ok: false as const, ...refuse("start_failed") };
-    }
-    if (existing?.checkout_url) {
-      return {
-        ok: true as const,
-        checkoutUrl: existing.checkout_url,
+      .insert({
+        sponsorship_id: sponsorship.id,
+        sponsor_id: userId,
+        // الدفعة تحمل ما يُحصَّل فعلاً؛ والمقيَّد لحاجة الطفل يكتبه قيد التحصيل.
+        amount: charge.amount,
+        currency: charge.currency,
+        status: "pending",
         provider: provider.id,
-        online: provider.id !== "manual",
-      };
+        // للتدقيق: الطريقة ونسخة القواعد المنشورة التي أجازت هذا التحصيل.
+        route_method: route.method,
+        route_version: route.version,
+        // دولة الكافل ومصدرها (صريحة، محفوظة، حساب، اقتراح الحافة المعروض) للتدقيق.
+        payer_country: payerCode,
+        payer_country_source: payerSource,
+        // المقابل بعملة بلد الكافل كما عُرض قبل الدفع: للإيصال وحده، لا يغيّر مبلغاً.
+        ...display.columns,
+        idempotency_key: idempotencyKey,
+      })
+      .select("id")
+      .single();
+    let pendingId = opened?.id;
+    if (paymentError) {
+      const refused = placeRefusal(paymentError);
+      if (refused) return { ok: false as const, ...refused };
+      // 23505: لهذا الشهر صفّه المعلّق. صفحته تُعاد كما هي (APP-07)، وما لم يكتمل فتحه يُكمَل.
+      const { data: existing, error: existingError } =
+        paymentError.code === "23505"
+          ? await admin
+              .from("sponsorship_payments")
+              .select("id, checkout_url")
+              .eq("idempotency_key", idempotencyKey)
+              .eq("status", "pending")
+              .maybeSingle()
+          : { data: null, error: paymentError };
+      if (existingError || !existing) {
+        console.error("[payments] تعذّر تسجيل الدفعة المعلّقة", existingError?.message);
+        return { ok: false as const, ...refuse("start_failed") };
+      }
+      if (existing.checkout_url) {
+        return {
+          ok: true as const,
+          checkoutUrl: existing.checkout_url,
+          provider: provider.id,
+          online: provider.id !== "manual",
+        };
+      }
+      pendingId = existing.id;
     }
+    // ما لم تُفتح صفحته لا يحجز الطفل على غيره.
+    const undo = async () => {
+      await admin
+        .from("sponsorship_payments")
+        .delete()
+        .eq("id", pendingId!)
+        .is("checkout_url", null);
+    };
 
     // أصلٌ واحد للروابط المطلقة (ARC-12): PUBLIC_BASE_URL، و APP_ORIGIN احتياطاً.
     const { appBaseUrl } = await import("@/lib/env.server");
@@ -340,6 +386,7 @@ export const startCheckout = createServerFn({ method: "POST" })
         cancelUrl: `${origin}/dashboard?payment=cancelled`,
       });
     } catch (cause) {
+      await undo();
       if (cause instanceof CurrencyNotSupportedError) {
         // APP-04: لا تُحصَّل كفالةٌ باليورو على منتجٍ بالدولار.
         return { ok: false as const, ...refuse("sponsorship_currency", charge.currency) };
@@ -349,32 +396,19 @@ export const startCheckout = createServerFn({ method: "POST" })
       return { ok: false as const, ...refuse("start_failed") };
     }
 
-    // قيد الدفعة المعلّقة يُكتب بـservice_role: سجلّ المدفوعات ممنوع على
-    // العميل عمداً (إصلاح C3)، وهذا المسار خادمي بعد التحقّق من الهوية.
-    const { error: paymentError } = await admin.from("sponsorship_payments").insert({
-      sponsorship_id: sponsorship.id,
-      sponsor_id: userId,
-      // الدفعة تحمل ما يُحصَّل فعلاً؛ والمقيَّد لحاجة الطفل يكتبه قيد التحصيل.
-      amount: charge.amount,
-      currency: charge.currency,
-      status: "pending",
-      provider: provider.id,
-      // للتدقيق: الطريقة ونسخة القواعد المنشورة التي أجازت هذا التحصيل.
-      route_method: route.method,
-      route_version: route.version,
-      // دولة الكافل ومصدرها (صريحة، محفوظة، حساب، اقتراح الحافة المعروض) للتدقيق.
-      payer_country: payerCode,
-      payer_country_source: payerSource,
-      // المقابل بعملة بلد الكافل كما عُرض قبل الدفع: للإيصال وحده، لا يغيّر مبلغاً.
-      ...display.columns,
-      provider_checkout_id: session.providerCheckoutId,
-      checkout_url: session.checkoutUrl,
-      idempotency_key: idempotencyKey,
-    });
-
-    // 23505 يعني أن جلسة هذا الشهر أُنشئت سابقاً — نُكمل إلى نفس الرابط.
-    if (paymentError && paymentError.code !== "23505") {
-      console.error("[payments] تعذّر تسجيل الدفعة المعلّقة", paymentError);
+    // الرابط لا يخرج قبل أن يُكتب على صفّه: لا صفّ، لا حجز.
+    const { data: linked, error: linkError } = await admin
+      .from("sponsorship_payments")
+      .update({
+        provider_checkout_id: session.providerCheckoutId,
+        checkout_url: session.checkoutUrl,
+      })
+      .eq("id", pendingId!)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (!linked) {
+      console.error("[payments] تعذّر ربط صفحة الدفع بصفّها", linkError?.message);
       return { ok: false as const, ...refuse("start_failed") };
     }
 
@@ -390,7 +424,7 @@ type GuestRpc = {
   rpc(
     fn: string,
     args?: Record<string, unknown>,
-  ): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
+  ): PromiseLike<{ data: unknown; error: { message: string; details?: string | null } | null }>;
 };
 
 async function guestAdmin(): Promise<GuestRpc> {
@@ -399,12 +433,13 @@ async function guestAdmin(): Promise<GuestRpc> {
 }
 
 /** رمز القاعدة ← سبب الرفض بجملته؛ ومنها مبلغ الكفالة المنشور (`sponsorship_amount_check`). */
-export function childStartRefusal(code: string): Refusal {
+export function childStartRefusal(code: string, details?: string | null): Refusal {
+  const place = placeRefusal({ message: code, details });
+  if (place) return place;
   if (code.includes("sponsorship_amount_below")) return refuse("amount_below");
   if (code.includes("sponsorship_amount_currency")) return refuse("amount_currency");
   if (code.includes("sponsorship_amount_fixed")) return refuse("amount_fixed");
   if (code.includes("country_not_ready")) return refuse("country_not_ready");
-  if (code.includes("child_taken")) return refuse("child_taken");
   if (code.includes("file_under_verification")) return refuse("child_under_verification");
   if (code.includes("guest_amount_cap")) return refuse("child_amount_cap");
   if (code.includes("amount_out_of_range")) return refuse("child_amount_low");
@@ -459,8 +494,8 @@ export type GuestChildStartResult =
 /**
  * كفالة طفلٍ شهرية بلا حساب، الدفع أولاً (docs/design/guest-monthly-child.ar.md).
  *
- * البدء يفحص ولا يحجز: الطفل يُحجز عند أوّل دفعةٍ مؤكَّدة في الـwebhook
- * (`record_guest_payment`). الطريقة تُقبل فقط إن كانت منشورةً لدولة الدافع وتدعم
+ * الصفحة المفتوحة تحجز الطفل حين تُربط بها (`attach_guest_checkout`)، قبل أن يخرج رابطها، ثم
+ * يحجزه الدفع (`record_guest_payment`). الطريقة تُقبل فقط إن كانت منشورةً لدولة الدافع وتدعم
  * التكرار؛ لا تحويل يدوي للضيف ولا تراجع إلى مسارٍ آخر، والمبلغ لا يُحوَّل.
  * لا يعود إلى المتصفّح معرّف الطفل ولا اسمه: البلد يكفي حتى المطالبة.
  */
@@ -469,7 +504,7 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<GuestChildStartResult> => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();
-    const { guestIdentities, hitAll, identityOf } = await import("@/lib/rate-limit");
+    const { guestHolder, guestIdentities, hitAll } = await import("@/lib/rate-limit");
     const verdict = await hitAll("guest_checkout", await guestIdentities(request, data.device));
     if (!verdict.allowed) {
       return { ok: false, ...refuse("rate_limited") };
@@ -524,12 +559,15 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
       _amount: data.amount,
       _currency: data.currency,
       _token_hash: await hashClaimToken(token),
-      _ip_hash: (await identityOf(request)).slice(2),
+      _ip_hash: await guestHolder(request, data.device),
       _payer_country: routed.country,
       _payer_country_source: routed.source,
     });
     if (created.error || typeof created.data !== "string") {
-      return { ok: false, ...childStartRefusal(created.error?.message ?? "") };
+      return {
+        ok: false,
+        ...childStartRefusal(created.error?.message ?? "", created.error?.details),
+      };
     }
     const guestId = created.data;
     const { saveGuestDedication } = await import("@/lib/gift-dedication.server");
@@ -578,8 +616,9 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
     if (attached.error) {
       const { logServerError } = await import("@/lib/server-log");
       logServerError("guest_child_checkout.attach", attached.error.message, {});
-      // بلا مزوّدٍ ومسارٍ مخزّنين على الدعم لا نسلّم رابط الدفع: إغلاقٌ آمن.
-      return { ok: false, ...refuse("start_failed") };
+      // بلا مزوّدٍ ومسارٍ مخزّنين على الدعم لا نسلّم رابط الدفع: إغلاقٌ آمن. ومن سبقه غيره يُقال له.
+      const taken = placeRefusal(attached.error);
+      return { ok: false, ...(taken ?? refuse("start_failed")) };
     }
     return { ok: true, checkoutUrl: session.checkoutUrl, guestId, token };
   });

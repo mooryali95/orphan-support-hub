@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9338,
+ "count": 9353,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -36951,6 +36951,102 @@
    "hash": "ae733650c080",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
+  "components/sponsorship/RequestState.checking": {
+   "en": "{0} arrived in a different currency from your request and we are reviewing it, so do not pay again.",
+   "ar": "وصل {0} بغير عملة طلبك ونراجعه، فلا تدفع مرّةً أخرى.",
+   "kind": "template",
+   "params": 1,
+   "hash": "9f8956d85518",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.children": {
+   "en": "See the children waiting",
+   "ar": "شاهد الأطفال المنتظرين",
+   "kind": "text",
+   "hash": "b7a2126b9c97",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.ended": {
+   "en": "This request was closed before the sponsorship started.",
+   "ar": "أُغلق هذا الطلب قبل أن تبدأ الكفالة.",
+   "kind": "text",
+   "hash": "3f6d8e08af07",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.held": {
+   "en": "{0}, and your place is kept until {1}.",
+   "ar": "{0}، ومكانك محفوظٌ حتى {1}.",
+   "kind": "template",
+   "params": 2,
+   "hash": "bb9214c77b02",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.notOpen": {
+   "en": "Payments are not open for this country yet, so nothing is paid for this request now.",
+   "ar": "لم يُفتح التحصيل لهذا البلد بعد، فلا يُدفع لهذا الطلب الآن.",
+   "kind": "text",
+   "hash": "3e5676f2db5e",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.pay": {
+   "en": "Waiting for payment to start",
+   "ar": "ينتظر الدفع ليبدأ",
+   "kind": "text",
+   "hash": "79524ff68543",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.recorded": {
+   "en": "Your transfer arrived and we are reviewing it. Nothing is needed from you.",
+   "ar": "وصل تحويلك ونراجعه، ولا شيء مطلوب منك.",
+   "kind": "text",
+   "hash": "7c89776b2006",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.returned": {
+   "en": "{0} was returned to you, and this sponsorship did not start.",
+   "ar": "رُدّ إليك {0}، ولم تبدأ هذه الكفالة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "fff5c5126fee",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.returning": {
+   "en": "{0} arrived, and this sponsorship did not start with it. We will return it to you, and nothing is needed from you.",
+   "ar": "وصل {0} ولم تبدأ به هذه الكفالة. سنرده إليك، ولا شيء مطلوب منك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "b0282120d871",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.review": {
+   "en": "This child's file is being verified now, so nothing is paid for this request until the review is complete.",
+   "ar": "ملفّ الطفل قيد التحقّق الآن، فلا يُدفع لهذا الطلب حتى تكتمل مراجعته.",
+   "kind": "text",
+   "hash": "5518e37d926d",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.taken": {
+   "en": "Another sponsor reached this child first, so do not pay for this request. Cancel it and choose another child.",
+   "ar": "سبقك كافلٌ إلى هذا الطفل، فلا تدفع لهذا الطلب. ألغِه واختر طفلاً آخر.",
+   "kind": "text",
+   "hash": "ea8f7634d562",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.tooBig": {
+   "en": "What remains of this child's need now is {0} a month, and your request is larger. Lower its amount, or cancel it and start with a new one.",
+   "ar": "المتبقّي الآن من حاجة هذا الطفل {0} في الشهر، وطلبك أكبر منه. أنقص مبلغه، أو ألغِه وابدأ بمبلغٍ جديد.",
+   "kind": "template",
+   "params": 1,
+   "hash": "61f9de8d580a",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.transfer": {
+   "en": "Waiting for your transfer to arrive",
+   "ar": "ننتظر وصول تحويلك",
+   "kind": "text",
+   "hash": "2e11df4c77d2",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
   "components/sponsorship/SponsorActions.completePayment": {
    "en": "Complete payment",
    "ar": "أكمل الدفع",
@@ -51329,6 +51425,13 @@
    "hash": "306725b18403",
    "file": "src/lib/start-refusals.ts"
   },
+  "lib/start-refusals.already_yours": {
+   "en": "You already have a sponsorship or a request for this child. Find it in “My impact”.",
+   "ar": "لك كفالةٌ أو طلبٌ لهذا الطفل. تجده في «أثري».",
+   "kind": "text",
+   "hash": "bb06a3c2d3ea",
+   "file": "src/lib/start-refusals.ts"
+  },
   "lib/start-refusals.amount_below": {
    "en": "The monthly sponsorship of this child is no less than the amount approved for their country. Choose the approved amount or more.",
    "ar": "مبلغ الكفالة الشهرية لهذا الطفل لا يقلّ عن المبلغ المعتمد لدولته. اختر المبلغ المعتمد أو أكثر.",
@@ -51674,6 +51777,14 @@
    "ar": "رُدّ مبلغ هذا الدعم كاملاً، فلا شيء يُربط بحسابك. شكراً لك.",
    "kind": "text",
    "hash": "831c239d8cd4",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.request_too_big": {
+   "en": "What remains of this child's need now is {0} {1} a month, and the amount is larger. Choose a smaller amount.",
+   "ar": "المتبقّي الآن من حاجة هذا الطفل {0} {1} في الشهر، والمبلغ أكبر منه. اختر مبلغاً أقلّ.",
+   "kind": "template",
+   "params": 2,
+   "hash": "5cc6a7f4d489",
    "file": "src/lib/start-refusals.ts"
   },
   "lib/start-refusals.same_email": {

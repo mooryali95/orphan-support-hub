@@ -40,7 +40,8 @@ describe("كفالة الضيف الشهرية: إغلاقٌ آمن عند تع�
     const at = src.indexOf('logServerError("guest_child_checkout.attach"');
     expect(at).toBeGreaterThan(0);
     const after = src.slice(at, at + 400);
-    expect(after).toMatch(/return \{ ok: false, \.\.\.refuse\("start_failed"\) \}/);
+    // ومن سبقه غيره إلى الطفل يُقال له سببه، وما عداه «تعذّر»: لا رابط في الحالين
+    expect(after).toMatch(/return \{ ok: false, \.\.\.\(taken \?\? refuse\("start_failed"\)\) \}/);
     expect(after.indexOf("return { ok: false")).toBeLessThan(after.indexOf("checkoutUrl"));
   });
 });

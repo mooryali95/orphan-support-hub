@@ -6,7 +6,7 @@
  * الاختبارات في SQL جلسةٌ واحدة، فلا ترى سباقاً. هنا يبدأ الثاني والأوّل لم يُثبَّت بعد: تجهيزان
  * معاً، وتخصيصٌ في سجلّ الدعم مع تفعيل الجهة وتجهيز شهرها، واعتمادٌ مع ردّ دفعة، وكشفان من
  * مزوّد الدفع للدفعة نفسها، وخصمٌ مع ردّه، وقرارُ الشهر مع خبر المزوّد عن الدفعة، وخروجُ الطفل مع
- * أوّل خصمٍ ومع قرار، وردٌّ مع تجهيز، وربطُ دعمٍ مع خبر دفعه. كلٌّ ينتهي بنجاحٍ واحد
+ * أوّل خصمٍ ومع قرار، وردٌّ مع تجهيز، وربطُ دعمٍ مع خبر دفعه، وكافلان أو ضيفٌ وكافلٌ على طفلٍ واحد. كلٌّ ينتهي بنجاحٍ واحد
  * ورفضٍ واضح، أو بتصحيحٍ مسجَّل، بلا تجمّدٍ متبادل. يعمل على نسخةٍ من القاعدة ينشئها ويحذفها، لأنّ
  * الاتّصالين لا يريان إلا المثبَّت.
  */
@@ -649,6 +649,96 @@ async function main() {
       told((tx) => pays(tx, gid as string)),
     );
     check(linked!.ok, "وربطُ دعمٍ بحسابٍ آخر وخبرُ دفعه معاً: كلاهما يمضي", linked);
+
+    console.log("▸ طفلٌ واحد وكافلٌ واحد: من يفتح ومن يدفع في اللحظة نفسها");
+    /** طفلٌ خالٍ حاجته أربعون، والبابُ يمسك صفّه حتى يقف عنده الاثنان. */
+    const fresh = async () =>
+      (
+        await setup`insert into public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code, org_id)
+          select gen_random_uuid(), 'RC-' || substr(gen_random_uuid()::text, 1, 8), 'طفل السباق', 40, 'USD', 'approved', now(), o.country, o.country_code, o.org_id
+            from public.orphans o where o.id = pg_temp.child(2) returning id`
+      )[0]!["id"] as string;
+    const holding = (child: string) => (tx: Tx) =>
+      tx`select 1 from public.orphans where id = ${child} for update`;
+    const wants = async (name: string, child: string) =>
+      (
+        await setup`insert into public.sponsorships (sponsor_id, orphan_id, amount, currency, status)
+          values (${people.get(name)!}, ${child}, 40, 'USD', 'pending_payment') returning id`
+      )[0]!["id"] as string;
+    /** صفّ الدفع المعلّق قبل الرابط، كما يكتبه `startCheckout`. */
+    const opens = (id: string) => async (tx: Tx) => {
+      await tx`insert into public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_checkout_id)
+        select id, sponsor_id, 40, 'USD', 'pending', 'fake', ${`ch-${id}`} from public.sponsorships where id = ${id}`;
+      return { ok: true };
+    };
+    const visits = async (child: string) =>
+      (
+        await setup`select public.create_guest_child_support(${child}, 40, 'USD', ${randomBytes(32).toString("hex")}, ${randomBytes(8).toString("hex")}, 'SN', 'explicit') as g`
+      )[0]!["g"] as string;
+    const attaches = (g: string) => async (tx: Tx) => {
+      await tx`select public.attach_guest_checkout(${g}, 'fake', ${`ch-${g}`}, 'card', 1)`;
+      return { ok: true };
+    };
+    const guestPays = (g: string) => async (tx: Tx) =>
+      (
+        await tx`select public.record_guest_payment(${g}, 'fake', ${`ch-${g}`}, ${`pay-${g}`}, ${`cus-${g}`}, ${`sub-${g}`}, ${`${g}@example.test`}, 40, 'USD', now()) as r`
+      )[0]!["r"] as Answer;
+    /** الرفضُ جوابٌ برمزه، وما عداه خطأ. */
+    const refused = (f: (tx: Tx) => Promise<Answer>) => (tx: Tx) =>
+      tx
+        .savepoint((sp) => f(sp as unknown as Tx))
+        .catch((e: Error) => ({ ok: false, code: e.message })) as Promise<Answer>;
+    const over = (id: string) =>
+      setup`update public.sponsorship_payments set held_until = now() - interval '1 hour' where sponsorship_id = ${id}`;
+    const funded = async (child: string) =>
+      Number(
+        (await setup`select funded_monthly as f from public.orphans where id = ${child}`)[0]!["f"],
+      );
+
+    const k1 = await fresh();
+    const [w1, w2] = [await wants("sponsor", k1), await wants("sponsor2", k1)];
+    const [o1, o2] = await midway(holding(k1), refused(opens(w1)), refused(opens(w2)));
+    check(
+      o1!.ok && o2!.code === "child_taken",
+      "كافلان يفتحان الدفع معاً: رابطٌ واحد، والثاني يُردّ",
+      [o1, o2],
+    );
+    await over(w1);
+    await setup.begin(opens(w2));
+    const [firstPaid, secondPaid] = await midway(holding(k1), firstCharge(w1), firstCharge(w2));
+    check(
+      // حجزُ الأوّل انقضى والثاني يدفع داخل حجزه: الطفل للثاني.
+      firstPaid!["reason"] === "charge_after_end" &&
+        secondPaid!["outcome"] === "recorded" &&
+        (await funded(k1)) === 40,
+      "وكافلان يدفعان معاً: كفالةٌ واحدة، ومالُ الآخر يعود",
+      [firstPaid, secondPaid],
+    );
+
+    const k2 = await fresh();
+    const [visit, w3] = [await visits(k2), await wants("sponsor", k2)];
+    const [a3, a4] = await midway(holding(k2), refused(attaches(visit)), refused(opens(w3)));
+    check(a3!.ok && a4!.code === "child_taken", "وضيفٌ وكافلٌ يفتحان معاً: كذلك", [a3, a4]);
+    await setup`update public.guest_supports set held_until = now() - interval '1 hour' where id = ${visit}`;
+    await setup.begin(opens(w3));
+    const [p3, p4] = await midway(holding(k2), firstCharge(w3), guestPays(visit));
+    check(
+      p3!["outcome"] === "recorded" && p4!["reason"] === "child_taken" && (await funded(k2)) === 40,
+      "وضيفٌ وكافلٌ يدفعان معاً: الطفل لأوّلهما",
+      [p3, p4],
+    );
+
+    for (let i = 0; i < 4; i += 1) {
+      const child = await fresh();
+      const [m, g] = [await wants("sponsor", child), await visits(child)];
+      const both = await Promise.all([
+        left.begin(refused(i % 2 ? opens(m) : firstCharge(m))) as Promise<Answer>,
+        right.begin(refused(i % 2 ? attaches(g) : guestPays(g))) as Promise<Answer>,
+      ]);
+      const won = both.filter((x) => x.ok || x["outcome"] === "recorded").length;
+      if (won !== 1) throw new Error(`FAIL — ${won} على طفلٍ واحد: ${JSON.stringify(both)}`);
+    }
+    check(true, "أربع جولاتٍ بلا ترتيب: واحدٌ لكلّ طفل");
   } finally {
     await Promise.all([setup, left, right, gate].map((c) => c.end({ timeout: 2 })));
   }

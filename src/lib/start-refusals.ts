@@ -42,6 +42,9 @@ const COPY = defineCopy("lib/start-refusals", {
       "الكفالة الشهرية بلا حساب غير متاحة لبلدك الآن. يمكنك دعم بلد الطفل مرّةً واحدة، أو التسجيل لتكفله شهرياً.",
     child_on_hold: "التحصيل الإلكتروني موقوف مؤقتاً. يمكنك التسجيل لتكفل الطفل بحسابك.",
     child_taken: "سبقك كافلٌ إلى هذا الطفل. اختر طفلاً آخر.",
+    // نقصت الحاجة أو أخذ غيرُه جزءاً منها، والمبلغ أكبر ممّا بقي
+    request_too_big: (left: string, currency: string) =>
+      `المتبقّي الآن من حاجة هذا الطفل ${left} ${currency} في الشهر، والمبلغ أكبر منه. اختر مبلغاً أقلّ.`,
     child_under_verification: "ملفّ هذا الطفل قيد التحقّق الآن، فلا يقبل كفالةً جديدة.",
     child_amount_cap: "للمبالغ الأكبر ادخل بحسابك.",
     child_amount_low: "اكتب مبلغاً شهرياً صحيحاً من 5 فأكثر.",
@@ -67,6 +70,7 @@ const COPY = defineCopy("lib/start-refusals", {
       `الدفع بعملة ${currency} غير متاح لهذا الملفّ الآن. اختر عملة الملفّ (${own}).`,
     whole_amount: "الكفالة الشهرية بمبلغٍ صحيح بلا كسور",
     over_the_gap: "المبلغ يتجاوز المتبقّي لهذا الملفّ",
+    already_yours: "لك كفالةٌ أو طلبٌ لهذا الطفل. تجده في «أثري».",
     sponsorship_failed: "تعذّر تسجيل الكفالة، حاول لاحقاً",
 
     // دفع كفالةٍ قائمة
@@ -141,6 +145,8 @@ const COPY = defineCopy("lib/start-refusals", {
     child_on_hold:
       "Online collection is paused for now. You can sign up to sponsor the child with your account.",
     child_taken: "Another sponsor reached this child first. Choose another child.",
+    request_too_big: (left: string, currency: string) =>
+      `What remains of this child's need now is ${left} ${currency} a month, and the amount is larger. Choose a smaller amount.`,
     child_under_verification:
       "This child's file is being verified now, so it takes no new sponsorship.",
     child_amount_cap: "For larger amounts, sign in to your account.",
@@ -164,6 +170,8 @@ const COPY = defineCopy("lib/start-refusals", {
       `Paying in ${currency} is not available for this file right now. Choose the file's currency (${own}).`,
     whole_amount: "A monthly sponsorship is a whole amount with no decimals.",
     over_the_gap: "The amount is more than what remains for this file.",
+    already_yours:
+      "You already have a sponsorship or a request for this child. Find it in “My impact”.",
     sponsorship_failed: "The sponsorship could not be recorded. Try again later.",
 
     sponsorship_not_found: "No sponsorship was found with this reference.",
