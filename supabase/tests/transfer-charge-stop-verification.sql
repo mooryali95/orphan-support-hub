@@ -868,4 +868,40 @@ BEGIN
   RAISE NOTICE 'PASS — CS-32: خصمٌ بعد طلب الإيقاف يُردّ ولو وصل خبره بعد نهايتها';
 END $$;
 ROLLBACK TO t;
+-- CS-33 رُدّ بعضُ ما يُسأل عنه، أو نُوزع، أو كُسبت منازعته، بالبطاقة وفي شهر الضيف: سطر «اليوم» يقول ما تقوله ورقته من المعاملة
+-- نفسها، لا بعد دور الساعة. وما لم يبقَ فيه شيءٌ لا يبقى سطرُه.
+CREATE FUNCTION pg_temp.row_is_sheet(_s UUID, _when TEXT) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _row NUMERIC := (SELECT amount FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'charge_held_month' AND status = 'open');
+        _sheet NUMERIC := (SELECT sum(u.amount) FROM public.sponsorship_unsent(_s) u WHERE NOT u.undecided);
+BEGIN
+  PERFORM pg_temp.must(_row IS NOT DISTINCT FROM _sheet, _when || ': السطر ' || COALESCE(_row::text, 'لا سطر') || ' والورقة ' || COALESCE(_sheet::text, 'لا شيء'));
+END $$;
+DO $$
+DECLARE _s UUID := pg_temp.sp(1, interval '40 days'); _g UUID; _gs UUID; _ref TEXT;
+BEGIN
+  PERFORM pg_temp.must(public.record_provider_charge(_s, 'fake', 'ev-b', 'pay-b', NULL, 'sub-1', 50, 'USD', now() - interval '9 days')->>'outcome' = 'recorded', 'العتاد: لا شهر ثانٍ');
+  SET LOCAL session_replication_role = replica;
+  _g := pg_temp.tf_claimed_guest(pg_temp.child(2), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+  SELECT sponsorship_id, provider_payment_id INTO _gs, _ref FROM public.guest_supports WHERE id = _g;
+  UPDATE public.sponsorships SET status = 'active', provider = 'fake', provider_subscription_id = 'sub-g' WHERE id = _gs;
+  SET LOCAL session_replication_role = origin;
+  PERFORM pg_temp.must(public.record_provider_charge(_gs, 'fake', 'ev-g2', 'pay-g2', NULL, 'sub-g', 50, 'USD', now() - interval '9 days')->>'outcome' = 'recorded', 'العتاد: لا شهر ثانٍ للضيف');
+  PERFORM pg_temp.freeze(1); PERFORM pg_temp.freeze(2);
+  UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days';
+  PERFORM pg_temp.hour('ok');
+  PERFORM pg_temp.must(pg_temp.issues(_s, 'charge_held_month') = 1 AND pg_temp.issues(_gs, 'charge_held_month') = 1, 'العتاد: لا سؤال');
+  PERFORM pg_temp.row_is_sheet(_s, 'في أوّله'), pg_temp.row_is_sheet(_gs, 'في أوّله للضيف');
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-1', NULL, 'refunded', 20, 'r33a', 'k33a', 'USD'); PERFORM pg_temp.row_is_sheet(_s, 'رُدّ بعضها');
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-1', NULL, 'disputed', NULL, 'd33a', 'k33b', 'USD'); PERFORM pg_temp.row_is_sheet(_s, 'نُوزعت');
+  PERFORM pg_temp.want('كسبناها', 'finance', format('admin_sponsorship_dispute_won(%L, %L)', (SELECT id FROM public.sponsorship_payments WHERE provider_payment_id = 'pay-1-1'), 'حُسمت لنا'), 'ok');
+  PERFORM pg_temp.row_is_sheet(_s, 'كُسبت منازعتها');
+  PERFORM public.mark_guest_payment(_g, 'refunded', 20, _ref, 'r33g', 'k33g', 'USD'); PERFORM pg_temp.row_is_sheet(_gs, 'رُدّ بعض شهر الضيف');
+  PERFORM public.mark_guest_payment(_g, 'disputed', NULL, _ref, 'd33g', 'k33h', 'USD'); PERFORM pg_temp.row_is_sheet(_gs, 'نُوزع شهر الضيف');
+  PERFORM pg_temp.want('وكسبنا الضيف', 'finance', format('admin_guest_review_resolve(%L, %L, %L)', _g, 'dispute_won', 'حُسمت لنا'), 'ok');
+  PERFORM pg_temp.row_is_sheet(_gs, 'كُسبت منازعة الضيف');
+  PERFORM public.mark_guest_payment(_g, 'refunded', 30, _ref, 'r33i', 'k33i', 'USD'); PERFORM pg_temp.row_is_sheet(_gs, 'رُدّ باقي شهر الضيف');
+  PERFORM public.mark_provider_payment(_gs, 'fake', 'pay-g2', NULL, 'refunded', 50, 'r33j', 'k33j', 'USD'); PERFORM pg_temp.row_is_sheet(_gs, 'رُدّ كلّ ما فيها');
+  RAISE NOTICE 'PASS — CS-33: سطر «اليوم» وورقته رقمٌ واحد من لحظة الردّ والنزاع';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;
