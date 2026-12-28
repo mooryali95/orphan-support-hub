@@ -20,6 +20,16 @@ describe("paymentReturnState", () => {
     );
   });
 
+  it("says a page we closed ended, and never that a card was declined", () => {
+    const failed = (failure_reason: string | null) =>
+      paymentReturnState({ status: "failed", created_at: at(0), failure_reason }, now);
+    for (const reason of ["sponsorship_cancelled", "child_exit", "amount_changed"])
+      expect(failed(reason)).toBe("expired");
+    expect(failed("checkout_expired")).toBe("expired");
+    expect(failed("card_declined")).toBe("failed");
+    expect(failed(null)).toBe("failed");
+  });
+
   it("never says nothing was charged when the money arrived and no sponsorship started", () => {
     // سبقه غيره إلى الطفل: صفّ دفعته معلّقٌ أو فاشلٌ أو مدفوع، والحال واحدة
     for (const status of ["pending", "failed", "paid", "refunded"])

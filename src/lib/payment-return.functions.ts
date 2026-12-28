@@ -2,7 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseDedications, relationOf } from "@/lib/gift-dedication";
-import { paymentReturnState, type PaymentReturn } from "@/lib/payment-return";
+import {
+  chargedAfterEnd,
+  paymentReturnState,
+  type PaymentReturn,
+  type MoneyBack,
+} from "@/lib/payment-return";
 import type { MyRequest } from "@/lib/sponsorships.functions";
 
 /**
@@ -63,7 +68,7 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
     const { data: row } = await withPayments(supabaseAdmin)
       .from("sponsorship_payments")
       .select(
-        "id, status, created_at, amount, currency, display_currency, display_amount, display_rate, display_as_of",
+        "id, status, created_at, failure_reason, amount, currency, display_currency, display_amount, display_rate, display_as_of",
       )
       .eq("sponsorship_id", sponsorship.id)
       .eq("sponsor_id", userId)
@@ -79,10 +84,20 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
     if (!asked.ok) throw new Error("my_requests");
     const request = asked.data.find((r) => r.id === sponsorship.id);
     const state = paymentReturnState(row ?? null, Date.now(), request);
+    // بدأت كفالته ثم انتهت، ودفع صفحةً قديمة: صفُّها مغلق، والمال عندنا.
+    let after: MoneyBack | undefined;
+    if (state === "failed" || state === "expired") {
+      const refused = await callRpc<MoneyBack[]>(supabaseAdmin, "refused_money", {
+        _sponsorship: sponsorship.id,
+      });
+      if (!refused.ok) throw new Error("refused_money");
+      after = chargedAfterEnd(refused.data);
+    }
 
     return {
-      state,
+      state: after ? "arrived" : state,
       ...(request ? { request } : {}),
+      ...(after ? { after } : {}),
       childName: (sponsorship.orphans as { display_name?: string } | null)?.display_name ?? null,
       amount: row ? Number(row.amount) : null,
       currency: row?.currency ?? null,

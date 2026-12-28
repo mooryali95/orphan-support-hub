@@ -416,6 +416,12 @@ BEGIN
     IF random() < 0.5 THEN PERFORM public.record_provider_subscription_state(_sp, 'resumed', 'sub-' || _r.co, now()); PERFORM public.billing_state_apply(_sp, 'fake', 'cus', 'active', NULL, now(), 'sub-' || _r.co); END IF;
     _j := public.record_provider_charge(_sp, 'fake', 'ev-' || _n, 'pay-' || _r.co, _r.co, 'sub-' || _r.co, _r.amount, 'USD', _at, _at);
     IF _s.provider_subscription_id IS NOT NULL THEN RETURN 'دفع صفحةً ثانية'; END IF;
+    -- صفحةُ العودة تقرأ هذين: صفّاً أغلقناه نحن (`CLOSED` في payment-return.ts)، ومالاً يُردّ إليه.
+    IF _j->>'outcome' = 'refused' THEN
+      PERFORM pg_temp.is('ما تقرؤه صفحةُ العودة بعد خصمٍ رُدّ', concat_ws(' ',
+        (SELECT status = 'failed' AND failure_reason IN ('sponsorship_cancelled', 'amount_changed', 'checkout_expired') FROM public.sponsorship_payments WHERE sponsorship_id = _sp ORDER BY created_at DESC LIMIT 1),
+        (SELECT sum(amount) >= _r.amount FROM public.refused_money(_sp) WHERE state = 'returning')), 't t');
+    END IF;
     RETURN CASE WHEN _j->>'outcome' = 'refused' THEN 'دفع بعد أن انتهت' WHEN _s.status = 'cancelled' THEN 'وصل خبرُ دفعه بعد أن انتهت'
                 WHEN _s.cancel_requested_at IS NOT NULL THEN 'دفع بعد أن طلب إنهاءها' ELSE 'دفع فعادت جارية' END;
   ELSIF _what = 'amount' THEN

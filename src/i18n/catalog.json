@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9441,
+ "count": 9444,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -34532,6 +34532,29 @@
    "kind": "text",
    "hash": "d050b3dcba89",
    "file": "src/components/orphans/VerificationBadge.tsx"
+  },
+  "components/payment/PaymentReturnView.after.returned": {
+   "en": "{0} was returned to you.",
+   "ar": "رُدّ إليك {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "ba080f1d2d16",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payment/PaymentReturnView.after.returning": {
+   "en": "We will return {0} to you, and nothing is needed from you.",
+   "ar": "سنردّ إليك {0}، ولا شيء مطلوب منك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "ac217a4c1fdb",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payment/PaymentReturnView.after.title": {
+   "en": "Your payment arrived after the sponsorship ended",
+   "ar": "وصل مبلغك بعد أن انتهت الكفالة",
+   "kind": "text",
+   "hash": "22dc195b39de",
+   "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.checking": {
    "en": "Checking…",
