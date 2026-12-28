@@ -21013,10 +21013,10 @@
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.back2": {
-   "en": "No sponsorship will start with this transfer: no place is left with the child, or the request was closed. Record what arrived so it goes back to its sender.",
+   "en": "No sponsorship will start with this transfer: no place is left for it with the child, or the request was closed. Record what arrived so it goes back to its sender.",
    "ar": "لن تبدأ بهذا التحويل كفالة: لم يبق لها مكانٌ عند الطفل، أو أُغلق طلبها. سجّل ما وصل ليُردّ إلى صاحبه.",
    "kind": "text",
-   "hash": "4dbe3e0b970f",
+   "hash": "7547aacfd318",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.bankRef": {
@@ -54253,17 +54253,17 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.bare": {
-   "en": "Your payment arrived when there was no place left with the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+   "en": "Your payment arrived when there was no place left with the child for your sponsorship, so it did not start. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "d75f8254f1f4",
+   "hash": "538b49c3e043",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.body": {
-   "en": "{amount} arrived when there was no place left with the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+   "en": "{amount} arrived when there was no place left with the child for your sponsorship, so it did not start. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "38cf268113dd",
+   "hash": "66651e6e3c36",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.title": {

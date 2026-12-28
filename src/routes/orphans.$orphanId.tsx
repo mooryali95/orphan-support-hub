@@ -276,7 +276,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
   },
 });
 
-const NEXT_STEP = "[data-child-offer] a, [data-start]";
+const NEXT_STEP = "[data-child-offer] a, [data-excess-offer], [data-start]";
 
 const orphanQuery = (orphanId: string) =>
   queryOptions({
@@ -403,10 +403,17 @@ function OrphanDetail() {
   const gap = Math.max(0, Number(orphan.monthly_need) - Number(orphan.funded_monthly));
   const remaining = offer ? Number(offer.room) : gap;
   const reserved = offer?.state === "reserved" && !verifying && !notOpen;
-  /** رُفض البدء: تُقرأ حال الطفل من جديد، ويذهب التركيز إلى ما بقي له، أو يعود إلى الزرّ. */
+  /** إلى ما بقي له، أو الزرّ. والزرّ مقفلٌ لحظةَ يتغيّر المبلغ (لوحة الطرق تُقرأ من جديد): فإلى حقل المبلغ. */
+  const standOnNext = () =>
+    focusFirst(() => [
+      ...document.querySelectorAll<HTMLElement>(NEXT_STEP),
+      document.getElementById("amount"),
+    ]);
+  /** رُفض البدء: تُقرأ حال الطفل من جديد، ثم يذهب التركيز إلى ما بقي. وعرض الزيادة كان على الحال التي مضت. */
   const refused = async () => {
     await refreshOffer();
-    focusFirst(() => [...document.querySelectorAll<HTMLElement>(NEXT_STEP)]);
+    setExcessOffer(null);
+    standOnNext();
   };
   const surplus = Math.max(0, Number(orphan.funded_monthly) - Number(orphan.monthly_need));
   // بدائل جاهزة لملفٍّ قيد التحقق، بفجوته أو باحتياجه كلّه إن غُطّي.
@@ -633,6 +640,7 @@ function OrphanDetail() {
             excess: res.excess,
             suggestions: res.suggestions,
           });
+          standOnNext();
           return;
         }
         toast.error((await refusalText(res, locale)) ?? t.createFailed);
@@ -1065,6 +1073,7 @@ function OrphanDetail() {
                           ),
                         );
                         setExcessOffer(null);
+                        standOnNext();
                       }}
                       onConfirm={() => void onSponsor(true)}
                     />

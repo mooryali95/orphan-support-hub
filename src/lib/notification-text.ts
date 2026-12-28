@@ -172,8 +172,8 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "other:sponsorship_transfer_taken": {
         title: "Your payment arrived, and we will return it",
-        body: "{amount} arrived when there was no place left with the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
-        bare: "Your payment arrived when there was no place left with the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+        body: "{amount} arrived when there was no place left with the child for your sponsorship, so it did not start. We will return it to you, and nothing is needed from you.",
+        bare: "Your payment arrived when there was no place left with the child for your sponsorship, so it did not start. We will return it to you, and nothing is needed from you.",
       },
       "other:sponsorship_transfer_back": {
         title: "Your payment arrived, and we will return it",

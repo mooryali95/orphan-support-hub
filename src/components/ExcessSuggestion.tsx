@@ -54,7 +54,12 @@ export function ExcessSuggestion({
   const locale = useLocale();
   const t = useCopy(COPY);
   return (
-    <div className="border-bridge/40 bg-bridge/8 mt-3 rounded-xl border p-4">
+    <div
+      data-excess-offer
+      // يُقرأ أوّلاً: يصل إليه التركيز بعد الضغط، ثم إلى أزراره
+      tabIndex={-1}
+      className="border-bridge/40 bg-bridge/8 mt-3 rounded-xl border p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <p className="flex items-start gap-2 text-sm leading-7">
         <Sparkles className="text-bridge-ink mt-1 size-4 shrink-0" aria-hidden="true" />
         <span>

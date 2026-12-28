@@ -75,7 +75,7 @@ export const RECONCILE_COPY = defineCopy("components/admin/transfer-reconcile", 
     second:
       "Another admin recorded this transfer from the bank statement. Read the statement yourself and write what it says: if it matches what they recorded, the sponsorship starts.",
     back2:
-      "No sponsorship will start with this transfer: no place is left with the child, or the request was closed. Record what arrived so it goes back to its sender.",
+      "No sponsorship will start with this transfer: no place is left for it with the child, or the request was closed. Record what arrived so it goes back to its sender.",
     other:
       "Someone else has a place with this child now. The sponsorship starts only if this money arrived before its sender's time ran out. Otherwise it goes back to them.",
     otherStarts:
