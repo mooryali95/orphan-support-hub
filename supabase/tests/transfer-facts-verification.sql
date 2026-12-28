@@ -353,4 +353,25 @@ BEGIN
   PERFORM pg_temp.is('عشرةٌ من ثلاثين هي ثلث المئة', (SELECT came_back::text FROM public.sponsorship_balance() WHERE currency = 'USD'), '33.33');
   RAISE NOTICE 'PASS TF-11 ما عاد يُحسب بقدره';
 END $$;
+ROLLBACK TO tf;
+
+-- TF-12 تحويلٌ بخمسمئة سطر: القاعدة نفسها لا تُحسب مرّةً لكلّ سطر، فلا تطول شاشةٌ على جهةٍ ولا على مدير، قبل القبول وبعده.
+DO $$
+DECLARE _b UUID; _d UUID[]; _t TIMESTAMPTZ; _ms NUMERIC; _r RECORD; _all TEXT := '';
+BEGIN
+  INSERT INTO public.orphans (id, code, display_name, org_id, country, country_code, monthly_need, currency, status, approved_at)
+  SELECT md5('big' || n)::uuid, 'BIG-' || n, 'طفل ' || n, pg_temp.org_a(), 'سريلانكا', 'LK', 200, 'USD', 'approved', now() FROM generate_series(1, 500) n;
+  FOR n IN 1..500 LOOP PERFORM pg_temp.settle(pg_temp.tf_paid(md5('big' || n)::uuid, 50, 'USD', pg_temp.last_month(), NULL, 'fake')); END LOOP;
+  _b := pg_temp.send('WIRE-BIG'); SELECT array_agg(l.disbursement_id ORDER BY l.line_no) INTO _d FROM public.transfer_batch_lines l WHERE l.batch_id = _b;
+  PERFORM pg_temp.is('وصل أقلّ', pg_temp.got(_b, 24000), 'ok short');
+  FOR n IN 1..60 LOOP PERFORM pg_temp.is('سُلّم', pg_temp.gave(_d[n], 40), 'ok short'); END LOOP;
+  FOR _r IN SELECT * FROM (VALUES (1, 'قبل القبول'), (2, 'بعده')) k(n, at) CROSS JOIN (VALUES ('الجهة', 'owner', 'org_transfer_batches()'), ('التحويل', 'plain', format('transfer_batch_screen(%L)', _b)),
+      ('دور المؤكِّد', 'confirmer', 'transfer_turns()'), ('دور المعتمِد', 'approver', 'transfer_turns()')) v(what, who, q) ORDER BY k.n LOOP
+    IF _r.n = 2 AND pg_temp.state(_b) = 'short' THEN PERFORM pg_temp.is('القبول', pg_temp.accepts(_b), 'ok'); END IF;
+    _t := clock_timestamp(); PERFORM pg_temp.as_user(_r.who, _r.q); _ms := round(extract(epoch FROM clock_timestamp() - _t) * 1000);
+    _all := _all || ' ' || _r.what || ' ' || _r.at || ' ' || _ms || ' م.ث،';
+    IF _ms > 700 THEN RAISE EXCEPTION 'FAIL — TF-12: % % في % ملّي ثانية، والحدّ 700', _r.what, _r.at, _ms; END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS TF-12 خمسمئة سطرٍ تُقرأ مرّةً واحدة:%', rtrim(_all, '،');
+END $$;
 ROLLBACK;

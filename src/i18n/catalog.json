@@ -2366,10 +2366,10 @@
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.reason.paid_twice": {
-   "en": "Paid twice for the same child",
-   "ar": "دفع مرّتين لكفالة الطفل نفسه",
+   "en": "Paid twice for the same child, who is kept by the first payment",
+   "ar": "دفع للطفل نفسه مرّتين، ومكانه محفوظٌ بالأولى",
    "kind": "text",
-   "hash": "4e776d6d6872",
+   "hash": "a94148a81127",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.reason.past_due_before_claim": {
