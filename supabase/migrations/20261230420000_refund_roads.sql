@@ -11,6 +11,7 @@ DECLARE _r RECORD;
 BEGIN
   FOR _r IN SELECT * FROM (VALUES
     ('public.admin_decision_inbox()', 'ababf73f7da68a430bf008b0b211b1cc'),
+    ('public.admin_resolve_money_issue(uuid,text)', '27e655714d6c9706b946985eea5c9197'),
     ('public.charge_hold_touch(uuid[])', '40df3663d8b4dc8c40e327befad534d9'),
     ('public.refund_due_amount_follows()', '8c6d3c3d5f0859734ccca493f1e8e550'),
     ('public.refund_due_follows_dispute()', '7f9ddf71e260118fd8e295d6bc88530c')) v(f, was) LOOP
@@ -215,7 +216,8 @@ BEGIN
                    || CASE split_part(m.detail->>'event_type', '.', 2) WHEN 'succeeded' THEN ' · دفعة' WHEN 'charged' THEN ' · خصم شهري' WHEN 'refunded' THEN ' · ردّ'
                         WHEN 'disputed' THEN ' · منازعة' WHEN 'failed' THEN ' · خصمٌ تعثّر' ELSE ' · حال اشتراك' END
                    || COALESCE(' ' || m.amount::text || ' ' || m.currency, '') || ' · ' || COALESCE(m.detail->>'payment_ref', m.provider_event_id)
-                 WHEN 'charge_stop_failed' THEN CASE WHEN m.detail ? 'lifted' THEN 'لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه · تأكّد من لوحته أنه جارٍ'
+                 WHEN 'charge_stop_failed' THEN CASE WHEN m.detail ? 'lifted' THEN 'لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه · تأكّد من لوحته أنه '
+                   || CASE m.detail->>'lifted' WHEN 'told' THEN 'موقوف' ELSE 'جارٍ' END
                    ELSE 'لم يتوقّف الخصم الشهري عند مزوّد الدفع · أوقفه من لوحته' END
                  WHEN 'charge_resume_failed' THEN 'لم يعد الخصم الشهري عند مزوّد الدفع · أعده من لوحته'
                  ELSE 'تعذّر إلغاء الاشتراك لدى المزوّد · ألغِه من لوحته'
@@ -230,3 +232,67 @@ BEGIN
                     AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions e WHERE e.payment_id = (m.detail->>'source_id')::uuid AND e.mistake AND e.lifted_at IS NULL))
       ) i), '[]'::jsonb);
 END $function$;
+
+-- ٤) ما يُغلق وحده، وما يُغلقه مدير ------------------------------------------------------------------------------
+-- قائمةٌ واحدة يقرؤها الرفض، ويقارَن بها ما تقوله الشاشة: «يُغلق البند وحده» لا تُقال إلا لما لا يُغلق باليد.
+CREATE FUNCTION public.money_issue_closes_itself() RETURNS text[]
+LANGUAGE sql IMMUTABLE SET search_path = public AS $fn$
+  SELECT ARRAY['refund_due', 'charge_held_month', 'second_subscription', 'charge_stop_failed']
+$fn$;
+REVOKE ALL ON FUNCTION public.money_issue_closes_itself() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_resolve_money_issue(_issue UUID, _note TEXT)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _i public.money_issues%ROWTYPE; _n TEXT := btrim(COALESCE(_note, ''));
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  IF length(_n) < 3 OR length(_n) > 1000 THEN
+    RAISE EXCEPTION 'admin_resolve_money_issue: a note says what was done' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO _i FROM public.money_issues WHERE id = _issue;
+  IF _i.kind IN ('charge_stop_failed', 'charge_resume_failed') THEN PERFORM public.sponsorship_lock(_i.sponsorship_id); END IF;
+  -- خصمٌ لم يؤكّد المزوّد إيقافه: ما دام مالها محتجزاً يُطلب، وإن زال حجزه أغلقه من نظر في لوحة المزوّد.
+  IF _i.status = 'open' AND _i.kind = ANY (public.money_issue_closes_itself())
+     AND NOT (_i.kind = 'charge_stop_failed' AND _i.detail ? 'lifted' AND NOT public.sponsorship_money_held(_i.sponsorship_id)) THEN
+    RAISE EXCEPTION 'admin_resolve_money_issue: closed by the refund or the decision itself' USING ERRCODE = '55000';
+  END IF;
+  PERFORM public.guest_support_lock((SELECT (detail->>'guest_support_id')::uuid FROM public.money_issues WHERE id = _issue AND kind = 'guest_extra_charge'));
+  UPDATE public.money_issues
+     SET status = 'resolved', resolved_by = auth.uid(), resolved_at = now(), resolution_note = _n
+   WHERE id = _issue AND status = 'open'
+  RETURNING * INTO _i;
+  IF _i.id IS NULL THEN
+    RAISE EXCEPTION 'admin_resolve_money_issue: no open issue' USING ERRCODE = 'P0002';
+  END IF;
+  -- ومن أغلقه قال ما وجد: لا يُسأل المزوّد عنه بعدها فيعود البند في الساعة التالية. ومن قيل له إن خصمه توقّف لا يعود إلا بضغطته.
+  IF _i.kind = 'charge_stop_failed' THEN
+    UPDATE public.transfer_charge_stops SET state = CASE WHEN stopped_at IS NULL THEN 'ended' ELSE 'released' END,
+           released_at = CASE WHEN stopped_at IS NOT NULL THEN now() END, unanswered = NULL, attempts = 0, error = NULL, updated_at = now()
+     WHERE sponsorship_id = _i.sponsorship_id AND state = 'stopping';
+  ELSIF _i.kind = 'charge_resume_failed' THEN
+    UPDATE public.transfer_charge_stops SET unanswered = NULL, attempts = 0, error = NULL, updated_at = now()
+     WHERE sponsorship_id = _i.sponsorship_id AND state = 'released';
+  END IF;
+  PERFORM public.write_audit('money_issue.resolved', 'money_issue', _issue,
+    jsonb_build_object('kind', _i.kind, 'sponsorship', _i.sponsorship_id, 'note', _n));
+END $fn$;
+
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.transfer_charge_stop_tick(integer)'::regprocedure);
+        _old TEXT := $a$  -- ثم الجديد، الأقرب خصماً أوّلاً.$a$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _old, ''))) / length(_old) <> 1 THEN RAISE EXCEPTION 'transfer_charge_stop_tick: fragment not found once'; END IF;
+  EXECUTE replace(_def, _old, $b$  -- وبندٌ لم يؤكَّد إيقافه وزال سببه يُعلَّم، فيُغلقه من نظر في لوحة المزوّد. وإن عاد الحجز زالت علامته. و`told` قيل لصاحبها
+  -- مرّةً إن خصمه توقّف، ثم عاد لدى المزوّد وحده.
+  FOR _r IN SELECT m.id, CASE WHEN EXISTS (SELECT 1 FROM public.sponsorship_holds h WHERE h.sponsorship_id = t.sponsorship_id) THEN NULL
+                          WHEN t.stopped_at IS NULL THEN 'quiet' ELSE 'told' END AS lifted
+              FROM public.money_issues m JOIN public.transfer_charge_stops t ON t.sponsorship_id = m.sponsorship_id AND t.state = 'stopping'
+             WHERE m.kind = 'charge_stop_failed' AND m.status = 'open' LOOP
+    PERFORM 1 FROM public.money_issues m WHERE m.id = _r.id AND m.status = 'open' AND m.detail->>'lifted' IS DISTINCT FROM _r.lifted FOR UPDATE SKIP LOCKED;
+    IF FOUND THEN
+      UPDATE public.money_issues SET detail = (detail - 'lifted') || jsonb_strip_nulls(jsonb_build_object('lifted', _r.lifted)) WHERE id = _r.id;
+    END IF;
+  END LOOP;
+
+$b$ || _old);
+END $patch$;

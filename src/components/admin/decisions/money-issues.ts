@@ -1,23 +1,34 @@
 import { defineCopy } from "@/lib/locale";
 
-/** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه. لا نوعَ يقرأ جملة غيره. */
+/**
+ * ما يُغلقه خبرُ المزوّد أو قرارٌ آخر وحده، وترفض القاعدة إغلاقه بملاحظة: مالٌ وُعد صاحبه بردّه، أو اشتراكٌ ما زال يخصم.
+ * هي قائمة `money_issue_closes_itself()` نفسها، ولا يقول شرحٌ «يُغلق البند وحده» إلا فيها (`money-issues.test.ts`).
+ */
+export const CLOSES_ITSELF = new Set([
+  "refund_due",
+  "charge_held_month",
+  "second_subscription",
+  "charge_stop_failed",
+]);
+
+/** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه (`moneyIssueKind`). لا نوعَ يقرأ جملة غيره. */
 export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-issues", {
   ar: {
     help: {
       charge_after_end:
-        "خُصم من الكافل بعد أن انتهت الكفالة، فلم يُقيَّد ولم يُعِدها، وقلنا له إننا سنرده إليه. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
+        "خُصم من الكافل بعد أن انتهت الكفالة، فلم يُقيَّد ولم يُعِدها، وقلنا له إننا سنرده إليه. رُدّه من لوحة المزوّد، ثم اكتب ما فُعل.",
       currency_mismatch:
-        "خُصم من الكافل بعملةٍ غير عملة الكفالة، فلم يُقيَّد. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
+        "خُصم من الكافل بعملةٍ غير عملة الكفالة، فلم يُقيَّد. رُدّه من لوحة المزوّد، ثم اكتب ما فُعل.",
       amount_mismatch:
         "خُصم من الكافل غير المبلغ المتّفق عليه، وقُيّد كما وصل. قارنه بما في لوحة المزوّد: إن خُصم أكثر ممّا اتُّفق عليه فرُدّ الزائد وحده من هناك. ثم اكتب ما فُعل.",
       provider_cancel_failed:
-        "انتهت الكفالة ولم يؤكّد المزوّد إلغاء اشتراكها، فقد يُخصم من صاحبها. يُعاد الطلب كل ساعة. إن بقي البند فألغِ الاشتراك من لوحة المزوّد، ثم اكتب ما فُعل.",
+        "انتهت الكفالة ولم يؤكّد المزوّد إلغاء اشتراكها، فقد يُخصم من صاحبها. ألغِ الاشتراك من لوحة المزوّد، ثم اكتب ما فُعل.",
       child_exit:
         "غادر الطفل الرعاية وانتهت كفالاته. تأكّد من لوحة المزوّد أن الخصم الشهري توقّف، ثم اكتب ما وجدت. وما دُفع ولم يُرسل له بندٌ وحده هنا: ردّه أو انتظاره يُقرَّر فيه لا في هذا البند.",
       refund_unmatched:
-        "وصل خبر ردٍّ من المزوّد ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّق عليها وأُغلق البند وحده. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
+        "وصل خبر ردٍّ من المزوّد ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّق عليها. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
       dispute_unmatched:
-        "نازع صاحب بطاقةٍ خصماً ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّقت عليها وأُغلق البند وحده. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
+        "نازع صاحب بطاقةٍ خصماً ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّقت عليها. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
       payment_disputed:
         "المنازعة تُنهي الكفالة وتوقف اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فتبقى الكفالة ويستمر الخصم، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
       payment_refunded:
@@ -25,15 +36,23 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       refund_due:
         "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
       guest_extra_charge:
-        "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ويُغلق البند وحده حين يصل خبر الرد. ودفعتُه الأولى تبقى كما هي.",
+        "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. ودفعتُه الأولى تبقى كما هي. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ثم اكتب ما فُعل.",
       second_subscription:
         "على هذه الكفالة اشتراكان يُخصم بكلٍّ منهما كل شهر. ألغِ من لوحة المزوّد الاشتراك المذكور أعلاه وحده، ورُدّ ما خُصم به إن طلب صاحبه. لا تُلغِ الآخر: إلغاؤه يُنهي الكفالة. ويُغلق البند وحده حين يتأكّد الإلغاء.",
       event_unapplied:
-        "أرسل مزوّد الدفع خبراً عن دفعةٍ أو اشتراك ولم نستطع قيده، ويُعاد كل ساعة ويُغلق البند وحده حين يُقيَّد. ابحث في لوحة المزوّد بهذا المرجع: إن كان لكفالةٍ أو دعمٍ عندنا فأبلغ الفريق التقني، وإلا فاكتب ما وجدت، ولا يُعاد بعدها.",
+        "أرسل مزوّد الدفع خبراً عن دفعةٍ أو اشتراك ولم نستطع قيده، ويُعاد كل ساعة حتى يُقيَّد. ابحث في لوحة المزوّد بهذا المرجع: إن كان لكفالةٍ أو دعمٍ عندنا فأبلغ الفريق التقني، وإلا فاكتب ما وجدت، ولا يُعاد بعدها.",
       charge_stop_failed:
         "طلبنا إيقاف الخصم ولم يؤكّد المزوّد أنه توقّف، ويُعاد السؤال كل ساعة. أوقف الاشتراك من لوحة المزوّد (إيقاف لا إلغاء)، ويُغلق البند وحده حين يتوقّف.",
       charge_resume_failed:
-        "طلب الكافل متابعة كفالته ولم يعد الخصم. أعد الاشتراك من لوحة المزوّد، ويُغلق البند وحده حين يعود.",
+        "طلب الكافل متابعة كفالته ولم يعد الخصم. أعد الاشتراك من لوحة المزوّد، ثم اكتب ما فُعل.",
+      charge_stop_lifted_quiet:
+        "طلبنا إيقاف الخصم ولم يؤكّد المزوّد أنه توقّف، ثم زال سبب إيقافه. لم يُقل للكافل شيء، وتكمل كفالته كما كانت. تأكّد من لوحة المزوّد أن الاشتراك جارٍ، وإن وجدته موقوفاً فأعده منها، ثم اكتب ما وجدت.",
+      charge_stop_lifted_told:
+        "قيل للكافل إن خصمه الشهري توقّف، ثم عاد لدى المزوّد ولم يؤكّد إيقافه ثانيةً، وقد زال سبب إيقافه. تأكّد من لوحة المزوّد أن الاشتراك موقوف، ثم اكتب ما وجدت. ولا يعود الخصم إلا حين يضغط الكافل «تابع الكفالة».",
+      refund_twice:
+        "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، ومن مزوّد الدفع. لم يُقيَّد الثاني ولم يُقل للكافل. تأكّد من كشف الحساب ومن لوحة المزوّد، ثم اكتب ما وجدت وما فُعل.",
+      refund_twice_disputed:
+        "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، وبمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. إن حكم المزوّد لصالحنا فسجّل كسبها هنا، فقد عاد الثاني إلينا. وإلا فاكتب ما وجدت وما فُعل.",
     } as Record<string, string>,
     /** نوعٌ أضافته القاعدة ولم يصل هذه النسخة: يُقال ذلك، ولا تُستعار جملة غيره. */
     unknown: "لا شرح لهذا البند بعد. اقرأ سطره أعلاه، ولا تغلقه قبل أن يُعالَج المال نفسه.",
@@ -42,26 +61,28 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     close: "أُغلق: عولج",
     won: "كسبنا المنازعة",
     closed: "أُغلق البند",
-    wonSaved: "سُجّل كسب المنازعة وعادت الدفعة",
+    wonSaved: "سُجّل كسب المنازعة",
     closeFailed: "تعذّر إغلاق البند. حاول من جديد.",
+    gone: "أُغلق هذا البند قبل أن تكتب. حدّث الصفحة لترى حاله.",
+    changed: "تغيّر حال هذا البند بعد أن فتحته، ولا يُغلق باليد الآن. حدّث الصفحة.",
     wonFailed: "تعذّر تسجيل كسب المنازعة. حاول من جديد.",
   },
   en: {
     help: {
       charge_after_end:
-        "The sponsor was charged after the sponsorship ended. The charge was not recorded and did not bring the sponsorship back, and we told the sponsor we will return it. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
+        "The sponsor was charged after the sponsorship ended. The charge was not recorded and did not bring the sponsorship back, and we told the sponsor we will return it. Refund it on the provider's dashboard, then write what was done.",
       currency_mismatch:
-        "The sponsor was charged in a currency other than the sponsorship's, so the charge was not recorded. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
+        "The sponsor was charged in a currency other than the sponsorship's, so the charge was not recorded. Refund it on the provider's dashboard, then write what was done.",
       amount_mismatch:
         "The sponsor was charged an amount other than the agreed one, and it was recorded as it arrived. Compare it with the provider's dashboard: if more than agreed was taken, refund only the difference there. Then write what was done.",
       provider_cancel_failed:
-        "The sponsorship ended and the provider has not confirmed cancelling its subscription, so the sponsor may still be charged. The request is repeated every hour. If the item stays, cancel the subscription on the provider's dashboard, then write what was done.",
+        "The sponsorship ended and the provider has not confirmed cancelling its subscription, so the sponsor may still be charged. Cancel the subscription on the provider's dashboard, then write what was done.",
       child_exit:
         "The child left care and their sponsorships ended. Check on the provider's dashboard that the monthly charge has stopped, then write what you found. Money paid and not sent has its own item here: returning it or waiting is decided there, not in this item.",
       refund_unmatched:
-        "The provider reported a refund and no recorded payment has its reference. If its payment arrives later, the refund is applied to it and the item closes by itself. Otherwise look the reference up on the provider's dashboard, then write what you found.",
+        "The provider reported a refund and no recorded payment has its reference. If its payment arrives later, the refund is applied to it. Otherwise look the reference up on the provider's dashboard, then write what you found.",
       dispute_unmatched:
-        "A card holder disputed a charge and no recorded payment has its reference. If its payment arrives later, the dispute is applied to it and the item closes by itself. Otherwise look the reference up on the provider's dashboard, then write what you found.",
+        "A card holder disputed a charge and no recorded payment has its reference. If its payment arrives later, the dispute is applied to it. Otherwise look the reference up on the provider's dashboard, then write what you found.",
       payment_disputed:
         "A dispute ends the sponsorship and stops its subscription at the provider, unless the sponsor paid a later month: then the sponsorship stays and keeps being charged. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
       payment_refunded:
@@ -69,15 +90,23 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       refund_due:
         "Refund this amount on the payment provider's dashboard. The item closes by itself when the provider reports the refund, and the amount enters no transfer before that.",
       guest_extra_charge:
-        "Another amount was charged to the card of someone who paid without an account, and there is no sponsorship to carry it. Refund this charge only, by its reference, on the payment provider's dashboard. The item closes by itself when the refund arrives, and their first payment stays as it is.",
+        "Another amount was charged to the card of someone who paid without an account, and there is no sponsorship to carry it. Their first payment stays as it is. Refund this charge only, by its reference, on the payment provider's dashboard, then write what was done.",
       second_subscription:
         "Two subscriptions charge this sponsorship every month. On the provider's dashboard cancel only the subscription named above, and refund what it charged if the sponsor asks. Do not cancel the other one: that ends the sponsorship. The item closes by itself once the cancellation is confirmed.",
       event_unapplied:
-        "The payment provider sent news of a payment or a subscription and it could not be recorded. It is tried again every hour, and the item closes by itself once it is recorded. Look the reference up on the provider's dashboard: if it belongs to a sponsorship or a support here, tell the technical team. Otherwise write what you found, and it is not tried again.",
+        "The payment provider sent news of a payment or a subscription and it could not be recorded. It is tried again every hour until it is recorded. Look the reference up on the provider's dashboard: if it belongs to a sponsorship or a support here, tell the technical team. Otherwise write what you found, and it is not tried again.",
       charge_stop_failed:
         "We asked the provider to stop charging and it has not confirmed. The question is repeated every hour. Pause the subscription on the provider's dashboard (pause, not cancel), and the item closes by itself once it stops.",
       charge_resume_failed:
-        "The sponsor asked to continue and the charge did not come back. Resume the subscription on the provider's dashboard, and the item closes by itself once it is back.",
+        "The sponsor asked to continue and the charge did not come back. Resume the subscription on the provider's dashboard, then write what was done.",
+      charge_stop_lifted_quiet:
+        "We asked the provider to stop charging and it never confirmed, then the reason for the stop went away. The sponsor was told nothing and the sponsorship goes on as it was. Check on the provider's dashboard that the subscription is running, resume it there if you find it paused, then write what you found.",
+      charge_stop_lifted_told:
+        "The sponsor was told that the monthly charge stopped. It then came back at the provider, which has not confirmed stopping it again, and the reason for the stop is gone. Check on the provider's dashboard that the subscription is paused, then write what you found. The charge comes back only when the sponsor presses “Continue the sponsorship”.",
+      refund_twice:
+        "This amount went back to the sponsor twice: by a transfer from our bank, and by the payment provider. The second one was not recorded and the sponsor was not told. Check the bank statement and the provider's dashboard, then write what you found and what was done.",
+      refund_twice_disputed:
+        "This amount went back to the sponsor twice: by a transfer from our bank, and by a dispute at their bank. The second one was not recorded and the sponsor was not told. If the provider rules for us, record it here: the second amount came back to us. Otherwise write what you found and what was done.",
     } as Record<string, string>,
     unknown:
       "There is no explanation for this item yet. Read its line above, and do not close it before the money itself is handled.",
@@ -86,8 +115,11 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     close: "Close: handled",
     won: "We won the dispute",
     closed: "The item is closed",
-    wonSaved: "The dispute is recorded as won and the payment is back",
+    wonSaved: "The dispute is recorded as won",
     closeFailed: "The item could not be closed. Try again.",
+    gone: "This item closed before you wrote. Refresh the page to see where it stands.",
+    changed:
+      "This item changed after you opened it, and it cannot be closed by hand now. Refresh the page.",
     wonFailed: "Winning the dispute could not be recorded. Try again.",
   },
 });

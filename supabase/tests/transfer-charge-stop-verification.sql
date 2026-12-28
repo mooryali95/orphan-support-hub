@@ -939,4 +939,58 @@ BEGIN
   RAISE NOTICE 'PASS — CS-34: لا أمران متعاكسان في وعدٍ أُعيد السؤال عنه';
 END $$;
 ROLLBACK TO t;
+
+-- CS-35 «يُغلق البند وحده» لا تُقال إلا لما ترفض القاعدة إغلاقه باليد: قائمةٌ واحدة، وخصمٌ لم يؤكّد المزوّد إيقافه وزال سببه يُغلقه
+-- من نظر في لوحة المزوّد، أأكّد إيقافه مرّةً من قبل أم لم يؤكّده قطّ، ثم لا يعود البند، ولا يعود خصمٌ قيل لصاحبه إنه توقّف إلا بضغطته.
+CREATE FUNCTION pg_temp.hand_close(_i UUID) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.as_user('plain', format('admin_resolve_money_issue(%L, %L)', _i, 'نظرتُ في لوحة المزوّد'));
+  RETURN 'closed';
+EXCEPTION WHEN OTHERS THEN RETURN SQLSTATE; END $$;
+DO $$
+DECLARE _k TEXT; _i UUID; _s UUID; _n INTEGER; _no TEXT[] := '{}'; _yes TEXT[] := '{}'; _x INTEGER;
+BEGIN
+  _s := pg_temp.sp(9, NULL);
+  FOR _k IN SELECT (regexp_matches(pg_get_constraintdef(oid), '''([a-z_]+)''', 'g'))[1] FROM pg_constraint WHERE conname = 'money_issues_kind_check' LOOP
+    INSERT INTO public.money_issues (kind, sponsorship_id, amount, currency) VALUES (_k, _s, 50, 'USD') RETURNING id INTO _i;
+    IF pg_temp.hand_close(_i) = '55000' THEN _no := _no || _k; ELSE _yes := _yes || _k; END IF;
+  END LOOP;
+  PERFORM pg_temp.must((SELECT array_agg(k ORDER BY k) FROM unnest(_no) k) = (SELECT array_agg(k ORDER BY k) FROM unnest(public.money_issue_closes_itself()) k),
+    'ما ترفضه القاعدة غير ما في قائمتها: ' || _no::text);
+  PERFORM pg_temp.must(_no @> ARRAY['refund_due', 'charge_held_month', 'second_subscription', 'charge_stop_failed'] AND _yes @> ARRAY['charge_after_end', 'provider_cancel_failed'],
+    'اشتراكٌ ثانٍ أو خصمٌ لم يتوقّف يُغلق بملاحظة: ' || _yes::text);
+  FOR _n IN 1..2 LOOP
+    IF _n = 1 THEN _s := pg_temp.sp(1, interval '29 days'); PERFORM pg_temp.freeze(1);
+    ELSE _s := pg_temp.stopped(2); PERFORM public.record_provider_subscription_state(_s, 'resumed', 'sub-2', now() + interval '1 minute'); END IF;
+    FOR _x IN 1..4 LOOP PERFORM pg_temp.hour('error', 'HTTP 503'); END LOOP;
+    _i := pg_temp.issue(_s, 'charge_stop_failed');
+    PERFORM pg_temp.must(pg_temp.hand_close(_i) = '55000' AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE id = _i AND detail ? 'lifted'), _n || ': أُغلق والمال محتجز');
+    PERFORM pg_temp.thaw(_n); PERFORM pg_temp.hour('error', 'HTTP 503');
+    PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopping' AND (SELECT status = 'open' AND detail->>'lifted' = CASE _n WHEN 1 THEN 'quiet' ELSE 'told' END FROM public.money_issues WHERE id = _i), _n || ': زال سببه ولم يُقل');
+    PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_decision_inbox()')::text LIKE '%وقد زال سببه · تأكّد من لوحته أنه ' || CASE _n WHEN 1 THEN 'جارٍ' ELSE 'موقوف' END || '%', _n || ': الصندوق يطلب إيقافه وقد زال سببه');
+    -- عاد الحجز: لا يُغلق باليد، ولو سبق الدورَ الذي يمحو علامته.
+    PERFORM pg_temp.freeze(_n);
+    PERFORM pg_temp.must(pg_temp.hand_close(_i) = '55000', _n || ': أُغلق وقد عاد الحجز');
+    PERFORM pg_temp.hour('error', 'HTTP 503');
+    PERFORM pg_temp.must((SELECT NOT detail ? 'lifted' FROM public.money_issues WHERE id = _i), _n || ': بقيت العلامة وقد عاد الحجز');
+    PERFORM pg_temp.thaw(_n); PERFORM pg_temp.hour('error', 'HTTP 503');
+    PERFORM pg_temp.must(pg_temp.hand_close(_i) = 'closed', _n || ': لا يُغلقه أحد');
+    PERFORM pg_temp.hour('error', 'HTTP 503'); PERFORM pg_temp.hour('error', 'HTTP 503');
+    -- من لم يُقل له شيء يكمل كما كان، ومن قيل له إنه توقّف يعود بضغطته وحدها.
+    PERFORM pg_temp.must(pg_temp.issues(_s, 'charge_stop_failed') = 0 AND pg_temp.charge(_s) = CASE _n WHEN 1 THEN 'on' ELSE 'released' END
+      AND pg_temp.status(_s) = CASE _n WHEN 1 THEN 'active' ELSE 'paused' END, _n || ': عاد البند، أو يُقال للكافل غير حاله: ' || pg_temp.charge(_s) || ' ' || pg_temp.status(_s));
+    PERFORM pg_temp.freeze(_n); PERFORM pg_temp.hour('ok');
+    PERFORM pg_temp.must(pg_temp.status(_s) = 'paused' AND pg_temp.charge(_s) = 'stopped', _n || ': حجزٌ جديد لا يوقف الخصم');
+  END LOOP;
+  -- عودةٌ تعثّرت: من أغلقها بملاحظة لا يجدها بعد ساعة.
+  _s := pg_temp.stopped(3); PERFORM pg_temp.thaw(3); PERFORM pg_temp.hour();
+  _i := (public.charge_resume_begin(_s, pg_temp.who('sponsor'))->>'stop')::uuid;
+  FOR _x IN 1..3 LOOP PERFORM public.mark_charge_pause_result(_i, 'resume', 'error', 'HTTP 500'); END LOOP;
+  UPDATE public.transfer_charge_stops SET resume_asked_at = now() - interval '5 minutes' WHERE id = _i;
+  PERFORM pg_temp.must(pg_temp.hand_close(pg_temp.issue(_s, 'charge_resume_failed')) = 'closed', 'عودةٌ تعثّرت لا تُغلق');
+  FOR _k IN SELECT p.action FROM public.charge_pauses_due() p WHERE p.stop_id = _i LOOP PERFORM public.mark_charge_pause_result(_i, 'resume', 'error', 'HTTP 500'); END LOOP;
+  PERFORM pg_temp.must(pg_temp.issues(_s, 'charge_resume_failed') = 0 AND pg_temp.charge(_s) = 'released', 'أُغلق فعاد بعد ساعة');
+  RAISE NOTICE 'PASS — CS-35: ما يُغلق وحده هو ما لا يُغلق باليد';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;

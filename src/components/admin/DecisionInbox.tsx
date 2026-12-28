@@ -6,7 +6,7 @@ import { Check, ExternalLink, Loader2, X } from "lucide-react";
 
 import { AccessDecision } from "@/components/protection/AccessDecision";
 import { contextFields } from "@/components/admin/decisions/context-fields";
-import { MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
+import { CLOSES_ITSELF, MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
 import { inboxLine } from "@/components/admin/today/inbox-line";
 import { TransferReconcile } from "@/components/admin/TransferReconcile";
 import { Button } from "@/components/ui/button";
@@ -48,12 +48,6 @@ const BankRefundDecision = lazy(() =>
     default: m.BankRefundDecision,
   })),
 );
-
-/**
- * تُغلق بخبر المزوّد وحده. إغلاقها بملاحظة يُنسي مالاً وُعد صاحبه بردّه، أو اشتراكاً ثانياً ما زال يخصم:
- * لا يُطلب إلغاؤه حين تنتهي الكفالة، ويُقال لصاحبها «لا يُخصم منك شيء».
- */
-const CLOSES_ITSELF = new Set(["refund_due", "second_subscription"]);
 
 const FIELD_LABELS: Record<string, string> = {
   name: "الاسم",
@@ -339,7 +333,10 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
     const data = { id: item.id, note: note.trim() };
     const res = await (won ? disputeWon({ data }) : resolve({ data })).catch(() => null);
     setBusy(false);
-    if (!res?.ok) return setProblem(won ? c.wonFailed : c.closeFailed);
+    if (!res?.ok) {
+      const moved = res && { gone: c.gone, changed: c.changed }[res.error as "gone"];
+      return setProblem(moved ?? (won ? c.wonFailed : c.closeFailed));
+    }
     toast.success(won ? c.wonSaved : c.closed);
     await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
     onDone();
@@ -359,6 +356,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
         </Suspense>
       </div>
     );
+  const disputed = kind === "payment_disputed" || kind === "refund_twice_disputed";
   const spinner = busy ? (
     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
   ) : (
@@ -393,7 +391,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
             {problem}
           </div>
           <div className="flex flex-wrap gap-2">
-            {kind === "payment_disputed" && (
+            {disputed && (
               <Button
                 className="min-h-11"
                 disabled={busy || note.trim().length < 3}
@@ -404,7 +402,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
               </Button>
             )}
             <Button
-              variant={kind === "payment_disputed" ? "outline" : "default"}
+              variant={disputed ? "outline" : "default"}
               className="min-h-11"
               disabled={busy || note.trim().length < 3}
               onClick={() => act(false)}
