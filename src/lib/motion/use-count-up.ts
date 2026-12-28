@@ -27,10 +27,19 @@ export function countAt(target: number, t: number): number {
  */
 export function useCountUp(
   target: number,
-  { run, duration = 700 }: { run: boolean; duration?: number },
+  {
+    run,
+    duration = 700,
+    fromStart = false,
+  }: {
+    run: boolean;
+    duration?: number;
+    /** count once after mount even when already in view (the «واضحة» motion level) */
+    fromStart?: boolean;
+  },
 ) {
   const [value, setValue] = useState(target);
-  const wasIdle = useRef(false);
+  const wasIdle = useRef(fromStart);
 
   useEffect(() => {
     if (!run) {

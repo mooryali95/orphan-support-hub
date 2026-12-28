@@ -227,7 +227,7 @@ export function ImpactStatement({
         <section
           aria-label={c.figures}
           className="reveal mt-5 sm:mt-6"
-          style={{ animationDelay: "60ms" }}
+          style={{ animationDelay: "110ms" }}
           data-statement-figures
         >
           <h2 className="sr-only">{c.figures}</h2>
@@ -244,6 +244,7 @@ export function ImpactStatement({
                   label={c.tileDelivered}
                   value={String(totals.delivered)}
                   loading={loading}
+                  countOnLoad
                   className={tile}
                 />
               </a>
@@ -254,6 +255,7 @@ export function ImpactStatement({
                 label={c.tileChildren}
                 value={String(inCare)}
                 tone="muted"
+                countOnLoad
                 className={tile}
               />
             </a>

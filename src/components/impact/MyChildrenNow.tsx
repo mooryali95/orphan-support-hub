@@ -598,13 +598,13 @@ export function MyChildrenNow({
                 <li
                   key={s.id}
                   className="reveal flex flex-col"
-                  style={{ animationDelay: `${i * 60}ms` }}
+                  style={{ animationDelay: `${i * 110}ms` }}
                 >
                   <Link
                     {...journeyLink(s.id, demo)}
                     className={cn(
                       surface,
-                      "group flex flex-1 flex-col gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
+                      "group flex flex-1 flex-col gap-4 p-4 mo-lift hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
                       single && "sm:flex-row sm:items-start sm:gap-5",
                     )}
                   >

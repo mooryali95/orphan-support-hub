@@ -162,7 +162,12 @@ export function MonthNow({
     <section
       aria-label={c.label}
       data-month-now={tone}
-      className={cn("reveal rounded-2xl border p-4 sm:p-5", t.box, className)}
+      className={cn(
+        "reveal relative overflow-hidden rounded-2xl border p-4 sm:p-5",
+        tone === "delivered" && "mo-shine",
+        t.box,
+        className,
+      )}
     >
       <div className="flex items-start gap-3 sm:items-center sm:gap-4">
         <span
