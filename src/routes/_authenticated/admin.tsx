@@ -12,7 +12,7 @@ import {
   type ComponentProps,
 } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { PanelState } from "@/components/admin/PanelState";
 import { DashboardShell } from "@/components/DashboardShell";
 import { OrphanReviewPanel } from "@/components/intake/OrphanReviewPanel";
@@ -53,6 +53,7 @@ import {
 } from "@/components/admin/nav";
 import { kindMatches } from "@/components/admin/today/queue";
 import { TodayQueue } from "@/components/admin/today/TodayQueue";
+import { todayBandFigures, useTodayTiles } from "@/components/admin/today/TodayTiles";
 import { useUrlFilters } from "@/components/admin/today/useUrlFilters";
 import { useToday } from "@/components/admin/today/useToday";
 import {
@@ -273,6 +274,16 @@ function AdminPage() {
     queryKey: ["admin-overview"],
     queryFn: () => fetchOverview(),
   });
+  // مؤشّرات «اليوم» في رأس اللوحة، على كلّ لسان: الضغط على رقمٍ يفتح «اليوم» مرشَّحاً به.
+  const tiles = useTodayTiles({
+    items: today.items,
+    unread: today.failed ? "failed" : today.pending ? "pending" : null,
+    onFilter: (patch) =>
+      tab === "today" ? setFilters(patch) : open("today", patch as unknown as Query),
+    onOpenTrust: () => open("trust"),
+    enabled: Boolean(data?.allowed),
+  });
+  const band = { icon: <ShieldCheck />, figures: todayBandFigures(tiles) };
 
   function refresh() {
     queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
@@ -340,7 +351,11 @@ function AdminPage() {
   const workTab = isWorkTab(search["ctab"]) ? search["ctab"] : undefined;
 
   return (
-    <DashboardShell title="لوحة الإدارة" description="ما ينتظر قرارك اليوم، وصحّة الشبكة.">
+    <DashboardShell
+      title="لوحة الإدارة"
+      description="ما ينتظر قرارك اليوم، وصحّة الشبكة."
+      band={band}
+    >
       {/* سبع مهامّ بدل خمسة وعشرين لساناً: من يفتح اللوحة يسأل «ماذا أقرّر اليوم؟». */}
       <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <AdminNav
@@ -388,6 +403,7 @@ function AdminPage() {
                 filters={filters}
                 setFilters={setFilters}
                 aboveWaiting={turns.waiting || reports.waiting}
+                tilesInHeader
                 onOpenTrust={() => setTab("trust")}
                 onOpenCountry={(code, ctab) => open("countries", { country: code, ctab })}
                 onOpenFull={(screen) => setFilters({ kind: screen })}

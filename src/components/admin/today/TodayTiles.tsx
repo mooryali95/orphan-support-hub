@@ -8,35 +8,46 @@ import { useDemo } from "@/lib/demo-mode";
 import { useCopy } from "@/lib/locale";
 import { shareOf } from "@/lib/verified-share";
 import { getTrustOverview } from "@/lib/trust-center.functions";
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { cn } from "@/lib/utils";
 
 import { TODAY_COPY } from "./copy";
 import { isOverdue, type Filters, type QueueItem } from "./queue";
 
+export type TodayTile = {
+  label: string;
+  value: string | null;
+  waiting: boolean;
+  onClick: () => void;
+  tone: string;
+};
+
 /**
- * أربعة مؤشّراتٍ فوق «اليوم»، وكلٌّ رابطٌ إلى قائمته المرشَّحة: حصّة الموثَّق
- * (`getTrustOverview`)، والتعارضات الحرجة، وما تجاوز مهلته، والتحويلات المنتظرة.
- * الأرقام بلونٍ محايد ونقطة حالةٍ صغيرة. في العرض يحمل كلّ مربّعٍ كلمة «محاكاة»
- * داخله، فلا تمرّ لقطةُ مربّعٍ واحدٍ مقصوصةً نتيجةً حقيقية.
+ * مؤشّرات «اليوم» الأربعة، وكلٌّ رابطٌ إلى قائمته المرشَّحة: حصّة الموثَّق (`getTrustOverview`)،
+ * والتعارضات الحرجة، وما تجاوز مهلته، والتحويلات المنتظرة. مصدرٌ واحد للمربّعات هنا ولأرقام
+ * رأس اللوحة (`todayBandFigures`)، فلا يختلف رقمان في صفحةٍ واحدة.
  */
-export function TodayTiles({
+export function useTodayTiles({
   items,
   unread = null,
   onFilter,
   onOpenTrust,
+  enabled = true,
 }: {
   items: readonly QueueItem[];
   /** الطابور لم يُقرأ بعد أو تعذّر: لا يُعدّ منه شيء، فالصفر هنا خبرٌ لا فراغ. */
   unread?: "pending" | "failed" | null;
   onFilter: (patch: Partial<Filters>) => void;
   onOpenTrust: () => void;
-}) {
+  /** false: لا يُطلب شيء (قبل أن تُعرف الصلاحية أو تدخل الجلسة وضع التجربة). */
+  enabled?: boolean;
+}): TodayTile[] {
   const t = useCopy(TODAY_COPY);
-  const demo = useDemo();
   const fetchOverview = useDataFn("trust.overview", getTrustOverview);
   const overview = useQuery({
     queryKey: useDataKey(["trust-overview"]),
     queryFn: () => fetchOverview(),
+    enabled,
   });
   const rows = overview.data?.ok ? overview.data.data : null;
   const files = rows?.reduce((a, r) => a + r.files, 0) ?? 0;
@@ -46,13 +57,7 @@ export function TodayTiles({
   // after mount only: a server clock must never reach the hydrated markup
   const now = useNow();
 
-  const tiles: Array<{
-    label: string;
-    value: string | null;
-    waiting: boolean;
-    onClick: () => void;
-    tone: string;
-  }> = [
+  return [
     {
       label: t.tiles.verified,
       value: rows ? (share === null ? "—" : `${share}%`) : null,
@@ -86,6 +91,39 @@ export function TodayTiles({
       tone: "bg-primary",
     },
   ];
+}
+
+/** المؤشّرات نفسها أرقاماً في رأس اللوحة: الرقم محايد والنقطة وحدها ملوّنة، و«محاكاة» في العرض. */
+export function todayBandFigures(tiles: readonly TodayTile[], sample?: string): BandFigure[] {
+  return tiles.map((tile) => ({
+    label: tile.label,
+    value: tile.value,
+    waiting: tile.waiting,
+    // on the wine band the brand's own wine dot would vanish: gold stands in for it
+    dot:
+      tile.tone === "bg-primary"
+        ? "bg-gold"
+        : tile.tone === "bg-bridge-ink"
+          ? "bg-gold-soft"
+          : tile.tone,
+    sample,
+    onClick: tile.onClick,
+  }));
+}
+
+/**
+ * المربّعات الأربعة فوق «اليوم» حيث لا رأس يحملها. الأرقام بلونٍ محايد ونقطة حالةٍ صغيرة. في
+ * العرض يحمل كلّ مربّعٍ كلمة «محاكاة» داخله، فلا تمرّ لقطةُ مربّعٍ واحدٍ مقصوصةً نتيجةً حقيقية.
+ */
+export function TodayTiles(props: {
+  items: readonly QueueItem[];
+  unread?: "pending" | "failed" | null;
+  onFilter: (patch: Partial<Filters>) => void;
+  onOpenTrust: () => void;
+}) {
+  const t = useCopy(TODAY_COPY);
+  const demo = useDemo();
+  const tiles = useTodayTiles(props);
 
   return (
     <ul aria-label={t.tiles.label} className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">

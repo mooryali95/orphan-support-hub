@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RoleBand, type BandFigure } from "@/components/kit/RoleBand";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ModeSwitcher } from "@/components/ModeSwitcher";
 import { useViewMode } from "@/hooks/useViewMode";
 import { defineCopy, useCopy } from "@/lib/locale";
+import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/DashboardShell", {
   ar: {
@@ -26,6 +28,8 @@ const COPY = defineCopy("components/DashboardShell", {
     notifications: "الإشعارات",
     account: "حسابي",
     signOut: "خروج",
+    about: "عن هذه اللوحة",
+    figures: "ملخّص اللوحة",
   },
   en: {
     nav: "Navigation",
@@ -41,6 +45,8 @@ const COPY = defineCopy("components/DashboardShell", {
     notifications: "Notifications",
     account: "My account",
     signOut: "Sign out",
+    about: "About this screen",
+    figures: "Summary",
   },
 });
 
@@ -49,10 +55,20 @@ export function DashboardShell({
   description,
   children,
   embedded = false,
+  band,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
+  /**
+   * رأس اللوحة الموحّد (`RoleBand`) بدل العنوان العاري: اسم الدور ورمزه وأرقام الملخّص.
+   * العنوان يبقى h1 الصفحة الوحيد.
+   */
+  band?: {
+    role?: string | undefined;
+    icon?: ReactNode | undefined;
+    figures?: readonly BandFigure[] | undefined;
+  };
   /** داخل صفحةٍ لها رأسها (عرض الإدارة في الوضع التجريبي): بلا رأس الموقع الثاني. */
   embedded?: boolean;
 }) {
@@ -156,14 +172,28 @@ export function DashboardShell({
           </div>
         </div>
 
-        <div className="mx-auto max-w-6xl px-4 py-10">
-          <h1 className="text-h1 font-bold">{title}</h1>
-          {description && (
-            <p className="mt-2 max-w-2xl text-base leading-8 text-muted-foreground">
-              {description}
-            </p>
+        <div className={cn("mx-auto max-w-6xl px-4", band ? "py-5 sm:py-8" : "py-10")}>
+          {band ? (
+            <RoleBand
+              eyebrow={band.role}
+              title={title}
+              lead={description}
+              aboutLabel={t.about}
+              icon={band.icon}
+              figures={band.figures}
+              figuresLabel={t.figures}
+            />
+          ) : (
+            <>
+              <h1 className="text-h1 font-bold">{title}</h1>
+              {description && (
+                <p className="mt-2 max-w-2xl text-base leading-8 text-muted-foreground">
+                  {description}
+                </p>
+              )}
+            </>
           )}
-          <div className="mt-8">{children}</div>
+          <div className={band ? "mt-5 sm:mt-8" : "mt-8"}>{children}</div>
         </div>
       </main>
     </div>

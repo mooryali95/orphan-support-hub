@@ -1509,6 +1509,44 @@ html {
   );
 }
 
+/* رأس اللوحات الموحّد (RoleBand): نبيذيّ الهوية يعمق نحو الأسفل، وضوءٌ ذهبيّ خافت من حيث تبدأ
+   القراءة. ثابتٌ في الوضعين، وفي الألوان المفروضة والطباعة يعود سطحاً عادياً بحدّ. */
+.role-band {
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in oklab, var(--gold) 22%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(165deg, var(--wine) 0%, var(--wine-ink) 100%);
+  box-shadow: 0 18px 40px -24px color-mix(in oklab, var(--wine-ink) 70%, transparent);
+}
+[dir="ltr"] .role-band {
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      color-mix(in oklab, var(--gold) 22%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(195deg, var(--wine) 0%, var(--wine-ink) 100%);
+}
+@media (forced-colors: active) {
+  .role-band {
+    border: 1px solid CanvasText;
+  }
+}
+@media print {
+  .role-band {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    border: 1px solid currentColor;
+  }
+  .role-band * {
+    color: inherit !important;
+  }
+}
+
 /* وضع العرض في التجربة: خطٌّ أكبر قليلاً لشاشة القاعة (المقاسات بالـrem فتكبر معاً) */
 html.try-present {
   font-size: 112.5%;

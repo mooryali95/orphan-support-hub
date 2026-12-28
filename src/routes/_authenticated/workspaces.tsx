@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { DoorOpen } from "lucide-react";
 
 import { DashboardShell } from "@/components/DashboardShell";
-import { WorkspacesBoard } from "@/components/workspaces/WorkspacesBoard";
+import { useWorkspaceFigures, WorkspacesBoard } from "@/components/workspaces/WorkspacesBoard";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 
@@ -47,8 +48,9 @@ export const Route = createFileRoute("/_authenticated/workspaces")({
 
 function WorkspacesPage() {
   const c = useCopy(HEAD);
+  const figures = useWorkspaceFigures();
   return (
-    <DashboardShell title={c.title} description={c.lead}>
+    <DashboardShell title={c.title} description={c.lead} band={{ icon: <DoorOpen />, figures }}>
       <WorkspacesBoard />
     </DashboardShell>
   );

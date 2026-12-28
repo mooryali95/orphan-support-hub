@@ -42,6 +42,11 @@ export type Workspaces = {
   pledges: number;
   /** كفالاته الجارية والموقوفة: من ربط كفالته لا يُقال له «عددها 0» */
   sponsorships?: number;
+  /**
+   * ما ينتظر صاحب الحساب داخل كلّ باب (مفتاح الباب ← العدد). اختياريّ: الخادم لا يعيده بعد،
+   * فالبطاقة تعرض العدد حيث وُجد وحده ولا تعرض صفراً لم يُحسب.
+   */
+  waiting?: Partial<Record<string, number>>;
 };
 
 export type OfficeDashboard = {

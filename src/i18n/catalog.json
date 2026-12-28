@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9210,
+ "count": 9221,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -296,6 +296,13 @@
    "hash": "5f38291f8bdc",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
+  "components/DashboardShell.about": {
+   "en": "About this screen",
+   "ar": "عن هذه اللوحة",
+   "kind": "text",
+   "hash": "37dc74e3dd9d",
+   "file": "src/components/DashboardShell.tsx"
+  },
   "components/DashboardShell.account": {
    "en": "My account",
    "ar": "حسابي",
@@ -322,6 +329,13 @@
    "ar": "دليل الأيتام",
    "kind": "text",
    "hash": "ae3660e62969",
+   "file": "src/components/DashboardShell.tsx"
+  },
+  "components/DashboardShell.figures": {
+   "en": "Summary",
+   "ar": "ملخّص اللوحة",
+   "kind": "text",
+   "hash": "d2d1716b4e4c",
    "file": "src/components/DashboardShell.tsx"
   },
   "components/DashboardShell.guardian": {
@@ -19261,6 +19275,13 @@
    "hash": "a65810facd97",
    "file": "src/components/admin/today/copy.ts"
   },
+  "components/admin/today.allQueue": {
+   "en": "All",
+   "ar": "الكل",
+   "kind": "text",
+   "hash": "4d78e47a912e",
+   "file": "src/components/admin/today/copy.ts"
+  },
   "components/admin/today.allSeverities": {
    "en": "All severities",
    "ar": "كل الدرجات",
@@ -19763,6 +19784,13 @@
    "ar": "رفعتَ هذا بنفسك، فلا تحسمه أنت (العينان). لو حاولت لرفضت القاعدة.",
    "kind": "text",
    "hash": "3490526eba17",
+   "file": "src/components/admin/today/copy.ts"
+  },
+  "components/admin/today.queues": {
+   "en": "Queues",
+   "ar": "الطوابير",
+   "kind": "text",
+   "hash": "2ed03c4c586c",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.reasons.needs_aal2": {
@@ -40821,11 +40849,25 @@
    "hash": "b056bc05a216",
    "file": "src/components/try/TryRoleChip.tsx"
   },
+  "components/try/TryRoleHeader.about": {
+   "en": "About this screen",
+   "ar": "عن هذه اللوحة",
+   "kind": "text",
+   "hash": "37dc74e3dd9d",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
   "components/try/TryRoleHeader.eyebrow": {
    "en": "Interactive demo",
    "ar": "العرض التفاعلي",
    "kind": "text",
    "hash": "490844452d82",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
+  "components/try/TryRoleHeader.figures": {
+   "en": "Summary",
+   "ar": "ملخّص اللوحة",
+   "kind": "text",
+   "hash": "d2d1716b4e4c",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoleHeader.real": {
@@ -43181,6 +43223,34 @@
    "hash": "8a4846e5986b",
    "file": "src/components/workspaces/WorkspacesBoard.tsx"
   },
+  "components/workspaces/WorkspacesBoard.figures.bodies": {
+   "en": "Offices and entities",
+   "ar": "مكاتب وجهات",
+   "kind": "text",
+   "hash": "63dae07a4ed3",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
+  "components/workspaces/WorkspacesBoard.figures.doors": {
+   "en": "Your doors",
+   "ar": "أبوابك",
+   "kind": "text",
+   "hash": "d5b25c4a61ef",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
+  "components/workspaces/WorkspacesBoard.figures.pledges": {
+   "en": "Your pledges",
+   "ar": "تعهّداتك",
+   "kind": "text",
+   "hash": "9114e10c0e43",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
+  "components/workspaces/WorkspacesBoard.figures.sponsorships": {
+   "en": "Your sponsorships",
+   "ar": "كفالاتك",
+   "kind": "text",
+   "hash": "e88b3e1600b3",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
   "components/workspaces/WorkspacesBoard.guardian": {
    "en": "Beneficiary and family",
    "ar": "المستفيد وأسرته",
@@ -43415,6 +43485,14 @@
    "kind": "template",
    "params": 1,
    "hash": "b1d3cd81bd83",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
+  "components/workspaces/WorkspacesBoard.waiting": {
+   "en": "{0} waiting for you",
+   "ar": "{0} تنتظرك",
+   "kind": "template",
+   "params": 1,
+   "hash": "e0518ab410e3",
    "file": "src/components/workspaces/WorkspacesBoard.tsx"
   },
   "components/workspaces/WorkspacesBoard.wholeCountry": {

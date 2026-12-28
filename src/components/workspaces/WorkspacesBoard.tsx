@@ -4,16 +4,18 @@ import { useState, type ReactNode } from "react";
 import {
   Building2,
   ChevronLeft,
+  ClipboardCheck,
   HandHeart,
   Landmark,
   Languages,
   Loader2,
+  MapPinned,
   ShieldCheck,
-  UserCheck,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +43,13 @@ export const WORKSPACES_COPY = defineCopy("components/workspaces/WorkspacesBoard
     roles: "أدوارك",
     chip: { active: "نشط", pending: "قيد المراجعة", returned: "أُعيد للتصحيح", new: "متاح لك" },
     open: "افتح",
+    waiting: (n: number) => `${n} تنتظرك`,
+    figures: {
+      doors: "أبوابك",
+      sponsorships: "كفالاتك",
+      pledges: "تعهّداتك",
+      bodies: "مكاتب وجهات",
+    },
     sponsor: "كفالاتي",
     sponsorships: (n: number) => `الكفالات: ${n}`,
     pledges: (n: number) => `التعهّدات: ${n}`,
@@ -96,6 +105,13 @@ export const WORKSPACES_COPY = defineCopy("components/workspaces/WorkspacesBoard
     roles: "Your roles",
     chip: { active: "Active", pending: "Under review", returned: "Returned", new: "Available" },
     open: "Open",
+    waiting: (n: number) => `${n} waiting for you`,
+    figures: {
+      doors: "Your doors",
+      sponsorships: "Your sponsorships",
+      pledges: "Your pledges",
+      bodies: "Offices and entities",
+    },
     sponsor: "My sponsorships",
     sponsorships: (n: number) => `Sponsorships: ${n}`,
     pledges: (n: number) => `Pledges: ${n}`,
@@ -169,6 +185,45 @@ const REAL: Record<PortalKey, string> = {
   admin: "/admin",
 };
 
+/**
+ * أرقام رأس «بواباتي»: عدد الأبواب، ثم ما له منه شيءٌ وحده (لا صفرٌ يُقرأ خبراً). تقرأ الاستعلامين
+ * نفسيهما اللذين تقرؤهما اللوحة، فلا طلب ثانٍ. تعيد قائمةً فارغة لمن له باب الكفالة وحده.
+ */
+export function useWorkspaceFigures(): BandFigure[] {
+  const c = useCopy(WORKSPACES_COPY);
+  const fetchWs = useDataFn("workspaces.mine", getMyWorkspaces);
+  const { data, isPending } = useQuery({
+    queryKey: useDataKey(["workspaces"]),
+    queryFn: () => fetchWs(),
+  });
+  const fetchAccess = useDataFn("workspaces.countryAccess", getMyCountryAccess);
+  const { data: accessRes } = useQuery({
+    queryKey: useDataKey(["my-country-access"]),
+    queryFn: () => fetchAccess(),
+  });
+  const ws = data?.workspaces;
+  if (isPending) return [{ label: c.figures.doors, value: null, waiting: true }];
+  if (!ws) return [];
+  const countryTeam = Boolean(accessRes?.ok && accessRes.data.countries.length > 0);
+  const bodies = ws.offices.length + ws.donor_entities.length;
+  const doors =
+    1 +
+    Number(ws.guardian) +
+    Number(ws.care_org) +
+    Number(countryTeam) +
+    Number(Boolean(ws.supervisor)) +
+    Number(ws.admin) +
+    (ws.translator_locales ?? []).length +
+    bodies;
+  const rest: BandFigure[] = [
+    { label: c.figures.sponsorships, value: String(ws.sponsorships ?? 0) },
+    { label: c.figures.pledges, value: String(ws.pledges) },
+    { label: c.figures.bodies, value: String(bodies) },
+  ].filter((f) => f.value !== "0");
+  if (doors < 2 && rest.length === 0) return [];
+  return [{ label: c.figures.doors, value: String(doors) }, ...rest];
+}
+
 /** The workspaces board: one card per role, each with its status and one primary action. */
 export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
   const c = useCopy(WORKSPACES_COPY);
@@ -233,6 +288,7 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
         </h2>
         <ul className="grid gap-4 md:grid-cols-2">
           <RoleCard
+            tone="wine"
             icon={<HandHeart />}
             title={c.sponsor}
             text={
@@ -249,6 +305,8 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
           />
           {ws.guardian && (
             <RoleCard
+              tone="thrive"
+              waiting={ws.waiting?.["guardian"]}
               icon={<Users />}
               title={c.guardian}
               text={c.guardianText}
@@ -260,6 +318,8 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
           {/* أيّ حسابٍ يُسجّل جهته من هنا (UX-03): الطلب يُنشئها «بانتظار الاعتماد»،
               ولا تُرفع ملفات أطفالٍ قبل أن تعتمدها الإدارة. */}
           <RoleCard
+            tone="gold"
+            waiting={ws.waiting?.["org"]}
             icon={<Building2 />}
             title={ws.care_org ? c.org : c.orgNew}
             text={
@@ -285,7 +345,9 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
           />
           {countryTeam && (
             <RoleCard
-              icon={<UserCheck />}
+              tone="info"
+              waiting={ws.waiting?.["country"]}
+              icon={<MapPinned />}
               title={c.country}
               text={c.countryText}
               chip="active"
@@ -295,7 +357,9 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
           )}
           {ws.supervisor && (
             <RoleCard
-              icon={<UserCheck />}
+              tone="amber"
+              waiting={ws.waiting?.["supervisor"]}
+              icon={<ClipboardCheck />}
               title={c.supervisor}
               text={c.supervisorText}
               chip="active"
@@ -306,6 +370,8 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
           {(ws.translator_locales ?? []).map((l) => (
             <RoleCard
               key={l.code}
+              tone="slate"
+              waiting={ws.waiting?.[`translate:${l.code}`]}
               icon={<Languages />}
               title={c.translate(l.name)}
               text={c.translateText(l.name)}
@@ -316,6 +382,8 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
           ))}
           {ws.admin && (
             <RoleCard
+              tone="deep"
+              waiting={ws.waiting?.["admin"]}
               icon={<ShieldCheck />}
               title={c.admin}
               text={c.adminText}
@@ -408,6 +476,23 @@ function StatusChip({ label, tone }: { label: string; tone: "active" | "neutral"
   );
 }
 
+type Tone = "wine" | "thrive" | "gold" | "info" | "amber" | "slate" | "deep";
+
+/** لون كلّ باب: خيطٌ على حافّته وقرصُ رمزه. من ألوان الهوية وحدها، والنصّ بلون الحبر دائماً. */
+const TONE: Record<Tone, { edge: string; disc: string }> = {
+  wine: { edge: "before:bg-primary", disc: "bg-primary/10 text-primary" },
+  thrive: { edge: "before:bg-shore-thrive", disc: "bg-shore-thrive/12 text-shore-thrive" },
+  gold: { edge: "before:bg-bridge", disc: "bg-bridge/15 text-bridge-ink" },
+  info: { edge: "before:bg-info", disc: "bg-info/12 text-info" },
+  amber: { edge: "before:bg-office-gap", disc: "bg-office-gap/12 text-office-gap" },
+  slate: { edge: "before:bg-shore-need", disc: "bg-shore-need/12 text-shore-need" },
+  deep: { edge: "before:bg-wine-ink", disc: "bg-wine-ink text-gold-soft" },
+};
+
+/**
+ * بطاقة باب: لونٌ ورمزٌ يميّزان الدور، والحال شارةٌ حين تحمل خبراً وحده (قيد المراجعة، أُعيد،
+ * متاح، أو عدد ما ينتظر)؛ الباب النشط بلا ما ينتظر لا يحمل شارة. البطاقة كلّها تفتح الباب.
+ */
 function RoleCard({
   icon,
   title,
@@ -415,6 +500,8 @@ function RoleCard({
   chip,
   action,
   to,
+  tone,
+  waiting,
 }: {
   icon: ReactNode;
   title: string;
@@ -422,30 +509,42 @@ function RoleCard({
   chip: Chip;
   action: string;
   to: string;
+  tone: Tone;
+  waiting?: number | undefined;
 }) {
   const c = useCopy(WORKSPACES_COPY);
+  const k = TONE[tone];
   return (
-    <li className="flex flex-col rounded-2xl border border-border bg-background p-5">
+    <li
+      data-door={tone}
+      className={cn(
+        "mo-lift relative flex flex-col overflow-hidden rounded-2xl border border-border bg-background p-5 ps-6 hover:border-primary/40",
+        "before:absolute before:inset-y-0 before:start-0 before:w-1.5",
+        k.edge,
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <span
-          className="rounded-lg bg-secondary p-2 text-primary [&_svg]:size-5"
+          className={cn("grid size-11 place-items-center rounded-xl [&_svg]:size-5", k.disc)}
           aria-hidden="true"
         >
           {icon}
         </span>
-        <StatusChip
-          label={c.chip[chip]}
-          tone={chip === "active" ? "active" : chip === "new" ? "neutral" : "warn"}
-        />
+        {chip !== "active" ? (
+          <StatusChip label={c.chip[chip]} tone={chip === "new" ? "neutral" : "warn"} />
+        ) : waiting ? (
+          <StatusChip label={c.waiting(waiting)} tone="active" />
+        ) : null}
       </div>
-      <h3 className="mt-3 font-semibold">{title}</h3>
+      <h3 className="text-title mt-3 font-bold">{title}</h3>
       <p className="mt-1 flex-1 text-sm leading-6 text-muted-foreground">{text}</p>
       <Button
         asChild
         variant={chip === "active" ? "default" : "outline"}
         className="mt-4 min-h-11 w-fit"
       >
-        <Link to={to as "/"}>
+        {/* the whole card is the door's press area; the button keeps the name and the focus ring */}
+        <Link to={to as "/"} className="after:absolute after:inset-0">
           {action}
           <ChevronLeft className="ltr:-scale-x-100" aria-hidden="true" />
         </Link>

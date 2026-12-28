@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createLazyFileRoute } from "@tanstack/react-router";
+import { ShieldCheck } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -13,6 +14,7 @@ import {
   TryAdminToday,
   TryAdminTrust,
   TrySearch,
+  useTryAdminFigures,
 } from "@/components/try/TryVerification";
 import type { Tab as WorkTab } from "@/components/admin/data/sources/shared";
 import type { RecordKind } from "@/lib/admin-console.functions";
@@ -144,9 +146,21 @@ function TryAdmin() {
     setTabState(k);
     void qc.invalidateQueries({ queryKey: ["demo"] });
   };
+  const figures = useTryAdminFigures(
+    () => setTab("today"),
+    () => setTab("trust"),
+  );
   return (
     <div>
-      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} sample={t.sample} />
+      <TryRoleHeader
+        role={t.role}
+        title={t.title}
+        lead={t.lead}
+        real={t.real}
+        sample={t.sample}
+        icon={<ShieldCheck />}
+        figures={figures}
+      />
 
       <div className="mt-4 sm:mt-8 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <AdminNav<Key>
