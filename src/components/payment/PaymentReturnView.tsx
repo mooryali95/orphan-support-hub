@@ -66,6 +66,8 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
     } satisfies Record<PaymentReturnState, Record<string, string>>,
     after: {
       title: "وصل مبلغك بعد أن انتهت الكفالة",
+      review: "وصل مبلغك ونراجعه",
+      checking: (a: string) => `وصل ${a} بغير عملة كفالتك ونراجعه، فلا تدفع مرّةً أخرى.`,
       returning: (a: string) => `سنردّ إليك ${a}، ولا شيء مطلوب منك.`,
       returned: (a: string) => `رُدّ إليك ${a}.`,
     },
@@ -118,6 +120,9 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
     } satisfies Record<PaymentReturnState, Record<string, string>>,
     after: {
       title: "Your payment arrived after the sponsorship ended",
+      review: "Your payment arrived and we are reviewing it",
+      checking: (a: string) =>
+        `${a} arrived in a different currency from your sponsorship and we are reviewing it, so do not pay again.`,
       returning: (a: string) => `We will return ${a} to you, and nothing is needed from you.`,
       returned: (a: string) => `${a} was returned to you.`,
     },
@@ -236,7 +241,7 @@ export function PaymentReturnView({
           tabIndex={-1}
           className="mt-4 text-2xl leading-[1.3] font-bold outline-none md:text-3xl"
         >
-          {d.after ? t.after.title : s.title}
+          {d.after ? (d.after.state === "checking" ? t.after.review : t.after.title) : s.title}
         </h2>
         <p className="mt-3 max-w-prose text-base leading-8 text-muted-foreground">
           {d.after

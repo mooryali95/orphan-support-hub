@@ -112,6 +112,20 @@
     "accepts": ["cancel"]
   },
   {
+    "state": "رُبطت بعد مهلتها ووصل ماله بغير عملتها",
+    "status": "paused",
+    "charge": "on",
+    "facts": [],
+    "accepts": ["amount", "cancel"]
+  },
+  {
+    "state": "رُبطت بعد مهلتها ووصل ماله بغير عملتها وانقضى حجزها، ثم انتهت مدّتها",
+    "status": "paused",
+    "charge": "on",
+    "facts": ["last_day"],
+    "accepts": ["cancel"]
+  },
+  {
     "state": "جاريةٌ بالتحويل، ثم أنهاها",
     "status": "active",
     "charge": "on",

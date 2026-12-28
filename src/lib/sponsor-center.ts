@@ -113,7 +113,8 @@ export function actionItems(
     }
     if (s.status === "paused" && ["released", "late"].includes(charge[s.id] ?? ""))
       out.push({ kind: "released", sponsorshipId: s.id });
-    if (s.status === "paused" && s.paused_until) {
+    // ما طُلب إنهاؤه لا يُستأنف: لا موعدَ يُقال، ولا زرَّ له في إدارتها.
+    if (s.status === "paused" && s.paused_until && !s.cancel_effective_at) {
       const days = (new Date(s.paused_until).getTime() - now.getTime()) / 86_400_000;
       if (days >= 0 && days <= RESUME_SOON_DAYS)
         out.push({ kind: "resumes", sponsorshipId: s.id, on: s.paused_until });

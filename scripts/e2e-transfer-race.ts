@@ -6,7 +6,8 @@
  * الاختبارات في SQL جلسةٌ واحدة، فلا ترى سباقاً. هنا يبدأ الثاني والأوّل لم يُثبَّت بعد: تجهيزان
  * معاً، وتخصيصٌ في سجلّ الدعم مع تفعيل الجهة وتجهيز شهرها، واعتمادٌ مع ردّ دفعة، وكشفان من
  * مزوّد الدفع للدفعة نفسها، وخصمٌ مع ردّه، وقرارُ الشهر مع خبر المزوّد عن الدفعة، وخروجُ الطفل مع
- * أوّل خصمٍ ومع قرار، وردٌّ مع تجهيز، وربطُ دعمٍ مع خبر دفعه، وكافلان أو ضيفٌ وكافلٌ على طفلٍ واحد. كلٌّ ينتهي بنجاحٍ واحد
+ * أوّل خصمٍ ومع قرار، وردٌّ مع تجهيز، وربطُ دعمٍ مع خبر دفعه، وكافلان أو ضيفٌ وكافلٌ على طفلٍ واحد،
+ * وتعديلُ مبلغٍ مع فتح صفحة دفعه. كلٌّ ينتهي بنجاحٍ واحد
  * ورفضٍ واضح، أو بتصحيحٍ مسجَّل، بلا تجمّدٍ متبادل. يعمل على نسخةٍ من القاعدة ينشئها ويحذفها، لأنّ
  * الاتّصالين لا يريان إلا المثبَّت.
  */
@@ -858,6 +859,39 @@ async function main() {
       if (won !== 1) throw new Error(`FAIL — ${won} على طفلٍ واحد: ${JSON.stringify(both)}`);
     }
     check(true, "أربع جولاتٍ بلا ترتيب: واحدٌ لكلّ طفل");
+
+    console.log("▸ كفالةٌ رُبطت بعد مهلتها، في نافذتين: يغيّر مبلغها ويفتح صفحة دفعها");
+    for (const amountFirst of [true, false]) {
+      const child = await fresh();
+      const [g] = await setup`select pg_temp.tf_claimed_guest(${child}, 40, 'USD',
+        public.transfer_today() - 26, ${people.get("sponsor")!}) as id`;
+      const [late] =
+        await setup`update public.sponsorships s set status = 'paused' from public.guest_supports x
+          where x.id = ${g!["id"]} and s.id = x.sponsorship_id returning s.id`;
+      const id = late!["id"] as string;
+      await setup`update public.guest_supports set reserved_until = now() + interval '10 days' where id = ${g!["id"]}`;
+      const lower = (tx: Tx) => as(tx, "sponsor", "sponsor_change_amount", [id, 30]);
+      const both = await midway(
+        holding(child),
+        amountFirst ? lower : refused(opens(id)),
+        amountFirst ? refused(opens(id)) : lower,
+      );
+      // الصفحةُ قرأت الأربعين قبل القفل، فتُفتح بها أيّاً كان الأوّل: وما يدفعه فيها هو مبلغُه.
+      const paid = await setup.begin(firstCharge(id));
+      const [now] = await setup`select status, amount::float8 as amount,
+          (select count(*)::int from public.money_issues m where m.sponsorship_id = s.id) as issues
+        from public.sponsorships s where id = ${id}`;
+      check(
+        paid["outcome"] === "recorded" &&
+          now!["status"] === "active" &&
+          now!["amount"] === 40 &&
+          now!["issues"] === 0,
+        amountFirst
+          ? "غيّر المبلغ ثم فُتحت صفحةٌ قرأته قبله: مبلغُها ما دفع، ولا بند"
+          : "وفُتحت الصفحة ثم غيّره: كذلك",
+        [both, paid, now],
+      );
+    }
 
     console.log("▸ منازعةُ شهر ضيف: زرُّ المدير وخبرُ المزوّد معاً");
     /** شهرٌ أوّل رُبط بحساب ونازعه صاحبه. والخبرُ يمسك الطفل ثم يقف عند كفالته، فمن بدأ بصفّ الضيف عانقه. */

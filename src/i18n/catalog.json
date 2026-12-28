@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9457,
+ "count": 9459,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -34612,6 +34612,14 @@
    "hash": "d050b3dcba89",
    "file": "src/components/orphans/VerificationBadge.tsx"
   },
+  "components/payment/PaymentReturnView.after.checking": {
+   "en": "{0} arrived in a different currency from your sponsorship and we are reviewing it, so do not pay again.",
+   "ar": "وصل {0} بغير عملة كفالتك ونراجعه، فلا تدفع مرّةً أخرى.",
+   "kind": "template",
+   "params": 1,
+   "hash": "f42957212e6f",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
   "components/payment/PaymentReturnView.after.returned": {
    "en": "{0} was returned to you.",
    "ar": "رُدّ إليك {0}.",
@@ -34626,6 +34634,13 @@
    "kind": "template",
    "params": 1,
    "hash": "ac217a4c1fdb",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payment/PaymentReturnView.after.review": {
+   "en": "Your payment arrived and we are reviewing it",
+   "ar": "وصل مبلغك ونراجعه",
+   "kind": "text",
+   "hash": "682679b43268",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.after.title": {
