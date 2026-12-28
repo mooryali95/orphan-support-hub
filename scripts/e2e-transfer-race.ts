@@ -503,8 +503,12 @@ async function main() {
         await tx`update public.transfer_settings set status = 'active'
                   where id = (select id from public.transfer_settings order by decided_at desc limit 1)`;
       });
-      const said = await left.begin(decide(h));
-      if (!said.ok) throw new Error(`لم يُقرَّر الردّ: ${JSON.stringify(said)}`);
+      // لا إعداد ساعةَ اعتُمد الصرف، فأُغلق السؤال معه كما يُغلقه الدور. ودورُ الساعة يعيده بالباقي حين يعود الإعداد.
+      await setup`select public.charge_held_month_tick()`;
+      const [now] = await setup`select id, amount::float8 as amount from public.money_issues
+        where sponsorship_id = ${h.s} and kind = 'charge_held_month' and status = 'open'`;
+      const said = await left.begin(decide({ ...h, issue: now?.["id"] as string }));
+      if (!said.ok) throw new Error(`لم يُقرَّر الردّ: ${JSON.stringify([now, said])}`);
       return { ...h, spent: kept["id"] as string };
     };
     type Part = Awaited<ReturnType<typeof promisedPart>>;
