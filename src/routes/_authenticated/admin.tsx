@@ -28,7 +28,6 @@ import { SupervisorAdmin } from "@/components/qualification/SupervisorAdmin";
 import { AccessQueue } from "@/components/protection/AccessQueue";
 import { ApiClientsAdmin } from "@/components/integrations/ApiClientsAdmin";
 import { Name } from "@/components/kit/Name";
-import { OfficesAdmin } from "@/components/offices/OfficesAdmin";
 import DataBuilding from "@/components/admin/data/DataBuilding";
 import TrustCenter from "@/components/admin/trust/TrustCenter";
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -107,7 +106,6 @@ const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestA
 const FundAllocationsAdmin = lazy(() => import("@/components/admin/FundAllocationsAdmin"));
 const FundLedgerTools = lazy(() => import("@/components/admin/FundLedgerTools"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
-// تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
 const ContactCenter = lazy(() => import("@/components/admin/contact-center/ContactCenter"));
 const TicketQueue = lazy(() => import("@/components/admin/contact-center/TicketQueue"));
 const SegmentBuilder = lazy(() => import("@/components/admin/contact-center/SegmentBuilder"));
@@ -117,6 +115,10 @@ const JourneyManager = lazy(() => import("@/components/admin/contact-center/Jour
 const CommsAnalytics = lazy(() => import("@/components/admin/contact-center/CommsAnalytics"));
 const EmailAuthChecks = lazy(() => import("@/components/admin/contact-center/EmailAuthChecks"));
 const LaunchAttestations = lazy(() => import("@/components/admin/LaunchAttestations"));
+// المكاتب وتقاريرها: تُحمَّل حين يُفتح لسانها.
+const OfficesAdmin = lazy(() =>
+  import("@/components/offices/OfficesAdmin").then((m) => ({ default: m.OfficesAdmin })),
+);
 const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
 // التقرير الشامل في قطعته: يُحمَّل حين يُفتح، ولا يزيد وزن صفحةٍ أخرى.
@@ -541,7 +543,9 @@ function AdminPage() {
 
           {tab === "offices" && (
             <div className="mt-8">
-              <OfficesAdmin />
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <OfficesAdmin />
+              </Suspense>
               <div className="mt-10">
                 <Suspense fallback={null}>
                   <OfficeReportsAdmin />

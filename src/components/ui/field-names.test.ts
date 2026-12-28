@@ -67,6 +67,7 @@ function names(html: string): string[] {
 }
 
 const FIELDS = new Set(["input", "select", "textarea", "Input", "Textarea", "SelectTrigger"]);
+const HAS_FIELD = new RegExp(`<(${[...FIELDS].join("|")})\\b`);
 
 /** كلّ حقلٍ في الشيفرة بلا اسم: لا aria-label، ولا id يشير إليه وسم، ولا وسمٌ يلفّه. */
 export function unnamed(text: string): number[] {
@@ -128,7 +129,9 @@ describe("لكلّ حقلٍ اسم", () => {
     const src = join(process.cwd(), "src");
     const bare = (readdirSync(src, { recursive: true }) as string[])
       .filter((f) => f.endsWith(".tsx") && !f.includes(".test."))
-      .flatMap((f) => unnamed(readFileSync(join(src, f), "utf8")).map((line) => `${f}:${line}`));
+      .map((f) => [f, readFileSync(join(src, f), "utf8")] as const)
+      .filter(([, text]) => HAS_FIELD.test(text))
+      .flatMap(([f, text]) => unnamed(text).map((line) => `${f}:${line}`));
     expect(bare).toEqual([]);
-  });
+  }, 60_000);
 });
