@@ -197,6 +197,17 @@ async function rest(url, key, path, init = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+/**
+ * صفحة دفعٍ فتحها ضيفٌ تحجز الطفل يوماً، فلا يبدأ غيره الدفع له. كلُّ لغةٍ تُقاس بضيفٍ جديد
+ * على الطفل نفسه، فيُحرَّر بينهما في القاعدة المحلية وحدها.
+ */
+export async function freeChildren(env = process.env) {
+  assertLocalTarget(env.SUPABASE_URL, env);
+  const ids = JOURNEY_CHILDREN.map((c) => c.id).join(",");
+  const path = `/rest/v1/guest_supports?orphan_id=in.(${ids})`;
+  await rest(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, path, { method: "DELETE" });
+}
+
 /** يزرع ما تحتاجه الرحلة على القاعدة المحلية، ويعيد ما يلزم الجولة. */
 export async function seedJourney(env = process.env) {
   const url = env.SUPABASE_URL;
@@ -286,13 +297,7 @@ export async function seedJourney(env = process.env) {
   });
 
   // الطفل محجوزٌ بعد دفعة الجولة السابقة: يُحرَّر في القاعدة المحلية فتُعاد الجولة.
-  const ids = JOURNEY_CHILDREN.map((c) => c.id).join(",");
-  await rest(
-    url,
-    key,
-    `/rest/v1/guest_supports?orphan_id=in.(${ids})`,
-    json("DELETE", undefined),
-  ).catch(() => {});
+  await freeChildren(env).catch(() => {});
   // النشر يمرّ بشرطه كما في الإنتاج (CP-06): يُزرع الملفّ قيد المراجعة، ثم شهادة وفاةٍ
   // وإثبات وصايةٍ موثّقان، ثم يُعتمد.
   await rest(
@@ -510,7 +515,10 @@ async function main(env = process.env) {
 
   // E2: القياس أوّلاً، قبل جولة التدقيق التي تدفع وتحجز الأطفال المزروعين.
   const runs = [];
-  for (const lang of LANGS) runs.push(await measureJourney(browser, BASE, lang));
+  for (const lang of LANGS) {
+    runs.push(await measureJourney(browser, BASE, lang));
+    await freeChildren(env);
+  }
   const summary = journeySummary(runs);
   writeFileSync(JOURNEY_METRICS_FILE, JSON.stringify(summary, null, 2) + "\n");
   console.log(JSON.stringify(summary, null, 2));
