@@ -636,6 +636,8 @@ BEGIN
   PERFORM pg_temp.as_user('plain', format('admin_resolve_money_issue(%L, %L)', _i, 'نظرتُ في لوحة المزوّد'));
   RETURN 'closed';
 EXCEPTION WHEN OTHERS THEN RETURN SQLSTATE; END $$;
+-- نوع البند كما تعرضه الشاشة.
+CREATE FUNCTION pg_temp.shown(_i UUID) RETURNS text LANGUAGE sql AS $$ SELECT pg_temp.as_user('plain', format('admin_money_issue_kind(%L)', _i)) #>> '{}' $$;
 CREATE FUNCTION pg_temp.twice(_src UUID) RETURNS numeric LANGUAGE sql AS $$
   SELECT COALESCE(sum(amount), 0) FROM public.money_issues WHERE kind = 'refund_twice' AND status = 'open' AND detail->>'source_id' = _src::text $$;
 CREATE FUNCTION pg_temp.bank_out(_i UUID, _amount NUMERIC, _confirm BOOLEAN DEFAULT true) RETURNS void LANGUAGE plpgsql AS $$
@@ -966,17 +968,21 @@ BEGIN
     ELSE _s := pg_temp.stopped(2); PERFORM public.record_provider_subscription_state(_s, 'resumed', 'sub-2', now() + interval '1 minute'); END IF;
     FOR _x IN 1..4 LOOP PERFORM pg_temp.hour('error', 'HTTP 503'); END LOOP;
     _i := pg_temp.issue(_s, 'charge_stop_failed');
-    PERFORM pg_temp.must(pg_temp.hand_close(_i) = '55000' AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE id = _i AND detail ? 'lifted'), _n || ': أُغلق والمال محتجز');
-    PERFORM pg_temp.thaw(_n); PERFORM pg_temp.hour('error', 'HTTP 503');
-    PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopping' AND (SELECT status = 'open' AND detail->>'lifted' = CASE _n WHEN 1 THEN 'quiet' ELSE 'told' END FROM public.money_issues WHERE id = _i), _n || ': زال سببه ولم يُقل');
-    PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_decision_inbox()')::text LIKE '%وقد زال سببه · تأكّد من لوحته أنه ' || CASE _n WHEN 1 THEN 'جارٍ' ELSE 'موقوف' END || '%', _n || ': الصندوق يطلب إيقافه وقد زال سببه');
-    -- عاد الحجز: لا يُغلق باليد، ولو سبق الدورَ الذي يمحو علامته.
+    PERFORM pg_temp.must(pg_temp.hand_close(_i) = '55000' AND pg_temp.shown(_i) = 'charge_stop_failed', _n || ': أُغلق والمال محتجز');
+    -- من لحظة رفع الحجز، لا من الساعة التالية.
+    PERFORM pg_temp.thaw(_n);
+    FOR _x IN 1..2 LOOP
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopping' AND (SELECT status = 'open' FROM public.money_issues WHERE id = _i)
+        AND pg_temp.shown(_i) = 'charge_stop_lifted_' || CASE _n WHEN 1 THEN 'quiet' ELSE 'told' END, _n || '/' || _x || ': زال سببه ولم يُقل: ' || pg_temp.shown(_i));
+      PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_decision_inbox()')::text LIKE '%وقد زال سببه · تأكّد من لوحته أنه ' || CASE _n WHEN 1 THEN 'جارٍ' ELSE 'موقوف' END || '%', _n || '/' || _x || ': الصندوق يطلب إيقافه وقد زال سببه');
+      IF _x = 1 THEN PERFORM pg_temp.hour('error', 'HTTP 503'); END IF;
+    END LOOP;
+    -- عاد الحجز: لا يُغلق باليد. ثم رُفع: يُغلق في حينه.
     PERFORM pg_temp.freeze(_n);
-    PERFORM pg_temp.must(pg_temp.hand_close(_i) = '55000', _n || ': أُغلق وقد عاد الحجز');
+    PERFORM pg_temp.must(pg_temp.hand_close(_i) = '55000' AND pg_temp.shown(_i) = 'charge_stop_failed', _n || ': أُغلق وقد عاد الحجز');
     PERFORM pg_temp.hour('error', 'HTTP 503');
-    PERFORM pg_temp.must((SELECT NOT detail ? 'lifted' FROM public.money_issues WHERE id = _i), _n || ': بقيت العلامة وقد عاد الحجز');
-    PERFORM pg_temp.thaw(_n); PERFORM pg_temp.hour('error', 'HTTP 503');
-    PERFORM pg_temp.must(pg_temp.hand_close(_i) = 'closed', _n || ': لا يُغلقه أحد');
+    PERFORM pg_temp.thaw(_n);
+    PERFORM pg_temp.must(pg_temp.hand_close(_i) = 'closed', _n || ': لا يُغلقه أحد قبل الساعة التالية');
     PERFORM pg_temp.hour('error', 'HTTP 503'); PERFORM pg_temp.hour('error', 'HTTP 503');
     -- من لم يُقل له شيء يكمل كما كان، ومن قيل له إنه توقّف يعود بضغطته وحدها.
     PERFORM pg_temp.must(pg_temp.issues(_s, 'charge_stop_failed') = 0 AND pg_temp.charge(_s) = CASE _n WHEN 1 THEN 'on' ELSE 'released' END

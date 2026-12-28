@@ -711,6 +711,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_charge_hold_context(uuid)', -- مشرفٌ بمستوى aal2: ما دُفع ولم يُرسل، بلا سببٍ ولا كافل (20261230300000)
     'admin_charge_hold_decide(uuid,text,text,text)', -- مشرفٌ بمستوى aal2 وملاحظة، وبصمةُ ما رآه
     'admin_refund_ask_again(uuid,text)', -- مشرفٌ بمستوى aal2 ليس صاحب الجهة، بسببٍ مكتوب: يُسأل قرارُ الكفالة ثانيةً ولا يتغيّر شيءٌ بعد (20261230300000)
+    'admin_money_issue_kind(uuid)', -- المشرف وحده: نوع البند كما يُعرض، بشرحه وأزراره (20261230420000)
     'admin_bank_refund_context(uuid)', -- مشرفٌ بمستوى aal2: ما يُردّ باليد بتحويلٍ بنكي
     'admin_bank_refund_record(uuid,date,text,text,numeric)', -- مشرفٌ بمستوى aal2 ومرجعٌ وملاحظة
     'admin_bank_refund_decide(uuid,boolean,text,uuid)', -- مشرفٌ آخر بمستوى aal2 وملاحظة

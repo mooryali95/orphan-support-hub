@@ -225,9 +225,10 @@ BEGIN
                    || CASE split_part(m.detail->>'event_type', '.', 2) WHEN 'succeeded' THEN ' · دفعة' WHEN 'charged' THEN ' · خصم شهري' WHEN 'refunded' THEN ' · ردّ'
                         WHEN 'disputed' THEN ' · منازعة' WHEN 'failed' THEN ' · خصمٌ تعثّر' ELSE ' · حال اشتراك' END
                    || COALESCE(' ' || m.amount::text || ' ' || m.currency, '') || ' · ' || COALESCE(m.detail->>'payment_ref', m.provider_event_id)
-                 WHEN 'charge_stop_failed' THEN CASE WHEN m.detail ? 'lifted' THEN 'لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه · تأكّد من لوحته أنه '
-                   || CASE m.detail->>'lifted' WHEN 'told' THEN 'موقوف' ELSE 'جارٍ' END
-                   ELSE 'لم يتوقّف الخصم الشهري عند مزوّد الدفع · أوقفه من لوحته' END
+                 WHEN 'charge_stop_failed' THEN CASE public.charge_stop_lifted(m.sponsorship_id)
+                     WHEN 'told' THEN 'لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه · تأكّد من لوحته أنه موقوف'
+                     WHEN 'quiet' THEN 'لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه · تأكّد من لوحته أنه جارٍ'
+                     ELSE 'لم يتوقّف الخصم الشهري عند مزوّد الدفع · أوقفه من لوحته' END
                  WHEN 'charge_resume_failed' THEN 'لم يعد الخصم الشهري عند مزوّد الدفع · أعده من لوحته'
                  ELSE 'تعذّر إلغاء الاشتراك لدى المزوّد · ألغِه من لوحته'
                END,
@@ -251,6 +252,27 @@ LANGUAGE sql IMMUTABLE SET search_path = public AS $fn$
 $fn$;
 REVOKE ALL ON FUNCTION public.money_issue_closes_itself() FROM PUBLIC, anon, authenticated;
 
+-- خصمٌ لم يؤكّد المزوّد إيقافه وزال سببه: يُحسب عند السؤال، فيُعرف من لحظة رفع الحجز لا من الساعة التالية. `told` قيل لصاحبه مرّةً
+-- إن خصمه توقّف ثم عاد لدى المزوّد وحده، و`quiet` لم يُقل له شيء. وNULL: ما زال مالها محتجزاً، أو لا إيقافَ يُطلب.
+CREATE FUNCTION public.charge_stop_lifted(_sponsorship UUID) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN t.stopped_at IS NULL THEN 'quiet' ELSE 'told' END FROM public.transfer_charge_stops t
+   WHERE t.sponsorship_id = _sponsorship AND t.state = 'stopping' AND NOT public.sponsorship_money_held(_sponsorship)
+$fn$;
+REVOKE ALL ON FUNCTION public.charge_stop_lifted(UUID) FROM PUBLIC, anon, authenticated;
+
+-- نوع البند كما يُعرض، بشرحه وأزراره. ما زال سببُ إيقافه يُغلقه مدير، وما خرج مرّتين بمنازعةٍ يُسجَّل كسبُها من بنده.
+CREATE FUNCTION public.admin_money_issue_kind(_issue UUID) RETURNS text
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  RETURN (SELECT CASE m.kind WHEN 'charge_stop_failed' THEN COALESCE('charge_stop_lifted_' || public.charge_stop_lifted(m.sponsorship_id), m.kind)
+                             WHEN 'refund_twice' THEN m.kind || CASE WHEN m.detail->'over' ? 'dispute' THEN '_disputed' ELSE '' END
+                             ELSE m.kind END FROM public.money_issues m WHERE m.id = _issue);
+END $fn$;
+REVOKE ALL ON FUNCTION public.admin_money_issue_kind(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_money_issue_kind(UUID) TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.admin_resolve_money_issue(_issue UUID, _note TEXT)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _i public.money_issues%ROWTYPE; _n TEXT := btrim(COALESCE(_note, ''));
@@ -263,7 +285,7 @@ BEGIN
   IF _i.kind IN ('charge_stop_failed', 'charge_resume_failed') THEN PERFORM public.sponsorship_lock(_i.sponsorship_id); END IF;
   -- خصمٌ لم يؤكّد المزوّد إيقافه: ما دام مالها محتجزاً يُطلب، وإن زال حجزه أغلقه من نظر في لوحة المزوّد.
   IF _i.status = 'open' AND _i.kind = ANY (public.money_issue_closes_itself())
-     AND NOT (_i.kind = 'charge_stop_failed' AND _i.detail ? 'lifted' AND NOT public.sponsorship_money_held(_i.sponsorship_id)) THEN
+     AND NOT (_i.kind = 'charge_stop_failed' AND public.charge_stop_lifted(_i.sponsorship_id) IS NOT NULL) THEN
     RAISE EXCEPTION 'admin_resolve_money_issue: closed by the refund or the decision itself' USING ERRCODE = '55000';
   END IF;
   PERFORM public.guest_support_lock((SELECT (detail->>'guest_support_id')::uuid FROM public.money_issues WHERE id = _issue AND kind = 'guest_extra_charge'));
@@ -286,26 +308,6 @@ BEGIN
   PERFORM public.write_audit('money_issue.resolved', 'money_issue', _issue,
     jsonb_build_object('kind', _i.kind, 'sponsorship', _i.sponsorship_id, 'note', _n));
 END $fn$;
-
-DO $patch$
-DECLARE _def TEXT := pg_get_functiondef('public.transfer_charge_stop_tick(integer)'::regprocedure);
-        _old TEXT := $a$  -- ثم الجديد، الأقرب خصماً أوّلاً.$a$;
-BEGIN
-  IF (length(_def) - length(replace(_def, _old, ''))) / length(_old) <> 1 THEN RAISE EXCEPTION 'transfer_charge_stop_tick: fragment not found once'; END IF;
-  EXECUTE replace(_def, _old, $b$  -- وبندٌ لم يؤكَّد إيقافه وزال سببه يُعلَّم، فيُغلقه من نظر في لوحة المزوّد. وإن عاد الحجز زالت علامته. و`told` قيل لصاحبها
-  -- مرّةً إن خصمه توقّف، ثم عاد لدى المزوّد وحده.
-  FOR _r IN SELECT m.id, CASE WHEN EXISTS (SELECT 1 FROM public.sponsorship_holds h WHERE h.sponsorship_id = t.sponsorship_id) THEN NULL
-                          WHEN t.stopped_at IS NULL THEN 'quiet' ELSE 'told' END AS lifted
-              FROM public.money_issues m JOIN public.transfer_charge_stops t ON t.sponsorship_id = m.sponsorship_id AND t.state = 'stopping'
-             WHERE m.kind = 'charge_stop_failed' AND m.status = 'open' LOOP
-    PERFORM 1 FROM public.money_issues m WHERE m.id = _r.id AND m.status = 'open' AND m.detail->>'lifted' IS DISTINCT FROM _r.lifted FOR UPDATE SKIP LOCKED;
-    IF FOUND THEN
-      UPDATE public.money_issues SET detail = (detail - 'lifted') || jsonb_strip_nulls(jsonb_build_object('lifted', _r.lifted)) WHERE id = _r.id;
-    END IF;
-  END LOOP;
-
-$b$ || _old);
-END $patch$;
 
 -- ٥) ما خرج إلى صاحبه مرّتين -------------------------------------------------------------------------------------
 -- رددناه من بنكنا ثم ردّه المزوّد أو أخذته منازعة. بندٌ واحد للدفعة، تكتبه هذه الدالّة وحدها: لكلّ حدثٍ ما عاد به فوق ما بقي،

@@ -11,7 +11,7 @@ export const CLOSES_ITSELF = new Set([
   "charge_stop_failed",
 ]);
 
-/** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه (`moneyIssueKind`). لا نوعَ يقرأ جملة غيره. */
+/** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه (`admin_money_issue_kind`). لا نوعَ يقرأ جملة غيره. */
 export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-issues", {
   ar: {
     help: {
