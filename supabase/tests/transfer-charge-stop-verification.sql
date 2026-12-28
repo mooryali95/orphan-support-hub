@@ -640,6 +640,12 @@ EXCEPTION WHEN OTHERS THEN RETURN SQLSTATE; END $$;
 CREATE FUNCTION pg_temp.shown(_i UUID) RETURNS text LANGUAGE sql AS $$ SELECT pg_temp.as_user('plain', format('admin_money_issue_kind(%L)', _i)) #>> '{}' $$;
 CREATE FUNCTION pg_temp.twice(_src UUID) RETURNS numeric LANGUAGE sql AS $$
   SELECT COALESCE(sum(amount), 0) FROM public.money_issues WHERE kind = 'refund_twice' AND status = 'open' AND detail->>'source_id' = _src::text $$;
+-- أين يُسجَّل كسبُ منازعة هذه الدفعة: البنودُ التي تعرض زرّه في الصندوق كما تسمّيها الشاشة، وصفُّ مراجعة الضيف وهو منازَع.
+CREATE FUNCTION pg_temp.places_to_win(_src UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT COALESCE(string_agg(p, ',' ORDER BY p), '') FROM (
+    SELECT pg_temp.shown(m.id) AS p FROM public.money_issues m WHERE m.status = 'open' AND _src::text IN (m.detail->>'payment_id', m.detail->>'source_id')
+    UNION ALL SELECT 'guest' FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_guest_review_queue()')) x WHERE x->>'id' = _src::text AND x->>'status' = 'disputed') q
+   WHERE p IN ('payment_disputed', 'refund_twice_disputed', 'guest') $$;
 CREATE FUNCTION pg_temp.bank_out(_i UUID, _amount NUMERIC, _confirm BOOLEAN DEFAULT true) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM pg_temp.want('خرج من البنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %s)', _i, public.transfer_today() - 1, 'BANK-' || gen_random_uuid(), 'لا يردّه المزوّد', _amount), 'ok');
@@ -1046,7 +1052,7 @@ END $$;
 ROLLBACK TO t;
 
 -- CS-37 ما خرج مرّتين بندٌ واحد: مجموعُ ما عاد فوق المدفوع حدثاً حدثاً، ولا يزيد على ما خرج من البنك، والخبر المُعاد لا يضيف،
--- وكسبُ المنازعة يُنقصه ويُسجَّل من بنده ولو صارت الدفعة مردودة، ولا يدخل به شهرُ الضيف صفّ المراجعة.
+-- وكسبُ المنازعة يُنقصه، ويُسجَّل من بنده حين صارت الدفعة مردودةً كلُّها، ولا يدخل به شهرُ الضيف صفّ المراجعة.
 DO $$
 DECLARE _n INTEGER; _s UUID; _src UUID; _i UUID; _t UUID; _ref TEXT; _q TEXT;
 BEGIN
@@ -1117,10 +1123,10 @@ BEGIN
   PERFORM pg_temp.want('5 رآه آخر', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
   PERFORM pg_temp.must(pg_temp.twice(_src) = 50 AND (SELECT count(*) = 1 AND sum(amount) = 50 FROM public.sponsorship_refund_events WHERE payment_id = _src AND kind = 'refund')
     AND (SELECT refunded_amount = 50 FROM public.sponsorship_payments WHERE id = _src), '5: خرج مرّتين ولم يُقَل، أو قُيّد مرّتين');
-  -- رُدّ بعضها من البنك ثم نازعها كلَّها: يُقال ما خرج مرّتين، وكسبُها يعيدها بما بقي من وعدها. ومنازعةٌ واحدة بندٌ واحد: تُسجَّل من بند
-  -- ما خرج مرّتين وحده، فإن أُغلق باليد وهي قائمة بقي لشهر الضيف صفُّه في المراجعة.
+  -- رُدّ بعضها من البنك ثم نازعها كلَّها: أمران لا يُغلق أحدُهما الآخر. ما خرج مرّتين في بنده بلا زرّ كسب، والمنازعةُ في موضعها هي
+  -- (بندها، أو صفُّ مراجعة الضيف) ما دامت لم تُحسم، ولو أُغلق ما خرج مرّتين باليد لأنه استُرد. وكسبُها يعيدها بما بقي من وعدها.
   FOR _n IN 7..8 LOOP
-    IF _n = 7 THEN _s := pg_temp.month_held(7); _src := pg_temp.paid_of(_s);
+    IF _n = 7 THEN _s := pg_temp.month_held(7); _src := pg_temp.paid_of(_s); _ref := 'pay-1-7';
     ELSE
       _src := pg_temp.tf_claimed_guest(pg_temp.child(8), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
       SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _src;
@@ -1128,20 +1134,46 @@ BEGIN
     END IF;
     PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
     _i := pg_temp.issue(_s, 'refund_due'); PERFORM pg_temp.bank_out(_i, 20);
-    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-7', NULL, 'disputed', NULL, 'evt-7', 'dp-7', 'USD');
+    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', _ref, NULL, 'disputed', NULL, 'evt-7', 'dp-7', 'USD');
     ELSE PERFORM public.mark_guest_payment(_src, 'disputed', NULL, _ref, 'evt-8', 'dp-8', 'USD'); END IF;
     PERFORM pg_temp.must(pg_temp.twice(_src) = 20 AND NOT pg_temp.inbox_has(_i), _n || ': نازعها كلَّها وقد رددنا بعضها: ' || pg_temp.twice(_src));
-    PERFORM pg_temp.must(pg_temp.issues(_s, 'payment_disputed') = 0 AND pg_temp.as_user('plain', 'admin_guest_review_queue()')::text NOT LIKE '%' || _src || '%', _n || ': منازعةٌ واحدة في موضعين، ولكلٍّ زرُّ كسبها');
     _t := pg_temp.issue(_s, 'refund_twice');
-    PERFORM pg_temp.must(pg_temp.shown(_t) = 'refund_twice_disputed', _n || ': بندُها بلا زرّ كسبها: ' || pg_temp.shown(_t));
-    IF _n = 8 THEN
-      PERFORM pg_temp.must(pg_temp.hand_close(_t) = 'closed' AND pg_temp.as_user('plain', 'admin_guest_review_queue()')::text LIKE '%' || _src || '%', '8: أُغلق بندُها وهي قائمة فلم يبقَ لها موضع');
-      UPDATE public.money_issues SET status = 'open' WHERE id = _t;
-    END IF;
-    PERFORM pg_temp.want(_n || ' كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', _t, 'حُسمت المنازعة لنا'), 'ok');
-    PERFORM pg_temp.must(pg_temp.twice(_src) = 0 AND (SELECT state = 'paid' AND refunded = 20 FROM public.paid_sums WHERE source_id = _src)
+    -- وصفُّ الضيف يحمل غيرَ المنازعة: اشتراكٌ لم يتوقف لا يغيب بها.
+    UPDATE public.guest_supports SET sub_stop_state = 'pending', sub_stop_attempts = 3 WHERE id = _src;
+    PERFORM pg_temp.must(_n = 7 OR EXISTS (SELECT 1 FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_guest_review_queue()')) x WHERE x->>'id' = _src::text AND (x->>'stop_failed')::boolean), '8: اشتراكٌ لم يتوقف غاب عن المراجعة');
+    PERFORM pg_temp.must(pg_temp.places_to_win(_src) = CASE _n WHEN 7 THEN 'payment_disputed' ELSE 'guest' END AND pg_temp.inbox_has(_t), _n || ': موضعُ كسبها: ' || pg_temp.places_to_win(_src));
+    BEGIN PERFORM pg_temp.as_user('finance', format('admin_money_issue_dispute_won(%L, %L)', _t, 'حُسمت المنازعة لنا')); RAISE EXCEPTION 'FAIL — %: سُجّل كسبُها من غير موضعها', _n;
+    EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+    PERFORM pg_temp.must(pg_temp.hand_close(_t) = 'closed', _n || ': لا يُغلقه مدير'); PERFORM pg_temp.hour();
+    PERFORM pg_temp.must(NOT pg_temp.inbox_has(_t), _n || ': أغلقه مديرٌ فعاد');
+    PERFORM pg_temp.must(pg_temp.places_to_win(_src) = CASE _n WHEN 7 THEN 'payment_disputed' ELSE 'guest' END, _n || ': أُغلق ما خرج مرّتين والمنازعةُ قائمة، فموضعُ كسبها: ' || pg_temp.places_to_win(_src));
+    PERFORM pg_temp.want(_n || ' كسبناها', 'finance', CASE _n WHEN 7 THEN format('admin_money_issue_dispute_won(%L, %L)', pg_temp.issue(_s, 'payment_disputed'), 'حُسمت المنازعة لنا')
+      ELSE format('admin_guest_review_resolve(%L, %L, %L)', _src, 'dispute_won', 'حُسمت المنازعة لنا') END, 'ok');
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 0 AND pg_temp.places_to_win(_src) = '' AND (SELECT state = 'paid' AND refunded = 20 FROM public.paid_sums WHERE source_id = _src)
       AND pg_temp.tf_due(_i) = 30 AND pg_temp.inbox_has(_i), _n || ': كسبناها ولم يعد ما بقي من وعدها');
+    -- ونازعها ثانيةً، وأُغلق ما خرج مرّتين، ثم اكتمل ردُّها وهي منازَعة: لم يبقَ منها إلا ما خرج مرّتين، فيعود بندُه ومنه وحده يُسجَّل كسبُها.
+    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', _ref, NULL, 'disputed', NULL, 'evt-7b', 'dp-7b', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_src, 'disputed', NULL, _ref, 'evt-8b', 'dp-8b', 'USD'); END IF;
+    PERFORM pg_temp.must(pg_temp.hand_close(_t) = 'closed' AND pg_temp.places_to_win(_src) = CASE _n WHEN 7 THEN 'payment_disputed' ELSE 'guest' END, _n || ': نازعها ثانيةً، فموضعُ كسبها: ' || pg_temp.places_to_win(_src));
+    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', _ref, NULL, 'refunded', 30, 'evt-7c', 'ref-7c', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_src, 'refunded', 30, _ref, 'evt-8c', 'ref-8c', 'USD'); END IF;
+    PERFORM pg_temp.must((SELECT state = 'refunded' FROM public.paid_sums WHERE source_id = _src) AND pg_temp.places_to_win(_src) = 'refund_twice_disputed', _n || ': اكتمل ردُّها، فموضعُ كسبها: ' || pg_temp.places_to_win(_src));
+    PERFORM pg_temp.want(_n || ' كسبناها ثانية', 'finance', format('admin_money_issue_dispute_won(%L, %L)', _t, 'حُسمت المنازعة لنا'), 'ok');
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 0 AND pg_temp.places_to_win(_src) = '', _n || ': كسبناها وبقي بندُها');
+    -- وردّ المزوّد فوقه ما أتمّها مرّتين، وأغلقه مديرٌ لأنه استُرد، ثم نازعها صاحبها: لا يزيد ما خرج من بنكنا، لكن المنازعة جديدة ولها موضع.
+    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', _ref, NULL, 'refunded', 20, 'evt-7d', 'ref-7d', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_src, 'refunded', 20, _ref, 'evt-8d', 'ref-8d', 'USD'); END IF;
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 20 AND pg_temp.places_to_win(_src) = '' AND pg_temp.hand_close(_t) = 'closed', _n || ': ردّ المزوّد ما رددناه: ' || pg_temp.twice(_src));
+    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', _ref, NULL, 'disputed', NULL, 'evt-7e', 'dp-7e', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_src, 'disputed', NULL, _ref, 'evt-8e', 'dp-8e', 'USD'); END IF;
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 20 AND pg_temp.places_to_win(_src) = 'refund_twice_disputed', _n || ': منازعةٌ بعد بندٍ أُغلق باليد بلا موضع: ' || pg_temp.places_to_win(_src));
   END LOOP;
+  -- ونازعها ثم ردّها المزوّد كلَّها بلا تحويلٍ منّا: عادت إليه، فلا بندَ يعرض كسباً ترفضه القاعدة.
+  _s := pg_temp.sp(9, interval '20 days'); _src := pg_temp.paid_of(_s);
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-9', NULL, 'disputed', NULL, 'evt-9', 'dp-9', 'USD');
+  PERFORM pg_temp.must(pg_temp.places_to_win(_src) = 'payment_disputed', '9: منازعةٌ بلا موضع');
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-9', NULL, 'refunded', NULL, 'evt-9b', 'ref-9b', 'USD');
+  PERFORM pg_temp.must(pg_temp.places_to_win(_src) = '', '9: عادت كلُّها وبقي لها ' || pg_temp.places_to_win(_src));
   -- وردٌّ بلا تحويلٍ منّا لا يفتح شيئاً.
   _s := pg_temp.month_held(6); _src := pg_temp.paid_of(_s);
   PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-6', NULL, 'refunded', NULL, 'evt-g', 'ref-g', 'USD');
@@ -1392,6 +1424,53 @@ BEGIN
     PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_guest_review_queue()')::text NOT LIKE '%' || _g || '%' AND (SELECT status = 'claimed' FROM public.guest_supports WHERE id = _g), _n || ': كسبناه وبقي في الصفّ');
   END LOOP;
   RAISE NOTICE 'PASS — CS-44: منازعةٌ ثانية لها بندُها';
+END $$;
+ROLLBACK TO t;
+-- CS-45 ضغط صاحبها «تابع» وضاع الجواب، فضغط ثانيةً، أو عاد الحجز قبل أن يُعرف: يُحكم بأوّل ضغطةٍ لم يُرفض طلبُها رفضاً صريحاً. ما خُصم
+-- بعدها شهرٌ وافق عليه، ولو وصل خبرُه بعد الضغطة الثانية. وما خُصم قبلها وقد طلبنا الإيقاف خطأٌ يُردّ، ولو عاد الحجز بعدها مرّةً ومرّة.
+-- ومضى وقتٌ على كلّ ما في صفّ الإيقاف، لا على الضغطة وحدها:
+CREATE FUNCTION pg_temp.passes(_s UUID, _by INTERVAL) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE (SELECT format('UPDATE public.transfer_charge_stops SET %s WHERE sponsorship_id = %L', string_agg(format('%1$I = %1$I - %2$L::interval', a.attname, _by), ', '), _s)
+             FROM pg_attribute a WHERE a.attrelid = 'public.transfer_charge_stops'::regclass AND a.attnum > 0 AND NOT a.attisdropped AND a.atttypid = 'timestamptz'::regtype);
+  UPDATE public.transfer_charge_stops SET wrong_before = (SELECT range_agg(tstzrange(lower(r) - _by, upper(r) - _by)) FROM unnest(wrong_before) r) WHERE sponsorship_id = _s AND NOT isempty(wrong_before);
+  UPDATE public.sponsorship_billing SET provider_status_at = provider_status_at - _by WHERE sponsorship_id = _s;
+END $$;
+-- يضغط فيجيب المزوّد بهذا، ثم يمضي وقت.
+CREATE FUNCTION pg_temp.press(_s UUID, _answer TEXT, _by INTERVAL DEFAULT '0') RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _j JSONB := public.charge_resume_begin(_s, pg_temp.who('sponsor'));
+BEGIN
+  PERFORM pg_temp.must((_j->>'ok')::boolean, 'رُفضت ضغطته: ' || _j::text);
+  PERFORM public.mark_charge_pause_result((_j->>'stop')::uuid, 'resume', _answer, 'timeout'); PERFORM pg_temp.passes(_s, _by);
+END $$;
+DO $$
+DECLARE _r RECORD; _s UUID; _j JSONB; _a TEXT; _d RECORD; _ref TEXT;
+BEGIN
+  -- الأجوبة بترتيبها، وبين كلّ ضغطتين عشر دقائق. `check` سُئل المزوّد عنها فقال ما زال موقوفاً، و`hold` عاد الحجز
+  -- بعدها فطُلب الإيقاف من جديد، و`lift` رُفع ومضت خمس.
+  FOR _r IN SELECT * FROM (VALUES
+    ('{error,ok}'::text[], interval '9 minutes', false), ('{error,error,ok}', interval '19 minutes', false), ('{error,unsupported,ok}', interval '19 minutes', false),
+    ('{error,ok}', interval '13 minutes', true),
+    ('{unsupported,ok}', interval '9 minutes', true), ('{error,check,ok}', interval '9 minutes', true), ('{error,check,unsupported,ok}', interval '9 minutes', true),
+    ('{error,hold}', interval '15 minutes', true), ('{error,hold}', interval '9 minutes', false), ('{error,hold,lift,error,hold}', interval '29 minutes', true),
+    ('{error,hold,lift,error,hold}', interval '20 minutes', false), ('{error,hold,lift,error,hold}', interval '13 minutes', true), ('{error,hold,lift,error,hold}', interval '9 minutes', false)) v(answers, ago, wrong) LOOP
+    BEGIN
+      _s := pg_temp.stopped(1); PERFORM pg_temp.passes(_s, '2 hours'); PERFORM pg_temp.thaw(1); PERFORM pg_temp.hour();
+      FOREACH _a IN ARRAY _r.answers LOOP
+        IF _a = 'check' THEN
+          SELECT * INTO STRICT _d FROM public.charge_pauses_due(); PERFORM public.mark_charge_pause_result(_d.stop_id, 'resume', 'unchanged');
+        ELSIF _a = 'hold' THEN
+          PERFORM pg_temp.freeze(1); PERFORM pg_temp.must(pg_temp.hour('ok') = 1 AND (pg_temp.stop(_s)).state = 'stopped', _r.answers::text || ': عاد الحجز ولم يُطلب إيقافه');
+        ELSIF _a = 'lift' THEN PERFORM pg_temp.thaw(1); PERFORM pg_temp.hour(); PERFORM pg_temp.passes(_s, '5 minutes');
+        ELSE PERFORM pg_temp.press(_s, _a, CASE _a WHEN 'ok' THEN interval '0' ELSE interval '10 minutes' END); END IF;
+      END LOOP;
+      _j := public.record_provider_charge(_s, 'fake', 'ev-45', 'pay-45', NULL, 'sub-1', 50, 'USD', now() - _r.ago);
+      PERFORM pg_temp.must(_j->>'outcome' = 'recorded' AND (_j->>'held')::boolean = _r.wrong AND pg_temp.issues(_s, 'refund_due') = _r.wrong::int
+        AND (pg_temp.told(_s) LIKE '%sponsorship_charge_mistake%') = _r.wrong, _r.answers::text || ' قبل ' || _r.ago || ': ' || _j::text || ' وقيل: ' || pg_temp.told(_s));
+      RAISE EXCEPTION 'undo' USING ERRCODE = 'CS045';
+    EXCEPTION WHEN SQLSTATE 'CS045' THEN NULL; END;
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-45: يُحكم بأوّل ضغطةٍ لم تُرفض، ولا يمحوها حجزٌ عاد';
 END $$;
 ROLLBACK TO t;
 ROLLBACK;

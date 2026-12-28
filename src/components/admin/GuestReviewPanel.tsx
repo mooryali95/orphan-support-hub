@@ -22,8 +22,8 @@ import { TableScroll } from "@/components/ui/table-scroll";
 
 /**
  * دعمٌ بلا حساب ينتظر الإدارة: دفعةٌ لا تطابق ما حُفظ عند البدء، أو ردٌّ جزئيّ أو
- * كامل، أو منازعة. كلّها تبقى هنا حتى تُقرّ بملاحظة؛ والمنازعة المكسوبة تُسجَّل
- * من هنا (المزوّد لا يرسل حدثاً لها) فيعود الدعم إلى حالته قبلها.
+ * كامل، أو منازعة. كلّها تبقى هنا حتى تُقرّ بملاحظة؛ والمنازعة بحكمٍ فيها: كسبُها يُسجَّل
+ * من هنا (المزوّد لا يرسل حدثاً له) فيعود الدعم إلى حالته قبلها، وخسارتُها تُغلقها.
  */
 export const COPY = defineCopy("components/admin/GuestReviewPanel", {
   ar: {
@@ -68,6 +68,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     noteHint: "اكتب ما فُعل قبل الإقرار، من 3 أحرف إلى 1000. يراه المديرون وحدهم.",
     acknowledge: "أُقرّ البند",
     disputeWon: "كسبنا المنازعة",
+    disputeLost: "خسرنا المنازعة",
     saved: "حُفظ القرار",
     failed: "تعذّر حفظ القرار. حاول من جديد.",
     log: {
@@ -128,6 +129,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     noteHint: "Write what was done before confirming, 3 to 1000 characters. Only admins see it.",
     acknowledge: "Acknowledge",
     disputeWon: "Dispute won",
+    disputeLost: "Dispute lost",
     saved: "Decision saved",
     failed: "Could not save the decision. Try again.",
     log: {
@@ -413,7 +415,7 @@ export function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => 
       </div>
       <div className="flex flex-wrap gap-2">
         <Button className="min-h-11" disabled={!ready} onClick={() => void act("acknowledge")}>
-          {t.acknowledge}
+          {item.status === "disputed" ? t.disputeLost : t.acknowledge}
         </Button>
         {item.status === "disputed" && (
           <Button
