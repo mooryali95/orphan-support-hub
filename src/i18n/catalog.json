@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9394,
+ "count": 9397,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -53612,17 +53612,17 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّ جزءٌ من دفعتك.bare": {
-   "en": "Part of your payment was refunded to you. When the money arrives depends on the payment provider and the bank.",
+   "en": "Part of your payment was refunded to you.",
    "ar": "",
    "kind": "text",
-   "hash": "1557e713ea2a",
+   "hash": "8987799a0900",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّ جزءٌ من دفعتك.body": {
-   "en": "{amount}[ of your payment for {month}] was refunded to you.{remains} When the money arrives depends on the payment provider and the bank.",
+   "en": "{amount}[ of your payment for {month}] was refunded to you.{remains}{road}",
    "ar": "",
    "kind": "text",
-   "hash": "0f4830654536",
+   "hash": "68f076367c2d",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّ جزءٌ من دفعتك.title": {
@@ -53633,17 +53633,17 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّت دفعتك كاملة.bare": {
-   "en": "Your payment was refunded to you, and this support has ended. When the money arrives depends on the payment provider and the bank.",
+   "en": "Your payment was refunded to you, and this support has ended.",
    "ar": "",
    "kind": "text",
-   "hash": "eb3d930fa0b5",
+   "hash": "320c4b80fa26",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّت دفعتك كاملة.body": {
-   "en": "{amount}[ of your payment for {month}] was refunded to you. This support has ended{promise}. When the money arrives depends on the payment provider and the bank.",
+   "en": "{amount}[ of your payment for {month}] was refunded to you. This support has ended{promise}.{road}",
    "ar": "",
    "kind": "text",
-   "hash": "5bdd25ffc290",
+   "hash": "793a79c081a3",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّت دفعتك كاملة.title": {
@@ -53696,10 +53696,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_first_refunded.body": {
-   "en": "{amount}[ of your payment for {month}] was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
+   "en": "{amount}[ of your payment for {month}] was refunded to you. Only this month was returned, and your sponsorship continues as it is.{road}",
    "ar": "",
    "kind": "text",
-   "hash": "2f03c7f681a6",
+   "hash": "aacf816cfe49",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_first_refunded.title": {
@@ -53766,10 +53766,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_payment.body": {
-   "en": "{amount}[ of your payment for {month}] was refunded to you. The payment and its credit note stay in your account.",
+   "en": "{amount}[ of your payment for {month}] was refunded to you.{road} The payment and its credit note stay in your account.",
    "ar": "",
    "kind": "text",
-   "hash": "cdd38610be5c",
+   "hash": "150800014ed3",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_payment.title": {
@@ -54449,6 +54449,27 @@
    "ar": " وما زال {amount} قيد الردّ إليك.",
    "kind": "text",
    "hash": "53cc88b6fb81",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.road.bank": {
+   "en": " We sent it to you by bank transfer.",
+   "ar": " أرسلناه إليك بتحويلٍ بنكي.",
+   "kind": "text",
+   "hash": "fe208a131b99",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.road.both": {
+   "en": " Part of it was sent to you by bank transfer. When the rest arrives depends on the payment provider and the bank.",
+   "ar": " بعضه أرسلناه إليك بتحويلٍ بنكي، وبعضه يعود إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.",
+   "kind": "text",
+   "hash": "8d791fef482f",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.road.provider": {
+   "en": " When the money arrives depends on the payment provider and the bank.",
+   "ar": " يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.",
+   "kind": "text",
+   "hash": "e986879e3278",
    "file": "src/lib/notification-text.ts"
   },
   "routes/__root/error.browse": {

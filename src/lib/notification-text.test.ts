@@ -185,10 +185,20 @@ describe("notification text per recipient locale", () => {
     ];
     for (const [kind, entity, said, title] of ends) {
       const more = title ? " ولن نحصّل عنه شيئاً" : "، ولن يُخصم منك شيء بعدها";
-      expect(en(kind, entity, `${said}${more}. وما بعدها.`, title)).toContain(
-        "ended, and nothing more will be charged. ",
+      expect(
+        en(
+          kind,
+          entity,
+          `${said}${more}. يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.`,
+          title,
+        ),
+      ).toContain("ended, and nothing more will be charged. ");
+      const quiet = en(
+        kind,
+        entity,
+        `${said}. يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.`,
+        title,
       );
-      const quiet = en(kind, entity, `${said}. وما بعدها.`, title);
       expect(quiet).toContain("ended. ");
       expect(quiet).not.toMatch(/nothing more|[{}]/);
     }
@@ -245,6 +255,33 @@ describe("notification text per recipient locale", () => {
       expect(notice).toContain(`'${title}'`);
     expect(en("انتهى هذا الدعم. ", "رُدّت دفعتك كاملة").title).toBe(
       "Your payment was refunded in full",
+    );
+  });
+
+  // money we sent from our own bank never "returns to the card": the English names the road the Arabic names
+  it("a refund notice names the road the money took, as the Arabic names it", () => {
+    const sql = readFileSync("supabase/migrations/20261230420000_refund_roads.sql", "utf8");
+    const road = /FUNCTION public\.refund_road\([\s\S]*?\$fn\$;/.exec(sql)![0];
+    const said = [...road.matchAll(/WHEN 'en' THEN '([^']+)'\s*ELSE '([^']+)'/g)].map((m) => [
+      m[2]!,
+      m[1]!,
+    ]);
+    expect(said).toHaveLength(3);
+    const en = (entity: string, title: string, body: string) =>
+      localizeNotification({ kind: "other", entity, title, body }, "en").body;
+    const of = "المبلغ المردود: 20.00 USD من دفعة شهر ديسمبر 2026";
+    for (const [ar, text] of said) {
+      for (const title of ["رُدّت دفعتك كاملة", "رُدّ جزءٌ من دفعتك"])
+        expect(en("guest_support", title, `${of}، إيصال G-1. ${ar}`)).toMatch(text!);
+      expect(en("sponsorship_first_refunded", "رُدّت دفعتك كاملة", `${of}. ${ar}`)).toMatch(text!);
+    }
+    const [bank] = said[0]!;
+    const month = "رُدّ جزءٌ من دفعتك";
+    expect(en("sponsorship_payment", month, `${of}. ${bank} هذا إشعار دائن لدفعتك.`)).toBe(
+      "20.00 USD of your payment for December 2026 was refunded to you. We sent it to you by bank transfer. The payment and its credit note stay in your account.",
+    );
+    expect(en("sponsorship_payment", month, `${of}. هذا إشعار دائن لدفعتك.`)).toBe(
+      "20.00 USD of your payment for December 2026 was refunded to you. The payment and its credit note stay in your account.",
     );
   });
 
