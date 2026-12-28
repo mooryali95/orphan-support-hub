@@ -172,7 +172,7 @@ BEGIN
     IF _r.n IS NULL THEN RETURN '-'; END IF;
     IF _op = 'withdraw' THEN
       _j := pg_temp.fo_as(pg_temp.who(pg_temp.one('a1', 'a2')), format('admin_transfer_recording_withdraw(%L, %L)', _r.s, 'سُجّل على غير صاحبه'));
-      IF pg_temp.code(_j) <> 'ok' THEN PERFORM pg_temp.broken('ج تسجيلٌ لا يُسحب', _j::text); END IF;
+      IF pg_temp.code(_j) <> 'ok' OR EXISTS (SELECT 1 FROM public.manual_transfer_recordings WHERE sponsorship_id = _r.s) THEN PERFORM pg_temp.broken('ج تسجيلٌ لا يُسحب', _j::text); END IF;
       RETURN 'ر' || _r.n; END IF;
     PERFORM pg_temp.confirm(_r); RETURN 'ر' || _r.n || ' ' || (SELECT what FROM pg_temp.cp_money WHERE ref = 'BK-' || _r.n);
   WHEN 'end' THEN

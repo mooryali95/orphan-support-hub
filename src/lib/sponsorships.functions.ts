@@ -15,8 +15,9 @@ import { lifecycleError } from "@/lib/sponsorship-lifecycle";
 import { paidTerms } from "@/lib/sponsorship-terms";
 import { onlyFocus } from "@/lib/focus-filter";
 import { callRpc, untypedRpc } from "@/lib/rpc-call";
+import type { ChildOffer } from "@/lib/child-offer.functions";
 import { refuse } from "@/lib/start-refusals";
-import { insertRefusal } from "@/lib/payments/support-open";
+import { insertRefusal, placeRefusal } from "@/lib/payments/support-open";
 
 /**
  * عملات الدفع لملفٍّ منشور: عملة حاجته، ثم عملة تشغيل دولته والعملة الموحّدة
@@ -200,13 +201,14 @@ export const previewSponsorship = createServerFn({ method: "POST" })
     // بلا دخول، فبمفتاح الزائر: الاقتراح يمرّ بمنحه وحجبه (APP-09).
     const db = withM5(publicClient());
 
-    const { data: raw } = await db.rpc("orphan_funding_state", { _orphan: data.orphanId });
-    const state = raw as FundingState | null;
-    if (!state) return { ok: false as const, error: "الملفّ غير متاح", excess: 0, suggestions: [] };
+    const { data: raw } = await untypedRpc(db).rpc("child_offer", { _orphan: data.orphanId });
+    const offer = raw as ChildOffer | null;
+    if (!offer) return { ok: false as const, error: "الملفّ غير متاح", excess: 0, suggestions: [] };
 
-    const excess = Math.max(0, data.amount - state.gap);
-    if (excess <= 0) {
-      return { ok: true as const, excess: 0, gap: state.gap, suggestions: [] as SuggestedOrphan[] };
+    const gap = Number(offer.room);
+    const excess = Math.max(0, data.amount - gap);
+    if (excess < 1) {
+      return { ok: true as const, excess: 0, gap, suggestions: [] as SuggestedOrphan[] };
     }
 
     const { data: alts } = await db.rpc("suggest_orphans_for_amount", {
@@ -218,7 +220,7 @@ export const previewSponsorship = createServerFn({ method: "POST" })
     return {
       ok: true as const,
       excess,
-      gap: state.gap,
+      gap,
       suggestions: toSuggestions(alts),
     };
   });
@@ -233,8 +235,9 @@ export const createSponsorship = createServerFn({ method: "POST" })
         type: z.enum(["monthly", "one_time"]).default("monthly"),
         isAnonymous: z.boolean().default(false),
         message: z.string().trim().max(500).optional(),
-        /** إقرار الكافل بأن مبلغه يتجاوز المتبقّي وأنه يريده لهذا الطفل. */
+        /** إقرار الكافل بأن مبلغه يتجاوز المتبقّي وأنه يريده لهذا الطفل، والزيادة التي رآها. */
         confirmExcess: z.boolean().default(false),
+        seenExcess: z.number().min(0).max(100000).optional(),
         /**
          * عملة الدفع التي كتب بها الكافل `amount`. غيابها أو مطابقتها لعملة
          * الحاجة = الدفع بعملة الحاجة كما كان.
@@ -300,17 +303,21 @@ export const createSponsorship = createServerFn({ method: "POST" })
     // التجاوز يحتاج إقراراً صريحاً. وليس منعاً: الطلب يعود بالمتبقّي
     // وباقتراحات، ثم يُعاد بـ`confirmExcess` إن أصرّ الكافل.
     // a one-time gift is not a share of the monthly need, so the monthly gap does not bound it
-    if (!data.confirmExcess && data.type === "monthly") {
+    let excess = 0;
+    if (data.type === "monthly") {
       // بجلسة الكافل نفسها لا بمفتاح الخدمة: الدالّتان ممنوحتان للمسجَّل.
-      const db = withM5(supabase);
-      const { data: raw } = await db.rpc("orphan_funding_state", { _orphan: data.orphanId });
-      const state = raw as { gap: number } | null;
-      const gap = Number(state?.gap ?? 0);
+      const { data: raw } = await asker.rpc("child_offer", { _orphan: data.orphanId });
+      const offer = raw as ChildOffer | null;
+      if (offer?.mine) return { ok: false as const, ...refuse("already_yours") };
+      if (offer?.state === "reserved") return { ok: false as const, ...refuse("child_taken") };
+      const gap = Number(offer?.room ?? 0);
+      // وما دون وحدةٍ من عملة الدفع تقريبٌ لا زيادة، بكلّ عملة.
+      excess = offer && credited - gap >= tolerance ? credited - gap : 0;
 
-      // بعملة الحاجة يبقى الحدّ كما كان (أيّ زيادة تُسأل)؛ التسامح لأثر التقريب عند التحويل وحده.
-      if (state && (payCurrency ? credited - gap >= tolerance : credited > gap)) {
-        const { data: alts } = await db.rpc("suggest_orphans_for_amount", {
-          _amount: credited - gap,
+      // والإقرار بما رآه: إن أخذ غيرُه بعضه بين العرض والضغط يُعرض عليه الجديد.
+      if (excess - (data.confirmExcess ? (data.seenExcess ?? excess) : 0) >= tolerance) {
+        const { data: alts } = await withM5(supabase).rpc("suggest_orphans_for_amount", {
+          _amount: excess,
           _exclude: data.orphanId,
           _limit: 3,
         });
@@ -318,7 +325,7 @@ export const createSponsorship = createServerFn({ method: "POST" })
           ok: false as const,
           needsExcessConfirmation: true as const,
           gap,
-          excess: credited - gap,
+          excess,
           suggestions: toSuggestions(alts),
           ...refuse("over_the_gap"),
         };
@@ -334,6 +341,8 @@ export const createSponsorship = createServerFn({ method: "POST" })
       is_anonymous: data.isAnonymous,
       message: data.message ?? null,
       status: "pending_payment" as const,
+      // ما اختاره من زيادة: القاعدة تردّ ما كبر عنها لأن غيره سبقه بينهما.
+      ...(excess > 0 ? { excess_at_creation: excess } : {}),
     };
     // عمودا التحصيل أحدث من الأنواع المولَّدة؛ يُرسلان فقط حين اختيرت عملة دفعٍ
     // أخرى، فالمسار القديم لا يمسّه شيء إن لم تُطبَّق الهجرة بعد.
@@ -347,7 +356,8 @@ export const createSponsorship = createServerFn({ method: "POST" })
 
     if (error) {
       // حوارس القاعدة: ملفٌّ قيد التحقّق، أو طفلٌ محجوزٌ لزائرٍ دفع شهره الأوّل.
-      const refused = insertRefusal(error.message);
+      const refused = insertRefusal(error);
+      if (error.code === "23505") return { ok: false as const, ...refuse("already_yours") };
       if (refused) return { ok: false as const, ...refused };
       if (payCurrency && /currency_not_payable|charge_currency|charge_amount/.test(error.message)) {
         return { ok: false as const, ...refuse("file_currency", payCurrency, orphan.currency) };
@@ -371,7 +381,7 @@ type ChargeInsert = {
       select: (c: "id") => {
         single: () => PromiseLike<{
           data: { id: string } | null;
-          error: { message: string } | null;
+          error: { message: string; code?: string; details?: string | null } | null;
         }>;
       };
     };
@@ -411,8 +421,14 @@ export const listMySponsorships = createServerFn({ method: "GET" })
     if (error) return { sponsorships: [] as MySponsorship[], error: error.message };
     // ما تعذّرت قراءته يُعامَل كأن الثاني حيّ: لا يُوعد صاحبها بما لا نعرفه.
     const second = giving.ok ? new Set(giving.data?.second) : null;
+    // حالُ ما لم يبدأ من قرار القاعدة. وما تعذّرت قراءته يبقى كما كان، والخادم يرفض عند بدء الدفع.
+    const asked = (data ?? []).some((s) => !s.started_at)
+      ? await callRpc<MyRequest[]>(context.supabase, "my_requests")
+      : null;
+    const requests = new Map(asked?.ok ? asked.data.map((r) => [r.id, r]) : []);
     const sponsorships = (data ?? []).map((row): MySponsorship => {
-      const s = asPaid(row);
+      const request = requests.get(row.id);
+      const s = { ...asPaid(row), ...(request ? { request } : {}) };
       return second && !second.has(s.id) ? s : { ...s, second_live: true };
     });
     return { sponsorships, error: null as string | null };
@@ -428,6 +444,32 @@ function asPaid({ charge_amount, charge_currency, ...row }: SponsorshipRow): MyS
   return { ...row, ...paidTerms({ ...row, charge_amount, charge_currency }) };
 }
 
+/** طلبٌ لم تبدأ به كفالة: حالٌ واحدة، كما تحكم بها القاعدة عند الدفع وعند وصول المال. */
+export type MyRequest = {
+  id: string;
+  state:
+    | "may_pay"
+    | "taken"
+    | "too_big"
+    | "review"
+    | "not_open"
+    | "recorded"
+    | "checking"
+    | "returning"
+    | "returned"
+    | "ended";
+  /** ما بقي من حاجة الطفل وعملتها، حين يكبر الطلب عنه. */
+  room?: number;
+  need_currency?: string;
+  /** أعلن تحويلاً بنكياً. */
+  announced?: boolean;
+  /** إلى متى يُحفظ مكانه؛ وغيابه: لا يُحجز له. */
+  held_until?: string;
+  /** ما وصل منه وعملته. */
+  amount?: number;
+  currency?: string;
+};
+
 export type MySponsorship = {
   id: string;
   /** ما يُخصم من الكافل وعملته. */
@@ -441,12 +483,20 @@ export type MySponsorship = {
   started_at: string | null;
   ended_at: string | null;
   end_reason:
-    "sponsor_cancelled" | "child_exit" | "provider_cancelled" | "admin" | "not_resumed" | null;
+    | "sponsor_cancelled"
+    | "child_exit"
+    | "provider_cancelled"
+    | "admin"
+    | "not_resumed"
+    | "child_taken"
+    | "replaced"
+    | null;
   cancel_effective_at: string | null;
   paused_until: string | null;
   provider_subscription_id: string | null;
   /** اشتراكٌ ثانٍ لم يتأكّد إلغاؤه (أو لم يُعرف): لا يُقال لصاحبها إنه لن يُخصم منه شيءٌ بعدها. */
   second_live?: boolean;
+  request?: MyRequest;
   orphan: {
     id: string;
     display_name: string;
@@ -461,7 +511,10 @@ type Rpc = {
   rpc: (
     fn: string,
     args: Record<string, unknown>,
-  ) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
+  ) => PromiseLike<{
+    data: unknown;
+    error: { message: string; code?: string; details?: string | null } | null;
+  }>;
 };
 
 /**
@@ -574,6 +627,8 @@ export const changeSponsorshipAmount = createServerFn({ method: "POST" })
       _sponsorship: data.id,
       _amount: data.amount,
     });
-    if (error) return { ok: false as const, error: lifecycleError(error) };
+    // من يزيد لا يأخذ ما يكفله غيرُه: يُقال له كم بقي.
+    if (error)
+      return { ok: false as const, ...(placeRefusal(error) ?? { error: lifecycleError(error) }) };
     return { ok: true as const };
   });

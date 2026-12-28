@@ -19,11 +19,35 @@ export async function childSupportRefusal(
   return refuse(file.data ? "country_not_ready" : "child_under_verification");
 }
 
+type DbRefusal = { message: string; details?: string | null | undefined };
+
+/** الطفل لغيره، أو المبلغ أكبر ممّا بقي (`details`: ما بقي وعملته)، بحكم القاعدة نفسه على كلّ طريق. */
+export function placeRefusal({ message, details }: DbRefusal): Refusal | null {
+  if (/child_(reserved|taken)/.test(message)) return refuse("child_taken");
+  if (!message.includes("request_too_big")) return null;
+  const [left = "", currency = ""] = (details ?? "").split(" ");
+  return refuse("request_too_big", left.replace(/\.0+$/, ""), currency);
+}
+
+/**
+ * هل يسع الطفل هذا الطلب الآن (`request_door`)؟ يُسأل قبل صفحة المزوّد وقبل إعادة صفحةٍ مفتوحة؛
+ * والحكم الملزم إدراجُ صفّ الدفع نفسه. قراءةٌ فاشلة إغلاقٌ آمن.
+ */
+export async function requestRefusal(admin: unknown, sponsorshipId: string) {
+  const { data, error } = await untypedRpc(admin).rpc("request_door", {
+    _sponsorship: sponsorshipId,
+  });
+  const door = data as { code?: string; left?: string } | null;
+  if (error || !door?.code) return refuse("start_failed");
+  return door.code === "ok" ? null : placeRefusal({ message: door.code, details: door.left });
+}
+
 /** ما ترفضه حوارس القاعدة عند تسجيل كفالة، بجملته: رمزٌ بلا جملة يقرؤه الكافل رمزاً. */
-export function insertRefusal(message: string): Refusal | null {
+export function insertRefusal(error: DbRefusal): Refusal | null {
+  const { message } = error;
+  const place = placeRefusal(error);
+  if (place) return place;
   if (message.includes("file_under_verification")) return refuse("file_under_verification");
-  // دفع زائرٌ شهرها الأوّل ولم يربطه بحسابه بعد
-  if (message.includes("child_reserved")) return refuse("child_taken");
   if (message.includes("country_emergency")) return refuse("file_unavailable");
   return null;
 }

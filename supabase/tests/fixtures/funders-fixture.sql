@@ -3,12 +3,12 @@
 
 -- نداءٌ بصفة عضوٍ أو مدير: جوابه، أو رمزُ رفضه في `code`.
 CREATE FUNCTION pg_temp.fo_as(_who UUID, _call TEXT) RETURNS jsonb LANGUAGE plpgsql AS $$
-DECLARE _j JSONB; _was TEXT := current_setting('role');
+DECLARE _j JSONB; _was TEXT := current_setting('role'); _left TEXT;
 BEGIN
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', _who, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   SET LOCAL ROLE authenticated;
   BEGIN EXECUTE 'SELECT to_jsonb(x) FROM public.' || _call || ' x' INTO _j;
-  EXCEPTION WHEN OTHERS THEN _j := jsonb_build_object('code', SQLERRM, 'state', SQLSTATE); END;
+  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS _left = PG_EXCEPTION_DETAIL; _j := jsonb_build_object('code', SQLERRM, 'state', SQLSTATE, 'left', _left); END;
   PERFORM set_config('role', _was, true), set_config('request.jwt.claims', '', true);
   RETURN _j;
 END $$;
@@ -31,7 +31,7 @@ END $$;
 
 -- فتحُ باب الدفع كما يفتحه `startCheckout`: السؤال أوّلاً، ثم صفّ الدفع المعلّق قبل أن يُعطى رابطٌ أو بيانات بنك.
 CREATE FUNCTION pg_temp.fo_open(_s UUID, _kind TEXT, _tag TEXT DEFAULT NULL) RETURNS text LANGUAGE plpgsql AS $$
-DECLARE _door JSONB := public.request_door(_s); _x public.sponsorships; _code TEXT := 'ok';
+DECLARE _door JSONB := public.request_door(_s); _x public.sponsorships; _code TEXT := 'ok'; _left TEXT;
 BEGIN
   SELECT * INTO _x FROM public.sponsorships WHERE id = _s;
   BEGIN
@@ -39,8 +39,9 @@ BEGIN
     VALUES (_s, _x.sponsor_id, COALESCE(_x.charge_amount, _x.amount), COALESCE(_x.charge_currency, _x.currency), 'pending',
             CASE _kind WHEN 'card' THEN 'fake' ELSE 'manual' END, CASE _kind WHEN 'card' THEN COALESCE(_tag, 'co-' || gen_random_uuid()) END,
             _s || ':' || COALESCE(_tag, _kind || gen_random_uuid()));
-  EXCEPTION WHEN OTHERS THEN _code := SQLERRM; END;
-  IF _code <> _door->>'code' THEN RAISE EXCEPTION 'FAIL — السؤال قال % والباب قال %', _door->>'code', _code; END IF;
+  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS _code = MESSAGE_TEXT, _left = PG_EXCEPTION_DETAIL; END;
+  -- والسببان واحد، ومعه ما بقي وعملته: يقرؤه صاحبه في الحالين.
+  IF _code <> _door->>'code' OR _code <> 'ok' AND _left IS DISTINCT FROM _door->>'left' THEN RAISE EXCEPTION 'FAIL — السؤال قال % والباب قال % (%)', _door, _code, _left; END IF;
   RETURN _code;
 END $$;
 -- خصمٌ وصل خبرُه من المزوّد.
@@ -56,7 +57,8 @@ BEGIN
   PERFORM public.attach_guest_checkout(_g, 'fake', 'gch-' || _g, 'card', 1);
   PERFORM set_config('fo.g' || replace(_g::text, '-', ''), _h, true);
   RETURN _g::text;
-EXCEPTION WHEN OTHERS THEN RETURN SQLERRM;
+-- ما رُدّ عند التعليق وحده رُدّ بعد أن فُتحت له صفحةٌ عند المزوّد: البابُ يسأل قبلها.
+EXCEPTION WHEN OTHERS THEN RETURN CASE WHEN _g IS NULL THEN '' ELSE 'after the page: ' END || SQLERRM;
 END $$;
 CREATE FUNCTION pg_temp.fo_guest_paid(_g UUID, _email TEXT, _at TIMESTAMPTZ DEFAULT now()) RETURNS jsonb LANGUAGE sql AS $$
   SELECT public.record_guest_payment(_g, 'fake', 'gch-' || _g, 'gpay-' || _g, 'cus-' || _g, 'gsub-' || _g, _email, x.amount, x.currency, _at)

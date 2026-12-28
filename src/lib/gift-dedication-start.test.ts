@@ -37,6 +37,7 @@ vi.mock("@/lib/rate-limit", () => ({
   hitAll: async () => ({ allowed: true }),
   hitRateLimit: async () => ({ allowed: true }),
   identityOf: async () => "i:hash",
+  guestHolder: async () => "hash",
 }));
 vi.mock("@/lib/payments", () => ({
   CurrencyNotSupportedError: class extends Error {},
