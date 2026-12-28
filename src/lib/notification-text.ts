@@ -18,7 +18,8 @@ import { copyOf, defineCopy, type Locale } from "@/lib/locale";
  * و«لن يُخصم منك شيء» (`{promise}`) تُقال هنا حين يقولها النصّ العربي وحده: تسكت عنها القاعدة ما دام اشتراكٌ ثانٍ حيّاً
  * (`no_more_charges`).
  * و`{remains}` ما بقي من دفعةٍ رُدّ بعضُها كما قاله النصّ العربي (`guest_refund_rest`): قيد الردّ، أو دعمٌ قائم، أو لا شيء.
- * و`{road}` الطريق الذي خرج به الردّ كما قاله النصّ العربي (`refund_road`): من بنكنا، أو من المزوّد، أو من كليهما.
+ * و`{road}` الطريق الذي خرج به الردّ كما قاله النصّ العربي (`refund_road`): من بنكنا، أو من المزوّد، أو من كليهما. ومكانه بعد
+ * المبلغ الذي يصفه: بعد «ما زال 30 قيد الردّ» يقول إن الثلاثين أُرسلت.
  * وحدثان لكيانٍ واحد (رُدّت كلُّها، ورُدّ بعضُها) يُفرَّق بينهما بالعنوان العربي نفسه.
  */
 type Text = { title: string; body: string; bare?: string };
@@ -31,7 +32,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
     returning: " وما زال {amount} قيد الردّ إليك.",
     kept: " يبقى {amount} دعماً قائماً.",
     road: {
-      both: " بعضه أرسلناه إليك بتحويلٍ بنكي، وبعضه يعود إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.",
+      both: " أرسلنا إليك {amount} بتحويلٍ بنكي، وما ردّه مزوّد الدفع يعود إلى الوسيلة التي دُفع بها، بحسب المزوّد والمصرف.",
       bank: " أرسلناه إليك بتحويلٍ بنكي.",
       provider: " يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.",
     },
@@ -134,17 +135,17 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "other:guest_support:رُدّ جزءٌ من دفعتك": {
         title: "Part of your payment was refunded",
-        body: "{amount}[ of your payment for {month}] was refunded to you.{remains}{road}",
+        body: "{amount}[ of your payment for {month}] was refunded to you.{road}{remains}",
         bare: "Part of your payment was refunded to you.",
       },
       "other:guest_support:رُدّت دفعتك كاملة": {
         title: "Your payment was refunded in full",
-        body: "{amount}[ of your payment for {month}] was refunded to you. This support has ended{promise}.{road}",
+        body: "{amount}[ of your payment for {month}] was refunded to you.{road} This support has ended{promise}.",
         bare: "Your payment was refunded to you, and this support has ended.",
       },
       "other:sponsorship_first_refunded": {
         title: "Your first payment was refunded in full",
-        body: "{amount}[ of your payment for {month}] was refunded to you. Only this month was returned, and your sponsorship continues as it is.{road}",
+        body: "{amount}[ of your payment for {month}] was refunded to you.{road} Only this month was returned, and your sponsorship continues as it is.",
         bare: "Your first payment was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
       },
       "other:sponsorship_charge_mistake": {
@@ -285,7 +286,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
     returning: " {amount} is still being returned to you.",
     kept: " {amount} stays as active support.",
     road: {
-      both: " Part of it was sent to you by bank transfer. When the rest arrives depends on the payment provider and the bank.",
+      both: " We sent you {amount} by bank transfer. What the payment provider returned goes back to the way you paid, and when it arrives depends on the provider and the bank.",
       bank: " We sent it to you by bank transfer.",
       provider: " When the money arrives depends on the payment provider and the bank.",
     },
@@ -341,7 +342,8 @@ export function localizeNotification<
   const remains =
     (returning ? c.returning.replace("{amount}", () => returning) : "") +
     (kept ? c.kept.replace("{amount}", () => kept) : "");
-  const road = (["both", "bank", "provider"] as const).find((r) =>
+  const [sent] = amountsIn(n.body ?? "", "أرسلنا إليك ", " بتحويلٍ بنكي، وما ردّه مزوّد الدفع");
+  const road = (["bank", "provider"] as const).find((r) =>
     n.body?.includes(NOTIFICATION_TEXT_COPY.ar.road[r]),
   );
   const said = text.body
@@ -349,7 +351,9 @@ export function localizeNotification<
     .replace("{day}", () => dateIn(n.body ?? "", locale, "day") ?? "")
     .replace("{promise}", promise)
     .replace("{remains}", () => remains)
-    .replace("{road}", road ? c.road[road] : "")
+    .replace("{road}", () =>
+      sent ? c.road.both.replace("{amount}", () => sent) : road ? c.road[road] : "",
+    )
     .replace("{batch}", /TB-\d+/.exec(n.body ?? "")?.[0] ?? "")
     .replace("{line}", /السطر (\d+)/.exec(n.body ?? "")?.[1] ?? "")
     .replace("{second}", () => second ?? "");
