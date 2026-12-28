@@ -439,20 +439,9 @@ BEGIN
 END $function$;
 
 -- ---------------------------------------------------------------------
--- ٣) من جمّد ملفّ طفلٍ لا يُسمّى لمديرٍ عادي، ولا يُستخرج: بصمة السطر تُحسب من وقته وفاعله، والمديرون معدودون،
--- فمن يقرأ البصمة ويجرّب الأسماء يعرفه. لتلك الأسطر قيمةٌ عشوائية في تفصيلها، وبصمتُها لا تُعرض،
--- وعمودا البصمة لا يقرؤهما أحدٌ من الواجهة (بصمة السطر المخفيّ كانت مكتوبةً في السطر الذي يليه).
+-- ٣) من جمّد ملفّ طفلٍ لا يُسمّى لمديرٍ عادي، ولا يُستخرج: بصمة السطر تُحسب من وقته وفاعله ومن بصمة ما قبله، والمديرون
+-- معدودون، فمن يقرأ أيّ بصمةٍ ويجرّب الأسماء يعرف من جمّد قبلها. فالبصمة للمسؤول وحده، ولا يحسبها أحدٌ من الواجهة.
 -- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.security_event(_kind text, _detail jsonb DEFAULT '{}'::jsonb, _orphan uuid DEFAULT NULL::uuid)
- RETURNS void
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-  SELECT public.log_integrity('sec_' || _kind, _orphan, COALESCE(_detail, '{}'::jsonb)
-           || CASE WHEN public.freeze_actor_hidden('sec_' || _kind, _detail) THEN jsonb_build_object('salt', gen_random_uuid()) ELSE '{}'::jsonb END, 'security')
-$function$;
-
 CREATE OR REPLACE FUNCTION public.admin_integrity_queue()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -480,7 +469,7 @@ BEGIN
      WHERE d.status = 'open'), '[]'::jsonb),
     'recent', COALESCE((SELECT jsonb_agg(x ORDER BY (x->>'id')::bigint DESC) FROM (
         SELECT jsonb_build_object('id', l.id, 'at', l.at, 'kind', l.kind, 'orphan_id', l.orphan_id,
-               'source', l.source, 'hash', CASE WHEN _officer OR NOT public.freeze_actor_hidden(l.kind, l.detail) THEN left(l.hash, 12) END) AS x
+               'source', l.source, 'hash', CASE WHEN _officer THEN left(l.hash, 12) END) AS x
           FROM public.integrity_log l ORDER BY l.id DESC LIMIT 30) t), '[]'::jsonb));
 END $function$;
 
@@ -505,8 +494,6 @@ END $function$;
 
 REVOKE ALL ON FUNCTION public.integrity_row_hash(TEXT, TIMESTAMPTZ, UUID, TEXT, UUID, TEXT, JSONB) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.integrity_row_hash(TEXT, TIMESTAMPTZ, UUID, TEXT, UUID, TEXT, JSONB) TO service_role;
-REVOKE SELECT ON public.integrity_log FROM authenticated;
-GRANT SELECT (id, at, actor, kind, orphan_id, source, detail) ON public.integrity_log TO authenticated;
 
 -- ---------------------------------------------------------------------
 -- ٤) لا يُقال لمفتاحٍ خارجي إن ملفّاً مجمَّد: يُجاب كأيّ سجلّ، وما وصل يُحفظ في ملاحظات المصدر ولا يبلغ الملف
@@ -686,10 +673,21 @@ BEGIN
 END $function$;
 
 -- ---------------------------------------------------------------------
--- ٥) لا شاشة تقرأ هذين الجدولين مباشرةً: البلاغ من طابور المسؤول، والتجميد من دالّته. وكانت القراءة مسموحةً والصفوف
--- محجوبة، فيُجاب من يطلب العدد المقدَّر بعدد البلاغات كلّها.
+-- ٥) من له SELECT على جدولٍ يقرأ عددَه المقدَّر ولو حُجبت صفوفه، ويقرأ كم فيه من كلّ قيمة: فيعرف أنّ بلاغاً وصل، ويفرّق
+-- بين تجميدٍ وحجز. وهذه جداول لا تقرؤها شاشةٌ مباشرةً، بل دوالُّها: فلا قراءة عليها أصلاً.
 -- ---------------------------------------------------------------------
-REVOKE SELECT ON public.safeguarding_reports, public.orphan_freezes FROM authenticated;
+REVOKE SELECT ON public.safeguarding_reports, public.orphan_freezes, public.integrity_log, public.audit_log, public.data_conflicts
+  FROM authenticated;
+-- وجرس الإشعارات يقرأ جدوله مباشرةً، وفيه إشعارات المسؤولين عن البلاغات: لا يُحصى ما في أعمدته. وتغييرُ النوع إلى نفسه يمحو
+-- ما أُحصي من قبل ولا يعيد كتابة الجدول.
+ALTER TABLE public.notifications ALTER COLUMN title TYPE text, ALTER COLUMN body TYPE text, ALTER COLUMN link TYPE text, ALTER COLUMN entity TYPE text;
+DO $$
+DECLARE _c NAME;
+BEGIN
+  FOR _c IN SELECT attname FROM pg_attribute WHERE attrelid = 'public.notifications'::regclass AND attnum > 0 AND NOT attisdropped LOOP
+    EXECUTE format('ALTER TABLE public.notifications ALTER COLUMN %I SET STATISTICS 0', _c);
+  END LOOP;
+END $$;
 
 -- ---------------------------------------------------------------------
 -- ٦) ساعات العمل لوقتٍ فارغ أو لا نهائي كانت تدور بلا نهاية، وينفّذها كلّ زائر. والدولة في المقاييس والتحليلات
