@@ -7,9 +7,9 @@ export const RECONCILE_COPY = defineCopy("components/admin/transfer-reconcile", 
     two: "يطابقه مديران: الأوّل يُسجّل ما في كشف البنك، والثاني يقرأ الكشف بنفسه ويؤكّد.",
     second:
       "سجّل مديرٌ آخر هذا التحويل من كشف البنك. اقرأ الكشف بنفسك واكتب ما فيه: إن طابق ما سجّله بدأت الكفالة.",
-    // سبقه غيره إلى الطفل، أو أُغلق طلبه
+    // كفل الطفلَ غيرُه أو حجزه، أو أُغلق طلبه
     back2:
-      "لن تبدأ بهذا التحويل كفالة: سبق صاحبَه غيرُه إلى الطفل، أو أُغلق طلبه. سجّل ما وصل ليُردّ إليه.",
+      "لن تبدأ بهذا التحويل كفالة: لم يبق لها مكانٌ عند الطفل، أو أُغلق طلبها. سجّل ما وصل ليُردّ إلى صاحبه.",
     // غيره عند الطفل الآن، ولم يُؤكَّد هذا التحويل بعد
     other:
       "لغيره الآن مكانٌ عند هذا الطفل. تبدأ كفالة صاحب التحويل إن وصل ماله قبل انتهاء مهلته، وإلا يُردّ إليه.",
@@ -75,7 +75,7 @@ export const RECONCILE_COPY = defineCopy("components/admin/transfer-reconcile", 
     second:
       "Another admin recorded this transfer from the bank statement. Read the statement yourself and write what it says: if it matches what they recorded, the sponsorship starts.",
     back2:
-      "No sponsorship will start with this transfer: someone else reached the child first, or the request was closed. Record what arrived so it goes back to its sender.",
+      "No sponsorship will start with this transfer: no place is left with the child, or the request was closed. Record what arrived so it goes back to its sender.",
     other:
       "Someone else has a place with this child now. The sponsorship starts only if this money arrived before its sender's time ran out. Otherwise it goes back to them.",
     otherStarts:

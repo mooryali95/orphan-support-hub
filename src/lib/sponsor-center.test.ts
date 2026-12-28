@@ -216,6 +216,15 @@ describe("statementFor — سجلّ التبرّعات", () => {
     expect(all.map((p) => p.invoice_no)).not.toContain("I-6");
   });
 
+  it("money that never started a sponsorship is on its way back, not a donation", () => {
+    for (const state of ["returning", "returned", "checking", "recorded", "ended"] as const) {
+      const never = { ...eur, request: { id: "a", state } };
+      expect(statementFor(2026, [never]), state).toMatchObject({ children: [], totals: [] });
+      expect(statementYears([never])).toEqual([]);
+      expect(statementFor(2026, [never, usd])).toEqual(statementFor(2026, [usd]));
+    }
+  });
+
   it("keeps years apart and omits children with nothing in the year", () => {
     expect(statementFor(2025, [eur, usd]).children.map((c) => c.sponsorshipId)).toEqual(["a"]);
     expect(statementFor(2024, [eur]).children).toEqual([]);

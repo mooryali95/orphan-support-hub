@@ -151,7 +151,7 @@ export const tellsTransfer = (l: Pick<SponsorshipLedger, "country_open">): boole
 
 /**
  * شهور كفالةٍ بدأت. طلبٌ لم يبدأ له جملةٌ واحدة تقول حاله (`RequestLine`)، وصفُّ دفعته «متعثّر» أو
- * «معلّق» بجانبها خبرٌ ثانٍ يخالفها. وما دُفع منه ورُدّ يبقى في كشف السنة بفواتيره.
+ * «معلّق» بجانبها خبرٌ ثانٍ يخالفها.
  */
 export const monthsOf = (l: Pick<SponsorshipLedger, "months" | "request">): LedgerMonth[] =>
   l.request ? [] : l.months;

@@ -271,6 +271,10 @@ BEGIN
     PERFORM pg_temp.need(COALESCE((_r->>'paid_twice')::boolean, false), 'إيصال الدفعة الثانية', _r::text);
     _r := public.public_guest_receipt(CASE _i WHEN 1 THEN _g1 ELSE _g2 END, pg_temp.fo_token(CASE _i WHEN 1 THEN _g1 ELSE _g2 END));
     PERFORM pg_temp.need((_r->>'reserved')::boolean AND NOT (_r->>'paid_twice')::boolean, 'إيصال الدفعة الأولى', _r::text);
+    -- «ومكانه محفوظٌ لك» تُقال ما دام محفوظاً: رُدّت الأولى فلم يعد له شيء.
+    PERFORM public.mark_guest_payment(CASE _i WHEN 1 THEN _g1 ELSE _g2 END, 'refunded', NULL);
+    _r := public.public_guest_receipt(CASE _i WHEN 1 THEN _g2 ELSE _g1 END, pg_temp.fo_token(CASE _i WHEN 1 THEN _g2 ELSE _g1 END));
+    PERFORM pg_temp.need(_r->>'status' = 'needs_review' AND NOT (_r->>'paid_twice')::boolean, 'رُدّت الأولى ويُقال إن الطفل محفوظٌ له', _r::text);
   END LOOP;
   -- وإن ربط الأولى قبل أن تصل الثانية فالطفل له كذلك. وحين تنتهي كفالته لا يعود له.
   FOR _i IN 3..4 LOOP
@@ -285,6 +289,8 @@ BEGIN
     PERFORM pg_temp.fo_guest_paid(_g2, 'of-badr@example.test');
     _r := public.public_guest_receipt(_g2, pg_temp.fo_token(_g2));
     PERFORM pg_temp.need((_r->>'paid_twice')::boolean = (_i = 3), 'الثانية بعد ربط الأولى', _i || ' ' || _r::text);
+    UPDATE public.sponsorships SET status = 'cancelled', ended_at = now(), end_reason = 'admin' WHERE orphan_id = _c AND status = 'active';
+    PERFORM pg_temp.need(NOT (public.public_guest_receipt(_g2, pg_temp.fo_token(_g2))->>'paid_twice')::boolean, 'انتهت كفالته ويُقال إن الطفل محفوظٌ له');
   END LOOP;
   RAISE NOTICE 'PASS — صفحتا الجهاز الواحد لشخصٍ واحد، وغيرُه يُردّ قبل الدفع، ومن دفع مرّتين يُسمّى باسمه';
 END $$;
@@ -361,7 +367,7 @@ END $$;
 
 -- ١٢) ما رآه صاحب الطلب لا يكتبه متصفّحه بعد ذلك، ومن يزيد كفالته لا يأخذ ما يكفله غيره.
 DO $$
-DECLARE _k INTEGER; _c UUID := pg_temp.child('12'); _a UUID; _b UUID; _r JSONB; _ok BOOLEAN := false;
+DECLARE _k INTEGER; _c UUID := pg_temp.child('12'); _a UUID; _b UUID; _r JSONB; _ok BOOLEAN := false; _t TEXT;
 BEGIN
   _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 60)::uuid; _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 40)::uuid;
   PERFORM pg_temp.fo_open(_b, 'bank');
@@ -392,6 +398,17 @@ BEGIN
     PERFORM pg_temp.need((SELECT amount = 100 AND excess_at_creation = CASE _k WHEN 3 THEN 40 ELSE 0 END FROM public.sponsorships WHERE id = _a) AND (SELECT funded_monthly FROM public.orphans WHERE id = _c) = 100
       AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _a) AND pg_temp.told(_a, 'sponsorship_need_fell') = 0, 'كفالتُه تقرأ أقلّ ممّا يُخصم منه', _k || (SELECT row_to_json(s)::text FROM public.sponsorships s WHERE id = _a));
   END LOOP;
+
+  -- وكلُّ نوعٍ من الطلبات، انتهت صفحتُه قبل أن يغيّر مبلغه أو لم تنتهِ، وعُرف ما رآه عليها أو فُتحت قبل القاعدة: ما دفعه يُقيَّد وهو مبلغه.
+  FOREACH _t IN ARRAY ARRAY['monthly', 'partial', 'one_time'] LOOP FOR _k IN 0..3 LOOP
+    _a := pg_temp.fo_ask(pg_temp.who('ali'), pg_temp.child('12' || _t || _k), 100, 0, _t)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
+    IF _k % 2 = 1 THEN PERFORM pg_temp.fo_old(_a); END IF;
+    IF _k >= 2 THEN PERFORM pg_temp.fo_pass('26 hours'); END IF;
+    PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_change_amount(%L, 60)', _a));
+    BEGIN _r := pg_temp.fo_card(_a, 'p12' || _t || _k, now(), 100); EXCEPTION WHEN OTHERS THEN _r := jsonb_build_object('error', SQLERRM); END;
+    PERFORM pg_temp.need(_r->>'outcome' = 'recorded' AND (SELECT status = 'active' AND amount = 100 AND excess_at_creation = 0 AND NOT exceeds_gap FROM public.sponsorships WHERE id = _a)
+      AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _a), 'مالٌ وصل ولم يُقيَّد كما هو', _t || ' ' || _k || ' ' || _r::text);
+  END LOOP; END LOOP;
 
   -- ومن اختار زيادةً على طفلٍ مكفول لا يدفع لطفلٍ صار كلُّه لضيف: زيادتُه ليست مكاناً.
   _c := pg_temp.child('13');
@@ -455,8 +472,25 @@ BEGIN
   -- وخصمان على الطلب نفسه: يُقال ما وصل كلُّه، لا آخره.
   PERFORM pg_temp.fo_card(_a, 'p15a2');
   PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 200, 'وصل خصمان وقيل واحد', pg_temp.state_of('ali', _a)::text);
-  UPDATE public.money_issues SET status = 'resolved', resolved_at = now() WHERE sponsorship_id = _a;
+  -- وما رُدّ منه لا يُقال إنه سيعود: يبقى الباقي، وشهرُه يقول القدرين.
+  PERFORM public.mark_provider_payment(_a, 'fake', 'p15a', NULL, 'refunded', 100, 'e15a', 'r15a', 'USD');
+  PERFORM public.mark_provider_payment(_a, 'fake', 'p15a2', NULL, 'refunded', 40, 'e15b', 'r15b', 'USD');
+  PERFORM pg_temp.one_voice('ali', _a, 'returning');
+  PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 60, 'رُدّ بعضه ويُقال إنه سيعود كلّه', pg_temp.state_of('ali', _a)::text);
+  PERFORM pg_temp.need((SELECT jsonb_object_agg(state, amount) FROM public.refused_money(_a)) @> '{"returning": 60, "returned": 140}', 'ما عاد وما بقي', (SELECT jsonb_agg(r) FROM public.refused_money(_a) r)::text);
+  -- وتحويلٌ وصل بعدها يُقال قبل ما عاد وانتهى أمرُه.
+  PERFORM public.mark_provider_payment(_a, 'fake', 'p15a2', NULL, 'refunded', 60, 'e15c', 'r15c', 'USD');
   PERFORM pg_temp.one_voice('ali', _a, 'returned');
+  PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 200, 'عاد كلُّه', pg_temp.state_of('ali', _a)::text);
+  PERFORM pg_temp.fo_as(pg_temp.who('admin1'), format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _a, 'USD', public.transfer_today(), 'OF-15'));
+  PERFORM pg_temp.one_voice('ali', _a, 'recorded');
+  -- وبعد أن يؤكَّد ويعود: المعلن ما بقي من ردّه كذلك.
+  PERFORM pg_temp.fo_as(pg_temp.who('admin2'), format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _a, 'USD', public.transfer_today(), 'OF-15'));
+  _i := (SELECT id FROM public.money_issues WHERE sponsorship_id = _a AND kind = 'refund_due' AND status = 'open');
+  PERFORM pg_temp.fo_as(pg_temp.who('admin1'), format('admin_bank_refund_record(%L, %L, %L, %L, 30)', _i, public.transfer_today(), 'RB-15', 'رُدّ بعضه'));
+  PERFORM pg_temp.fo_as(pg_temp.who('admin2'), format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'راجعت الكشف', pg_temp.tf_out(_i)));
+  PERFORM pg_temp.one_voice('ali', _a, 'returning');
+  PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 70, 'رُدّ بعضُ التحويل ويُقال إنه سيعود كلّه', pg_temp.state_of('ali', _a)::text);
   -- ألغى طلبه وصفحتُه مفتوحة ثم دفعها.
   _c := pg_temp.child('v2'); _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
   PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_cancel_sponsorship(%L)', _a));
@@ -476,6 +510,13 @@ BEGIN
   -- ولا نصَّ في القاعدة يقول عن دفعةٍ إنه لم يُخصم منها شيء.
   PERFORM pg_temp.need(NOT EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prokind = 'f'
     AND regexp_replace(prosrc, '--[^\n]*', '', 'g') ~ 'لم (يُخصم|يُدفع شيء|نحصّل|نخصم)'), 'نصٌّ يقول «لم يُخصم منك شيء»');
+  -- ومن حجز ولم يدفع لم يكفل: دفع بعد حجزه وغيرُه فتح صفحةً وحدها، ثم خلا الطفل ودفع ثانيةً. لا يُقال له إن غيره كفله، ولا في الثانية إن المكان لم يبق.
+  _c := pg_temp.child('v4'); _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_a, 'card'); PERFORM pg_temp.fo_pass('25 hours');
+  _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_b, 'card'); PERFORM pg_temp.fo_card(_a, 'p18'); PERFORM pg_temp.fo_pass('25 hours');
+  PERFORM pg_temp.need(pg_temp.told(_a, 'sponsorship_transfer_taken') = 1 AND NOT EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _a AND body ~ 'سبق|غيرك|كُفل')
+    AND pg_temp.fo_as(pg_temp.who('omar'), format('child_offer(%L)', _c))->>'state' = 'open', 'قيل له إن غيره كفله ولم يكفله أحد', (SELECT string_agg(body, ' / ') FROM public.notifications WHERE entity_id = _a));
+  PERFORM pg_temp.fo_card(_a, 'p18b');
+  PERFORM pg_temp.need(pg_temp.told(_a, 'sponsorship_transfer_taken') = 1 AND pg_temp.told(_a, 'sponsorship_transfer_back') = 1, 'الطفل خالٍ وقيل له إن المكان لم يبق');
   RAISE NOTICE 'PASS — السجلّ وحالُ الطلب مصدرٌ واحد، وما وصل ولم يُقيَّد يُقال قدرُه وأين صار';
 END $$;
 DO $$ BEGIN RAISE NOTICE '── جميع فحوص الكافل الواحد اجتازت ──'; END $$;

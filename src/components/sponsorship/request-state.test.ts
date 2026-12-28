@@ -57,6 +57,7 @@ const { SponsorToday } = await import("./SponsorToday");
 const { ManageSponsorship } = await import("./ManageSponsorship");
 const { SponsorshipChildPage } = await import("./SponsorshipChildPage");
 const { SponsorshipReport } = await import("./SponsorshipReport");
+const { AnnualStatement } = await import("./AnnualStatement");
 const { TransferInstructions } = await import("./TransferInstructions");
 const { CancelForm } = await import("./SponsorshipControls");
 const { PaymentReturnView } = await import("@/components/payment/PaymentReturnView");
@@ -82,7 +83,7 @@ const REQUESTS: Record<State, MyRequest> = {
 const CLOSED: State[] = ["returning", "returned", "ended"];
 const SAYS: Record<State, Record<"ar" | "en", RegExp>> = {
   may_pay: { ar: /محفوظٌ حتى/, en: /place is kept until/ },
-  taken: { ar: /سبقك كافلٌ/, en: /Another sponsor reached this child first/ },
+  taken: { ar: /لم يبق لهذا الطلب مكانٌ/, en: /no place left with this child for this request/ },
   too_big: { ar: /60.*أكبر منه/s, en: /60.*your request is larger/s },
   review: { ar: /قيد التحقّق الآن/, en: /is being verified now/ },
   not_open: { ar: /لم يُفتح التحصيل/, en: /Payments are not open/ },
@@ -272,6 +273,59 @@ describe("طلبٌ لم يبدأ: الجملة نفسها أينما فتحه، 
         expect(cancel).not.toMatch(NOTHING);
       });
     }
+
+  it("سجلّ التبرّعات لا يعدّ مالاً يعود عطاءً: لا فاتورةَ ولا اسم ولا مجموع", async () => {
+    const paid = month({
+      paid: 100,
+      payment_status: "paid",
+      payments: [
+        {
+          invoice_no: "INV-2026-000007",
+          provider: "manual",
+          provider_payment_id: null,
+          amount: 100,
+          currency: "USD",
+          status: "paid",
+          paid_at: "2026-12-20T00:00:00Z",
+          receipt_url: null,
+        },
+      ],
+    });
+    for (const locale of ["ar", "en"] as const)
+      for (const state of [...CLOSED, null]) {
+        const s = mine(state ?? "ended");
+        const l = ledger(s, [paid], state && REQUESTS[state]);
+        const t = await text(
+          createElement(AnnualStatement, { year: 2026, backTo: "/", yearHref: () => "/" }),
+          s,
+          locale,
+          (qc) => qc.setQueryData(["ledger", ID], { ok: true, ledger: l }),
+        );
+        expect(/INV-2026-000007/.test(t), `${state} ${locale}`).toBe(state === null);
+        expect(/سلمى/.test(t), `${state} ${locale}`).toBe(state === null);
+      }
+  });
+
+  // قائمة الكفالات بجانب السجلّ قراءةٌ ثانية: قد لا تصل، وقد تسبقه أو يسبقها.
+  it("صفحة الكفالة: الجملة والزرّ من حالٍ واحدة، ولو غابت القائمة أو كانت أقدم", async () => {
+    for (const locale of ["ar", "en"] as const)
+      for (const state of Object.keys(REQUESTS) as State[])
+        for (const [name, list] of [
+          ["غابت", undefined],
+          ["أقدم", mine(state === "may_pay" ? "taken" : "may_pay")],
+          ["بلا حال", { ...mine("may_pay"), request: undefined } as unknown as MySponsorship],
+        ] as const) {
+          const l = ledger(mine(state), [month({})], REQUESTS[state]);
+          const t = await text(
+            createElement(SponsorshipChildPage, { sponsorshipId: ID }),
+            list,
+            locale,
+            (qc) => qc.setQueryData(["ledger", ID], { ok: true, ledger: l }),
+          );
+          expect(t, `${state} ${locale} ${name}`).toMatch(SAYS[state][locale]);
+          expect(PAY.test(t), `${state} ${locale} ${name}`).toBe(state === "may_pay");
+        }
+  });
 
   it("وكفالةٌ جارية وصل لشهرٍ منها مالٌ لم يُقيَّد: شهرُها يقول ما وصل، لا «تعذّر الدفع»", async () => {
     const s = {

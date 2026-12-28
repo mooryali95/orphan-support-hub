@@ -2338,10 +2338,10 @@
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.reason.child_taken": {
-   "en": "The child was sponsored before this payment arrived",
-   "ar": "كُفل الطفل قبل وصول دفعته",
+   "en": "No place was left with the child for this sponsorship",
+   "ar": "لم يبق لكفالته مكانٌ عند الطفل",
    "kind": "text",
-   "hash": "392be8ddde0d",
+   "hash": "8f29766ef736",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.reason.currency_mismatch": {
@@ -2373,10 +2373,10 @@
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.reason.paid_twice": {
-   "en": "Paid twice for the same child, who is kept by the first payment",
-   "ar": "دفع للطفل نفسه مرّتين، ومكانه محفوظٌ بالأولى",
+   "en": "Paid twice for the same child",
+   "ar": "دفع للطفل نفسه مرّتين",
    "kind": "text",
-   "hash": "a94148a81127",
+   "hash": "924bbc2b9ec6",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.reason.past_due_before_claim": {
@@ -20983,10 +20983,10 @@
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.back2": {
-   "en": "No sponsorship will start with this transfer: someone else reached the child first, or the request was closed. Record what arrived so it goes back to its sender.",
-   "ar": "لن تبدأ بهذا التحويل كفالة: سبق صاحبَه غيرُه إلى الطفل، أو أُغلق طلبه. سجّل ما وصل ليُردّ إليه.",
+   "en": "No sponsorship will start with this transfer: no place is left with the child, or the request was closed. Record what arrived so it goes back to its sender.",
+   "ar": "لن تبدأ بهذا التحويل كفالة: لم يبق لها مكانٌ عند الطفل، أو أُغلق طلبها. سجّل ما وصل ليُردّ إلى صاحبه.",
    "kind": "text",
-   "hash": "23ae1bd951d9",
+   "hash": "4dbe3e0b970f",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.bankRef": {
@@ -36368,10 +36368,10 @@
    "file": "src/components/sponsorship/ChildExitNote.tsx"
   },
   "components/sponsorship/ChildOffer.account": {
-   "en": "Part of this child's need is another sponsor's, and what remains needs an account. Sign in to complete it.",
-   "ar": "جزءٌ من حاجة هذا الطفل لكافلٍ غيرك، وما بقي منها يحتاج حساباً. ادخل لتُكمله.",
+   "en": "Completing what remains of this child's need requires an account. Sign in to do it.",
+   "ar": "ما بقي من حاجة هذا الطفل يحتاج حساباً. ادخل لتُكمله.",
    "kind": "text",
-   "hash": "8d41b3d6ed95",
+   "hash": "36d2101fdf56",
    "file": "src/components/sponsorship/ChildOffer.tsx"
   },
   "components/sponsorship/ChildOffer.full": {
@@ -36417,10 +36417,10 @@
    "file": "src/components/sponsorship/ChildOffer.tsx"
   },
   "components/sponsorship/ChildOffer.reserved": {
-   "en": "This child is held for another sponsor now. If that sponsorship does not go through, the child will wait for a sponsor again. Choose another child now.",
-   "ar": "هذا الطفل محجوزٌ الآن لكافلٍ غيرك. إن لم تتمّ كفالته عاد ينتظر كافلاً. اختر الآن طفلاً آخر.",
+   "en": "This child is held now. If the sponsorship does not go through, the child will wait for a sponsor again. Choose another child now.",
+   "ar": "هذا الطفل محجوزٌ الآن. إن لم تتمّ كفالته عاد ينتظر كافلاً. اختر الآن طفلاً آخر.",
    "kind": "text",
-   "hash": "d4aa0fa4d06c",
+   "hash": "b26a306a5e0b",
    "file": "src/components/sponsorship/ChildOffer.tsx"
   },
   "components/sponsorship/ChildOffer.sponsorship": {
@@ -37574,10 +37574,10 @@
    "file": "src/components/sponsorship/RequestState.tsx"
   },
   "components/sponsorship/RequestState.taken": {
-   "en": "Another sponsor reached this child first, so do not pay for this request. Cancel it and choose another child.",
-   "ar": "سبقك كافلٌ إلى هذا الطفل، فلا تدفع لهذا الطلب. ألغِه واختر طفلاً آخر.",
+   "en": "There is no place left with this child for this request, so do not pay for it. Cancel it and choose another child.",
+   "ar": "لم يبق لهذا الطلب مكانٌ عند الطفل، فلا تدفع له. ألغِه واختر طفلاً آخر.",
    "kind": "text",
-   "hash": "ea8f7634d562",
+   "hash": "4b93e4de5d47",
    "file": "src/components/sponsorship/RequestState.tsx"
   },
   "components/sponsorship/RequestState.tooBig": {
@@ -52072,10 +52072,10 @@
    "file": "src/lib/start-refusals.ts"
   },
   "lib/start-refusals.child_taken": {
-   "en": "Another sponsor reached this child first. Choose another child.",
-   "ar": "سبقك كافلٌ إلى هذا الطفل. اختر طفلاً آخر.",
+   "en": "There is no place left with this child for your sponsorship. Choose another child.",
+   "ar": "لم يبق لكفالتك مكانٌ عند هذا الطفل. اختر طفلاً آخر.",
    "kind": "text",
-   "hash": "4eb82415d9cd",
+   "hash": "db746fec3be9",
    "file": "src/lib/start-refusals.ts"
   },
   "lib/start-refusals.child_under_verification": {
@@ -54223,17 +54223,17 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.bare": {
-   "en": "Your payment arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+   "en": "Your payment arrived when there was no place left with the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "0711e3edf2aa",
+   "hash": "d75f8254f1f4",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.body": {
-   "en": "{amount} arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+   "en": "{amount} arrived when there was no place left with the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "f7f5fc4d3df8",
+   "hash": "38cf268113dd",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_transfer_taken.title": {
@@ -60339,10 +60339,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.monthlyReview": {
-   "en": "This child was no longer available when your payment arrived. Our team is reviewing your payment by hand, and you can ask it for a full refund.",
-   "ar": "لم يعد هذا الطفل متاحاً حين وصلت دفعتك. فريقنا يراجع دفعتك يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
+   "en": "Your payment arrived, and no sponsorship has started with it yet. Our team is reviewing it by hand, and you can ask it for a full refund.",
+   "ar": "وصلت دفعتك ولم تبدأ بها كفالةٌ بعد. فريقنا يراجعها يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
    "kind": "text",
-   "hash": "b0609e83ba00",
+   "hash": "7c1575e12ab4",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.needsReview": {

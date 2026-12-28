@@ -15,7 +15,7 @@ const COPY = defineCopy("components/sponsorship/RequestState", {
     pay: "ينتظر الدفع ليبدأ",
     transfer: "ننتظر وصول تحويلك",
     held: (what: string, until: string) => `${what}، ومكانك محفوظٌ حتى ${until}.`,
-    taken: "سبقك كافلٌ إلى هذا الطفل، فلا تدفع لهذا الطلب. ألغِه واختر طفلاً آخر.",
+    taken: "لم يبق لهذا الطلب مكانٌ عند الطفل، فلا تدفع له. ألغِه واختر طفلاً آخر.",
     sent: "وإن كنت حوّلت فسنردّ إليك ما يصل.",
     tooBig: (left: string) =>
       `المتبقّي الآن من حاجة هذا الطفل ${left} في الشهر، وطلبك أكبر منه. أنقص مبلغه، أو ألغِه وابدأ بمبلغٍ جديد.`,
@@ -33,7 +33,7 @@ const COPY = defineCopy("components/sponsorship/RequestState", {
     transfer: "Waiting for your transfer to arrive",
     held: (what: string, until: string) => `${what}, and your place is kept until ${until}.`,
     taken:
-      "Another sponsor reached this child first, so do not pay for this request. Cancel it and choose another child.",
+      "There is no place left with this child for this request, so do not pay for it. Cancel it and choose another child.",
     sent: "If you already sent a transfer, we will return what arrives.",
     tooBig: (left: string) =>
       `What remains of this child's need now is ${left} a month, and your request is larger. Lower its amount, or cancel it and start with a new one.`,
@@ -90,7 +90,7 @@ export function RequestLine({ request }: { request: MyRequest }) {
   return <>{useRequestWords()(request)}</>;
 }
 
-/** لمن سبقه غيره: الطريق إلى من ينتظر. */
+/** لمن لم يبق لطلبه مكان: الطريق إلى من ينتظر. */
 export function OtherChildren({ className }: { className?: string }) {
   const c = useCopy(COPY);
   return (

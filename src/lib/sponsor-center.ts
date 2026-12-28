@@ -14,7 +14,7 @@ import {
   type LedgerPayment,
   type SponsorshipLedger,
 } from "@/lib/ledger.functions";
-import type { MySponsorship } from "@/lib/sponsorships.functions";
+import type { MyRequest, MySponsorship } from "@/lib/sponsorships.functions";
 
 /* ——— خطّ الطرد: مُجدول ← حُوِّل ← وصل ——— */
 
@@ -75,7 +75,7 @@ export const REQUEST_WITH_US: ReadonlySet<string | undefined> = new Set([
   "ended",
 ]);
 
-type Request = Pick<MySponsorship, "status" | "request">;
+type Request = { status: string; request?: MyRequest | null | undefined };
 /** يُدفع له الآن؟ وما لم تُعرف حاله يبقى زرّه، والخادم يرفض عند البدء. */
 export const mayPay = (s: Request) =>
   s.status === "pending_payment" && (s.request?.state ?? "may_pay") === "may_pay";
@@ -302,7 +302,7 @@ const lineOf = (p: LedgerPayment, month: string): StatementLine => ({
 /**
  * سجلّ سنةٍ ميلادية من سجلّات الكفالات: ما دُفع (`paid`) يُعدّ ولو رُدّ بعدُ كلّه، وما رُدّ (`refunded`،
  * كلّ الدفعة أو بعضها) يُسرد وحده ويُطرح؛ وما سوى ذلك (معلّق، متعثّر، منازع) لا يدخل. المجاميع
- * بكلّ عملةٍ وحدها، وهي مجموعُ الأسطر المسرودة نفسها.
+ * بكلّ عملةٍ وحدها، وهي مجموعُ الأسطر المسرودة نفسها. وما وصل ولم تبدأ به كفالةٌ ويعود ليس عطاءً (`monthsOf`).
  */
 export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]): Statement {
   const totals = new Map<string, CurrencyLine>();
@@ -316,7 +316,7 @@ export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]
   for (const l of ledgers) {
     const paid: StatementLine[] = [];
     const refunded: StatementLine[] = [];
-    for (const m of l.months) {
+    for (const m of monthsOf(l)) {
       for (const p of m.payments ?? []) {
         if (yearOf(p, m.month) !== year) continue;
         if (p.status !== "paid" && p.status !== "refunded") continue;
@@ -353,6 +353,6 @@ export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]
 export function statementYears(ledgers: readonly SponsorshipLedger[]): number[] {
   const ys = new Set<number>();
   for (const l of ledgers)
-    for (const m of l.months) for (const p of m.payments ?? []) ys.add(yearOf(p, m.month));
+    for (const m of monthsOf(l)) for (const p of m.payments ?? []) ys.add(yearOf(p, m.month));
   return [...ys].sort((a, b) => b - a);
 }

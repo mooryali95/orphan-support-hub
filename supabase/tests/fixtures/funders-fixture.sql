@@ -44,10 +44,19 @@ BEGIN
   IF _code <> _door->>'code' OR _code IN ('child_taken', 'request_too_big') AND _left IS DISTINCT FROM _door->>'left' THEN RAISE EXCEPTION 'FAIL — السؤال قال % والباب قال % (%)', _door, _code, _left; END IF;
   RETURN _code;
 END $$;
--- خصمٌ وصل خبرُه من المزوّد، بمبلغ الصفحة التي دُفعت: مبلغُ الطلب الآن ما لم يُقل غيره.
-CREATE FUNCTION pg_temp.fo_card(_s UUID, _ref TEXT, _at TIMESTAMPTZ DEFAULT now(), _amount NUMERIC DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
-  SELECT public.record_provider_charge(_s, 'fake', 'ev-' || _ref, _ref, NULL, 'sub-' || _s, COALESCE(_amount, x.charge_amount, x.amount), COALESCE(x.charge_currency, x.currency), _at, _at)
+-- خصمٌ وصل خبرُه من المزوّد، بمبلغ الصفحة التي دُفعت: مبلغُ الطلب الآن ما لم يُقل غيره. و`_page` رقمُ الصفحة حين يذكره الخبر.
+CREATE FUNCTION pg_temp.fo_card(_s UUID, _ref TEXT, _at TIMESTAMPTZ DEFAULT now(), _amount NUMERIC DEFAULT NULL, _page TEXT DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT public.record_provider_charge(_s, 'fake', 'ev-' || _ref, _ref, _page, 'sub-' || _s, COALESCE(_amount, x.charge_amount, x.amount), COALESCE(x.charge_currency, x.currency), _at, _at)
     FROM public.sponsorships x WHERE x.id = _s $$;
+
+-- صفحاتٌ فُتحت والقاعدةُ 20261230301000: لا يعرف أحدٌ ما رآه صاحبها ولا إلى متى تحجز. و`_amount` مبلغٌ غيّره يومها: تغيّر الطلب
+-- وتحويلُه المنتظَر، وبقيت صفحةُ بطاقته وزيادته كما كانتا.
+CREATE FUNCTION pg_temp.fo_old(_id UUID, _amount NUMERIC DEFAULT NULL) RETURNS void LANGUAGE sql AS $$
+  UPDATE public.sponsorship_payments SET held_until = NULL, need_seen = NULL WHERE sponsorship_id = _id;
+  UPDATE public.guest_supports SET held_until = NULL, need_seen = NULL WHERE id = _id;
+  UPDATE public.sponsorships SET amount = _amount WHERE id = _id AND _amount IS NOT NULL;
+  UPDATE public.sponsorship_payments SET amount = _amount WHERE sponsorship_id = _id AND _amount IS NOT NULL AND status = 'pending' AND provider = 'manual';
+$$;
 
 -- ضيفٌ على جهازٍ يفتح صفحة الدفع (`startGuestChildCheckout`): معرّفُه أو رمز الرفض.
 CREATE FUNCTION pg_temp.fo_guest(_child UUID, _device TEXT, _amount NUMERIC DEFAULT 100, _currency TEXT DEFAULT 'USD') RETURNS text LANGUAGE plpgsql AS $$
