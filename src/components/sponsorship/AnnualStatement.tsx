@@ -25,6 +25,7 @@ import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, dirOf, useCopy, useLocale } from "@/lib/locale";
 import { statementFor, statementYears } from "@/lib/sponsor-center";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const COPY = defineCopy("components/sponsorship/AnnualStatement", {
   ar: {
@@ -244,11 +245,17 @@ export function AnnualStatement({
                   relation={relationOf(dedications, "sponsorship", ch.sponsorshipId)}
                   className="mt-1"
                 />
-                <Lines lines={ch.paid} locale={locale} c={c} />
+                <Lines label={ch.name} lines={ch.paid} locale={locale} c={c} />
                 {ch.refunded.length > 0 && (
                   <>
                     <h3 className="mt-4 text-sm font-bold">{c.refundedTitle}</h3>
-                    <Lines lines={ch.refunded} locale={locale} c={c} negative />
+                    <Lines
+                      label={`${ch.name}: ${c.refundedTitle}`}
+                      lines={ch.refunded}
+                      locale={locale}
+                      c={c}
+                      negative
+                    />
                   </>
                 )}
               </section>
@@ -260,7 +267,7 @@ export function AnnualStatement({
               <h2 id="st-totals" className="text-lg font-bold">
                 {c.totals}
               </h2>
-              <div className="mt-3 overflow-x-auto">
+              <TableScroll label={c.totals} className="mt-3">
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
@@ -291,7 +298,7 @@ export function AnnualStatement({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </section>
           )}
         </>
@@ -313,18 +320,20 @@ export function AnnualStatement({
 }
 
 function Lines({
+  label,
   lines,
   locale,
   c,
   negative = false,
 }: {
+  label: string;
   lines: ReturnType<typeof statementFor>["children"][number]["paid"];
   locale: string;
   c: (typeof COPY)["ar"];
   negative?: boolean;
 }) {
   return (
-    <div className="mt-3 overflow-x-auto">
+    <TableScroll label={label} className="mt-3">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-border text-xs text-muted-foreground">
@@ -394,6 +403,6 @@ function Lines({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

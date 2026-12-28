@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9335,
+ "count": 9338,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -7143,6 +7143,27 @@
    "kind": "text",
    "hash": "07631ace9a7c",
    "file": "src/components/admin/contact-center/SafeguardingDoor.tsx"
+  },
+  "components/admin/contact-center/SameAddress.lead": {
+   "en": "This address has another contact here, as happens when someone writes from the contact form and then opens an account. They are not merged.",
+   "ar": "لهذا العنوان جهةٌ أخرى هنا، كما يحدث لمن كتب من نموذج التواصل ثم فتح حساباً. لم تُدمجا.",
+   "kind": "text",
+   "hash": "f9f89afba40f",
+   "file": "src/components/admin/contact-center/SameAddress.tsx"
+  },
+  "components/admin/contact-center/SameAddress.mark": {
+   "en": "Another contact has this address",
+   "ar": "جهةٌ أخرى بالعنوان نفسه",
+   "kind": "text",
+   "hash": "fbb4c5ce78b1",
+   "file": "src/components/admin/contact-center/SameAddress.tsx"
+  },
+  "components/admin/contact-center/SameAddress.open": {
+   "en": "Open the other contact",
+   "ar": "افتح الجهة الأخرى",
+   "kind": "text",
+   "hash": "c5e74f75294a",
+   "file": "src/components/admin/contact-center/SameAddress.tsx"
   },
   "components/admin/contact-center/SampleMark.derived": {
    "en": "This contact is a sample because it is linked to a payment on the test provider, and stays one even if the mark is lifted.",

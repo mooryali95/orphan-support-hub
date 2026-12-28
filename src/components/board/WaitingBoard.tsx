@@ -12,6 +12,7 @@ import { countryName } from "@/lib/countries";
 import { demoOnly } from "@/lib/data-port";
 import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /** the engine (canvas, camera, lenses, overlay, toolbar) loads after the header and the table */
 const BoardCanvas = lazy(() => import("@/components/board/BoardCanvas"));
@@ -374,7 +375,7 @@ export function WaitingBoard({
       <summary className="min-h-11 cursor-pointer content-center text-body font-bold">
         {t.tableTitle}
       </summary>
-      <div className="mt-3 max-h-96 overflow-auto">
+      <TableScroll label={t.tableTitle} className="mt-3 max-h-96 overflow-auto">
         <table className="w-full text-small">
           <thead>
             <tr className="text-muted-foreground">
@@ -403,7 +404,7 @@ export function WaitingBoard({
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </details>
   );
 

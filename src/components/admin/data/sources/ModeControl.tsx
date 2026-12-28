@@ -11,6 +11,7 @@ import { SOURCES_COPY } from "../sources-copy";
 import { useErr } from "./shared";
 import { ActivationWizard } from "../../governance/ActivationWizard";
 import { reachableModes } from "@/lib/governance";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const MODES: OfficeMode[] = ["none", "shadow", "active"];
 
@@ -133,7 +134,7 @@ export function ModeControl({ row }: { row: CountryHealth }) {
 export function Matrix({ mode }: { mode: OfficeMode }) {
   const c = useCopy(SOURCES_COPY);
   return (
-    <div className="mt-5 overflow-x-auto">
+    <TableScroll label={c.matrixTitle} className="mt-5">
       <table className="w-full min-w-[28rem] text-sm">
         <caption className="mb-2 text-start font-bold">{c.matrixTitle}</caption>
         <thead className="text-xs text-muted-foreground">
@@ -161,6 +162,6 @@ export function Matrix({ mode }: { mode: OfficeMode }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

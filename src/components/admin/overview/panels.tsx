@@ -392,6 +392,7 @@ export function SupportPanel({
                 <TrendTable
                   view={view}
                   kinds={kinds}
+                  label={t.trendTitle(t.periodMonths(period))}
                   monthHeading={t.trendMonth}
                   blocked={t.trendBlockedCell}
                 />

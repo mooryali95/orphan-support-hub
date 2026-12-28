@@ -81,6 +81,7 @@ export function RequesterThread({
       <div className="mt-2 flex gap-2">
         <Textarea
           rows={2}
+          aria-label={viewer === "admin" ? c.adminPlaceholder : c.placeholder}
           placeholder={viewer === "admin" ? c.adminPlaceholder : c.placeholder}
           value={body}
           onChange={(e) => setBody(e.target.value)}

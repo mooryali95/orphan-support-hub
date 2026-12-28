@@ -109,6 +109,7 @@
 .ov-top,
 .ov-mid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 /* الرقم الرئيس: سطح الهوية النبيذي في الوضعين، بحبرٍ عاجيّ وحدٍّ شمبانيّ رفيع */
@@ -178,6 +179,8 @@
 /* الدعم: الأنواع واتجاهها، ثم العملات */
 .ov-support {
   display: grid;
+  /* جدولٌ فيه يُمرَّر داخل عموده ولا يوسّع الصفحة على الهاتف */
+  grid-template-columns: minmax(0, 1fr);
   column-gap: 2.5rem;
   row-gap: 1.5rem;
 }

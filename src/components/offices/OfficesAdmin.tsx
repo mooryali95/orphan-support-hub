@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -269,6 +269,7 @@ export function OfficesAdmin() {
                       }
                     >
                       اعتماد
+                      <Of name={e.name} />
                     </Button>
                   )}
                   {e.status !== "suspended" && (
@@ -284,6 +285,7 @@ export function OfficesAdmin() {
                       }
                     >
                       إيقاف
+                      <Of name={e.name} />
                     </Button>
                   )}
                 </span>
@@ -301,6 +303,9 @@ export function OfficesAdmin() {
     </div>
   );
 }
+
+/** في الصفحة عشرات الصفوف المتشابهة: يُسمَع مع كلّ حقلٍ وزرٍّ صاحبه. */
+const Of = ({ name }: { name: string }) => <span className="sr-only">، {name}</span>;
 
 const CATEGORY_LABELS: Record<OfficeCategory, string> = {
   multi_program: "متعددة البرامج",
@@ -342,6 +347,7 @@ function OfficeControls({
     active: office.active,
     isDemo: office.is_demo ?? false,
   });
+  const id = useId();
   return (
     <form
       className="mt-3 grid gap-2 md:grid-cols-6 md:items-end"
@@ -351,20 +357,35 @@ function OfficeControls({
       }}
     >
       <div className="md:col-span-2">
-        <Label className="text-xs">الاسم</Label>
-        <Input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+        <Label htmlFor={`${id}-name`} className="text-xs">
+          الاسم
+          <Of name={office.name} />
+        </Label>
+        <Input
+          id={`${id}-name`}
+          value={v.name}
+          onChange={(e) => setV({ ...v, name: e.target.value })}
+        />
       </div>
       <div>
-        <Label className="text-xs">المدينة</Label>
+        <Label htmlFor={`${id}-city`} className="text-xs">
+          المدينة
+          <Of name={office.name} />
+        </Label>
         <Input
+          id={`${id}-city`}
           value={v.city}
           placeholder="الدولة كلّها"
           onChange={(e) => setV({ ...v, city: e.target.value })}
         />
       </div>
       <div>
-        <Label className="text-xs">الفئة</Label>
+        <Label htmlFor={`${id}-category`} className="text-xs">
+          الفئة
+          <Of name={office.name} />
+        </Label>
         <select
+          id={`${id}-category`}
           className={SELECT}
           value={v.category ?? ""}
           onChange={(e) =>
@@ -388,7 +409,10 @@ function OfficeControls({
               setV({ ...v, isDemo: e.target.checked, active: e.target.checked ? false : v.active })
             }
           />
-          تجريبي
+          <span>
+            تجريبي
+            <Of name={office.name} />
+          </span>
         </label>
         <label className="inline-flex items-center gap-2">
           <input
@@ -397,11 +421,15 @@ function OfficeControls({
             disabled={v.isDemo}
             onChange={(e) => setV({ ...v, active: e.target.checked })}
           />
-          فعّال
+          <span>
+            فعّال
+            <Of name={office.name} />
+          </span>
         </label>
       </div>
       <Button type="submit" size="sm" variant="outline" disabled={busy}>
         حفظ
+        <Of name={office.name} />
       </Button>
     </form>
   );

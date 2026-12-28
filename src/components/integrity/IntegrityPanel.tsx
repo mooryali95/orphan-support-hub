@@ -40,6 +40,7 @@ import {
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/config/brand";
 import { Name } from "@/components/kit/Name";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const OP_LABEL: Record<UnlockOp, string> = {
   edit: `تصحيح بيانات في ${BRAND.name}`,
@@ -414,31 +415,33 @@ function DiscrepancyCard({ d }: { d: Discrepancy }) {
           من <bdi dir="ltr">{d.source ?? "—"}</bdi> · {formatDate(d.created_at)}
         </span>
       </header>
-      <table className="mt-3 w-full text-sm">
-        <thead className="text-xs text-muted-foreground">
-          <tr>
-            <th className="py-1 text-start font-semibold">الحقل</th>
-            <th className="py-1 text-start font-semibold">القائم (باقٍ)</th>
-            <th className="py-1 text-start font-semibold">المقترح من المصدر</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {Object.entries(d.changes).map(([k, v]) => (
-            <tr key={k}>
-              <td className="py-2">{fieldName(k)}</td>
-              <td className="py-2 font-semibold">
-                <bdi>{show(v.was)}</bdi>
-              </td>
-              <td className="py-2 text-bridge-ink">
-                <span className="inline-flex items-center gap-1">
-                  <ArrowLeft className="size-3 ltr:-scale-x-100" aria-hidden="true" />
-                  <bdi>{show(v.proposed)}</bdi>
-                </span>
-              </td>
+      <TableScroll label={`الفروق في ملف ${d.code}`} className="mt-3">
+        <table className="w-full text-sm">
+          <thead className="text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1 text-start font-semibold">الحقل</th>
+              <th className="py-1 text-start font-semibold">القائم (باقٍ)</th>
+              <th className="py-1 text-start font-semibold">المقترح من المصدر</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {Object.entries(d.changes).map(([k, v]) => (
+              <tr key={k}>
+                <td className="py-2">{fieldName(k)}</td>
+                <td className="py-2 font-semibold">
+                  <bdi>{show(v.was)}</bdi>
+                </td>
+                <td className="py-2 text-bridge-ink">
+                  <span className="inline-flex items-center gap-1">
+                    <ArrowLeft className="size-3 ltr:-scale-x-100" aria-hidden="true" />
+                    <bdi>{show(v.proposed)}</bdi>
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
 
       {mode ? (
         <form

@@ -934,3 +934,33 @@ BEGIN
     EXECUTE replace(_def, _p.old, _p.new);
   END LOOP;
 END $patch$;
+
+-- §9) من كتب من /contact وحده (عنوانه في `lead_addresses`) يُعثر عليه ببريده ويُعرض مقنّعاً، ومن فتح حساباً بعدها
+-- صفّان يدلّ كلٌّ على الآخر. لا دمج. وما يُعرف من بلاغٍ وحده لا يُذكر، ولا أنّ له صفّاً، إلا للمسؤول.
+CREATE FUNCTION public.cc_same_address(_id UUID)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  -- بفهارسها وحدها: البطاقة تُحسب لكلّ صفٍّ في القائمة، و`cc_family` تقرأ الجدول كلّه.
+  WITH h AS (SELECT COALESCE(public.cc_user_email_hash(c.user_id), c.email_hash, (SELECT a.email_hash FROM public.lead_addresses a WHERE a.contact_id = c.id)) AS v
+               FROM public.cc_contacts c WHERE c.id = _id),
+  k AS (SELECT public.cc_resolve(c.id) AS id FROM h JOIN public.cc_contacts c ON c.email_hash = h.v
+        UNION SELECT public.cc_resolve(a.contact_id) FROM h JOIN public.lead_addresses a ON a.email_hash = h.v)
+  SELECT COALESCE(jsonb_agg(c.id ORDER BY c.id), '[]'::jsonb) FROM k JOIN public.cc_contacts c ON c.id = k.id
+   WHERE c.id <> public.cc_resolve(_id) AND c.erased_at IS NULL AND public.cc_can_see(c.country) AND public.cc_contact_visible(c.id)
+$$;
+REVOKE ALL ON FUNCTION public.cc_same_address(UUID) FROM PUBLIC, anon, authenticated;
+DO $patch$
+DECLARE _p RECORD; _def TEXT;
+BEGIN
+  FOR _p IN SELECT * FROM (VALUES
+      ('public.cc_contact_search(text,text,text,integer)', 'SELECT public.cc_resolve(x.id) FROM public.cc_contacts x WHERE x.email_hash = _hash)',
+       'SELECT public.cc_resolve(x.id) FROM public.cc_contacts x WHERE x.email_hash = _hash
+                               UNION ALL SELECT public.cc_resolve(l.contact_id) FROM public.lead_addresses l WHERE l.email_hash = _hash)'),
+      ('public.cc_contact_card(uuid)', 'ORDER BY g.created_at DESC LIMIT 1))),',
+       'ORDER BY g.created_at DESC LIMIT 1),
+        (SELECT a.email FROM public.lead_addresses a WHERE a.contact_id = c.id))),
+    ''same_address'', public.cc_same_address(c.id),')) v(fn, old, new) LOOP
+    _def := pg_get_functiondef(_p.fn::regprocedure);
+    IF length(_def) - length(replace(_def, _p.old, '')) <> length(_p.old) THEN RAISE EXCEPTION 'patch failed: %', _p.fn; END IF;
+    EXECUTE replace(_def, _p.old, _p.new);
+  END LOOP;
+END $patch$;

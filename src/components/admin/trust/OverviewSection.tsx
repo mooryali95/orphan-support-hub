@@ -18,6 +18,7 @@ import {
   useCountryLabel,
   useWhen,
 } from "./ui";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /**
  * النظرة عبر الدول: رسمٌ واحد (حصّة الموثَّق، سلسلةٌ واحدة بلون الهوية) فوق
@@ -41,7 +42,7 @@ export function OverviewSection({
       <SectionHead id="trust-overview" title={c.overviewTitle} hint={c.overviewHint} />
       <ShareChart rows={rows} />
 
-      <div className={cn(CARD, "relative mt-6 overflow-x-auto")}>
+      <TableScroll label={c.overviewTitle} className={cn(CARD, "mt-6")}>
         <table className="w-full min-w-[56rem] text-sm">
           <thead className="border-border border-b">
             <tr>
@@ -134,7 +135,7 @@ export function OverviewSection({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </section>
   );
 }

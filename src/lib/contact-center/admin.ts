@@ -12,6 +12,8 @@ export type ContactCard = {
   payer_country: string | null;
   locale: "ar" | "en";
   email_masked: string | null;
+  /** صفوفٌ أخرى بالعنوان نفسه يراها القارئ (كتب من النموذج ثم فتح حساباً). لا تُدمج وحدها. */
+  same_address?: string[];
   created_at: string;
   links: Record<string, number>;
 };

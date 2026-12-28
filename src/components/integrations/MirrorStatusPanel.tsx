@@ -12,6 +12,7 @@ import {
   setPlatformOrg,
   type MirrorStatus,
 } from "@/lib/integrations.functions";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const ENTITY_LABELS: Record<string, string> = {
   groups: "المجموعات",
@@ -85,43 +86,45 @@ export function MirrorStatusPanel() {
               <TriangleAlert className="size-3.5" /> بلا جهةٍ مسؤولة لا تُستقبل دفعات الطلاب.
             </p>
           )}
-          <table className="mt-3 w-full text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                <th className="py-1 text-start font-semibold">الكيان</th>
-                <th className="py-1 text-start font-semibold">آخر دفعة</th>
-                <th className="py-1 text-start font-semibold">المؤشّر</th>
-                <th className="py-1 text-start font-semibold">الانحراف</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.state
-                .filter((r) => r.source === p.key)
-                .map((r) => (
-                  <tr key={r.entity} className="border-t border-border/60">
-                    <td className="py-1.5">{ENTITY_LABELS[r.entity] ?? r.entity}</td>
-                    <td className="py-1.5">{r.last_run_at ? formatDate(r.last_run_at) : "—"}</td>
-                    <td className="py-1.5 text-xs">
-                      {r.cursor_at ? formatDate(r.cursor_at) : "—"}
-                    </td>
-                    <td className="py-1.5">
-                      {r.drift ? (
-                        r.drift.missing_here.length + r.drift.missing_upstream.length === 0 ? (
-                          <Badge variant="secondary">متطابق</Badge>
+          <TableScroll label={`ما وصل من ${p.name}`} className="mt-3">
+            <table className="w-full text-sm">
+              <thead className="text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-1 text-start font-semibold">الكيان</th>
+                  <th className="py-1 text-start font-semibold">آخر دفعة</th>
+                  <th className="py-1 text-start font-semibold">المؤشّر</th>
+                  <th className="py-1 text-start font-semibold">الانحراف</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.state
+                  .filter((r) => r.source === p.key)
+                  .map((r) => (
+                    <tr key={r.entity} className="border-t border-border/60">
+                      <td className="py-1.5">{ENTITY_LABELS[r.entity] ?? r.entity}</td>
+                      <td className="py-1.5">{r.last_run_at ? formatDate(r.last_run_at) : "—"}</td>
+                      <td className="py-1.5 text-xs">
+                        {r.cursor_at ? formatDate(r.cursor_at) : "—"}
+                      </td>
+                      <td className="py-1.5">
+                        {r.drift ? (
+                          r.drift.missing_here.length + r.drift.missing_upstream.length === 0 ? (
+                            <Badge variant="secondary">متطابق</Badge>
+                          ) : (
+                            <Badge className="bg-bridge text-white">
+                              {r.drift.missing_here.length} ناقص هنا ·{" "}
+                              {r.drift.missing_upstream.length} زائد
+                            </Badge>
+                          )
                         ) : (
-                          <Badge className="bg-bridge text-white">
-                            {r.drift.missing_here.length} ناقص هنا ·{" "}
-                            {r.drift.missing_upstream.length} زائد
-                          </Badge>
-                        )
-                      ) : (
-                        <span className="text-xs text-muted-foreground">لم تُطابَق</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+                          <span className="text-xs text-muted-foreground">لم تُطابَق</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       ))}
     </section>

@@ -8,6 +8,7 @@
 -- SL-5 لا أحد يقدّر عدد البلاغات ولا الملفّات المجمَّدة.
 -- SL-6 مواعيد التذاكر لوقتٍ لا يُحسب، والدولة برمزها في المقاييس والتحليلات.
 -- SL-7 قائمةٌ تُقرأ مرّتين بترتيبٍ واحد.
+-- SL-8 من كتب من /contact وحده يُعثر عليه ويُعرض، والعنوان الواحد معلَّم بلا دمج، والبلاغ وحده لا يُعثر عليه.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/transfer-fixture.sql
@@ -416,6 +417,52 @@ BEGIN
   IF _n < 5 THEN RAISE EXCEPTION 'FAIL — لا مرشّحين يكفون للمقارنة: %', _n; END IF;
   PERFORM pg_temp.is('ترتيب المرشّحين', _ids, (SELECT string_agg(v, ' ' ORDER BY v) FROM regexp_split_to_table(_ids, ' ') v));
   RAISE NOTICE 'PASS — SL-7: قائمة مرشّحي الحماية بترتيبٍ واحد في كلّ قراءة';
+END $$;
+ROLLBACK TO sl;
+
+-- ---------------------------------------------------------------- SL-8
+-- من كتب من /contact وحده يُعثر عليه ببريده ويُعرض مقنّعاً، ومن فتح حساباً بعدها صفّان يدلّ كلٌّ على الآخر ولا يُدمجان.
+-- ومن كان بلاغه أوّل ما كتب: لا يُعثر عليه، ولا يقول صفّ صاحب الحساب إنّ له صفّاً آخر، إلا للمسؤول.
+CREATE FUNCTION pg_temp.look(_who TEXT, _mail TEXT) RETURNS jsonb LANGUAGE sql AS $$ SELECT pg_temp.as_user(_who, format('cc_contact_search(%L)', _mail)) $$;
+DO $$
+DECLARE _j JSONB; _lead UUID; _member UUID; _hidden UUID; _u UUID; _w TEXT;
+BEGIN
+  INSERT INTO public.cc_safeguarding_officers (user_id, granted_by) VALUES (pg_temp.who('officer'), pg_temp.who('decider'));
+  PERFORM public.public_contact_submit('sl-asks@example.test', 'payment', 'LK', 'سؤال', 'سؤالٌ عن وصول الدفعة', 'ar', repeat('a1', 32));
+  SELECT contact_id INTO _lead FROM public.lead_addresses WHERE email = 'sl-asks@example.test';
+  _j := pg_temp.look('plain', ' SL-Asks@example.test ');
+  PERFORM pg_temp.is('من كتب من النموذج يُعثر عليه', concat_ws(' ', jsonb_array_length(_j), _j->0->>'id', _j->0->>'email_masked'), concat_ws(' ', 1, _lead, public.mask_email('sl-asks@example.test')));
+  PERFORM pg_temp.is('ولا صفّ آخر بعد', _j->0->>'same_address', '[]');
+  PERFORM pg_temp.is('والبطاقة نفسها', pg_temp.as_user('plain', format('cc_contact_get(%L)', _lead))->>'email_masked', public.mask_email('sl-asks@example.test'));
+
+  -- ثم فتح حساباً بالبريد نفسه: صفّان، كلٌّ يسمّي الآخر، ولا دمج.
+  _u := pg_temp.tf_user('sl-asks@example.test', false, false);
+  UPDATE auth.users SET email_confirmed_at = now() WHERE id = _u;
+  SELECT id INTO _member FROM public.cc_contacts WHERE user_id = _u;
+  _j := pg_temp.look('plain', 'sl-asks@example.test');
+  PERFORM pg_temp.is('صفّان للعنوان الواحد', (SELECT string_agg(x->>'id' || '=' || (x->'same_address')::text, ' ' ORDER BY x->>'id') FROM jsonb_array_elements(_j) x),
+    (SELECT string_agg(format('%s=["%s"]', a, b), ' ' ORDER BY a::text) FROM (VALUES (_lead, _member), (_member, _lead)) v(a, b)));
+  PERFORM pg_temp.is('ولا دمج', (SELECT count(*)::text FROM public.cc_contacts WHERE id IN (_lead, _member) AND merged_into IS NOT NULL), '0');
+  -- فريق الدولة لا يرى صفّاً بلا بلد، فلا يُقال له إن له أخاً.
+  UPDATE public.cc_contacts SET country = 'LK' WHERE id = _member;
+  _j := pg_temp.look('viewer', 'sl-asks@example.test');
+  PERFORM pg_temp.is('فريق الدولة', concat_ws(' ', jsonb_array_length(_j), _j->0->>'id', _j->0->>'same_address'), concat_ws(' ', 1, _member, '[]'));
+
+  -- بلاغٌ من عنوانٍ لا يُعرف بغيره، ثم حسابٌ به.
+  PERFORM public.public_contact_submit('sl-reports@example.test', 'safeguarding', 'LK', 'أمرٌ مقلق', 'بلاغٌ من نموذج التواصل', 'ar', repeat('b2', 32));
+  SELECT contact_id INTO _hidden FROM public.lead_addresses WHERE email = 'sl-reports@example.test';
+  PERFORM pg_temp.is('البلاغ وحده لا يُعثر عليه', pg_temp.look('plain', 'sl-reports@example.test')::text, pg_temp.look('plain', 'sl-nobody@example.test')::text);
+  PERFORM pg_temp.is('والمسؤول يجده', pg_temp.look('officer', 'sl-reports@example.test')->0->>'id', _hidden::text);
+  _u := pg_temp.tf_user('sl-reports@example.test', false, false);
+  UPDATE auth.users SET email_confirmed_at = now() WHERE id = _u;
+  SELECT id INTO _member FROM public.cc_contacts WHERE user_id = _u;
+  _j := pg_temp.look('plain', 'sl-reports@example.test');
+  PERFORM pg_temp.is('صاحب الحساب لا يدلّ على بلاغه', concat_ws(' ', jsonb_array_length(_j), _j->0->>'id', _j->0->>'same_address'), concat_ws(' ', 1, _member, '[]'));
+  FOREACH _w IN ARRAY ARRAY['cc_contact_get(%L)', 'cc_contact_timeline(%L)'] LOOP
+    IF pg_temp.as_user('plain', format(_w, _member))::text LIKE '%' || _hidden || '%' THEN RAISE EXCEPTION 'FAIL — % تدلّ على البلاغ', _w; END IF;
+  END LOOP;
+  PERFORM pg_temp.is('والمسؤول يرى الصفّين', jsonb_array_length(pg_temp.look('officer', 'sl-reports@example.test'))::text, '2');
+  RAISE NOTICE 'PASS — SL-8: من كتب من النموذج يُعثر عليه مقنّعاً، والعنوان الواحد معلَّم بلا دمج، والبلاغ لا يُعثر عليه';
 END $$;
 ROLLBACK TO sl;
 

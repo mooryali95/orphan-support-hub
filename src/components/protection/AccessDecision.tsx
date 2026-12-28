@@ -130,6 +130,7 @@ export function AccessDecision({
         <Textarea
           className="mt-3"
           rows={2}
+          aria-label="ملاحظة القرار (تصل صاحب الطلب)"
           placeholder="ملاحظة القرار (تصل صاحب الطلب)"
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -240,6 +241,7 @@ export function AccessDecision({
         <div className="mt-2 flex gap-2">
           <Textarea
             rows={2}
+            aria-label="اكتب سؤالاً أو توضيحاً"
             placeholder="اكتب سؤالاً أو توضيحاً…"
             value={reply}
             onChange={(e) => setReply(e.target.value)}

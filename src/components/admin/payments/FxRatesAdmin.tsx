@@ -11,6 +11,7 @@ import { useDataFn, useDataKey } from "@/lib/data-port";
 import { formatDate, isolate, riyadhToday } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getFxAdmin, setFxMaxAge, setFxRate, type AdminFxOverview } from "@/lib/fx.functions";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const COPY = defineCopy("components/admin/payments/FxRatesAdmin", {
   ar: {
@@ -163,7 +164,7 @@ export default function FxRatesAdmin() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <TableScroll label={t.title}>
               <table className="w-full text-sm">
                 <thead className="text-muted-foreground text-xs">
                   <tr>
@@ -199,7 +200,7 @@ export default function FxRatesAdmin() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
 
           {splitFxRates(overview.rates).seed.length > 0 && (

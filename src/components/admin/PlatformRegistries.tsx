@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { CountryPicker } from "@/components/geo/CountryPicker";
 import { countryName } from "@/lib/countries";
 import { listRegistry, upsertRegistry, type RegistryName } from "@/lib/inbox.functions";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 type Field = { key: string; label: string; type: "text" | "number" | "bool" | "status" };
 
@@ -112,7 +113,7 @@ function Registry({ table }: { table: RegistryName }) {
           />
         </div>
       )}
-      <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-card">
+      <TableScroll label={def.title} className="mt-3 rounded-xl border border-border bg-card">
         <table className="w-full min-w-[36rem] text-sm">
           <thead className="bg-secondary/60 text-xs text-muted-foreground">
             <tr>
@@ -197,7 +198,7 @@ function Registry({ table }: { table: RegistryName }) {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <Button
         size="sm"
         className="mt-2"

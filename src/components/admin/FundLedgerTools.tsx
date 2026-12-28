@@ -13,6 +13,7 @@ import {
 } from "@/lib/fund-allocations.functions";
 import { IMPORT_COLUMNS, IMPORT_MAX_BYTES, type ReportRow } from "@/lib/fund-import";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /**
  * استيراد التخصيص من كشوف المكاتب وتقريره (20261228121000). يُحمَّل كسولاً في تبويب التحويلات
@@ -359,7 +360,7 @@ function ReportPanel({ countries, admin }: { countries?: string[] | undefined; a
         <p className="text-small text-muted-foreground">{t.none}</p>
       )}
       {items.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-border">
+        <TableScroll label={t.reportTitle} className="rounded-2xl border border-border">
           <table className="w-full text-small">
             <thead>
               <tr className="text-start">
@@ -386,7 +387,7 @@ function ReportPanel({ countries, admin }: { countries?: string[] | undefined; a
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </section>
   );

@@ -34,6 +34,7 @@ import {
   type ReviewDecision,
   type ReviewItem,
 } from "@/lib/review-queue";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const COPY = defineCopy("components/admin/review/ReviewQueue", {
   ar: {
@@ -244,34 +245,36 @@ export function ReviewQueue({ country }: { country: string | null }) {
                 <SheetDescription>{risk(open.risk)}</SheetDescription>
               </SheetHeader>
               <div className="space-y-4 px-4">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-muted-foreground text-xs">
-                      <th scope="col" className="p-2 text-start font-semibold" />
-                      <th scope="col" className="p-2 text-start font-semibold">
-                        {t.before}
-                      </th>
-                      <th scope="col" className="p-2 text-start font-semibold">
-                        {t.after}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-border divide-y">
-                    {compareRows(open).map((r) => (
-                      <tr key={r.key} data-changed={r.changed ? "" : undefined}>
-                        <th scope="row" className="p-2 text-start font-semibold">
-                          {t[r.key]}
+                <TableScroll label={s.fields[open.field] ?? open.field}>
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-muted-foreground text-xs">
+                        <th scope="col" className="p-2 text-start font-semibold" />
+                        <th scope="col" className="p-2 text-start font-semibold">
+                          {t.before}
                         </th>
-                        <td className="p-2">
-                          <V v={r.before} />
-                        </td>
-                        <td className={r.changed ? "bg-warning/10 p-2" : "p-2"}>
-                          <V v={r.after} />
-                        </td>
+                        <th scope="col" className="p-2 text-start font-semibold">
+                          {t.after}
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-border divide-y">
+                      {compareRows(open).map((r) => (
+                        <tr key={r.key} data-changed={r.changed ? "" : undefined}>
+                          <th scope="row" className="p-2 text-start font-semibold">
+                            {t[r.key]}
+                          </th>
+                          <td className="p-2">
+                            <V v={r.before} />
+                          </td>
+                          <td className={r.changed ? "bg-warning/10 p-2" : "p-2"}>
+                            <V v={r.after} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableScroll>
                 {canSettle(open) ? (
                   <label className="block space-y-1">
                     <span className="text-sm font-semibold">{t.reason}</span>

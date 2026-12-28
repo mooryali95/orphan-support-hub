@@ -17,6 +17,7 @@ import {
   useCountryLabel,
   useWhen,
 } from "./ui";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /** عمر المفتوح الحرج بأربع فئات لكل دولة، ثم الأقدم أوّلاً بروابطه. */
 export function AgingSection({
@@ -40,7 +41,7 @@ export function AgingSection({
       {data.buckets.length === 0 ? (
         <Empty>{c.noCountries}</Empty>
       ) : (
-        <div className={cn(CARD, "relative overflow-x-auto")}>
+        <TableScroll label={c.agingTitle} className={CARD}>
           <table className="w-full min-w-[34rem] text-sm">
             <thead className="border-border border-b">
               <tr>
@@ -88,7 +89,7 @@ export function AgingSection({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <h4 className="mt-8 mb-3 text-base font-bold">{c.oldestTitle}</h4>

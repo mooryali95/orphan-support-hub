@@ -20,6 +20,7 @@ import { ALBANIA, REGIONS, SYSTEM } from "@/data/vision-demo";
 import { fundingPct, ranked as rankCities, recommend, totals } from "@/lib/vision-engine";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export const Route = createFileRoute("/vision/decision")({
   head: ({ match }) => {
@@ -365,7 +366,7 @@ function Regions() {
   return (
     <div>
       <h2 className="text-2xl font-bold">{c.regionsH}</h2>
-      <div className="mt-5 overflow-x-auto">
+      <TableScroll label={c.regionsH} className="mt-5">
         <table className="w-full min-w-[34rem] text-sm">
           <thead className="text-start text-xs text-ivory/60">
             <tr>
@@ -397,7 +398,7 @@ function Regions() {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

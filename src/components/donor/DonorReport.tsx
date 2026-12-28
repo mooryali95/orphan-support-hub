@@ -15,6 +15,7 @@ import { formatDate, formatMoney, formatMoneyTotals, totalsByCurrency } from "@/
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { entityTypeLabel } from "@/lib/plural";
 import { getDonorDashboard, getDonorPledges, useWorkspaceLabels } from "@/lib/workspaces.functions";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /**
  * تقرير الأثر للجهة المانحة، لمجلس إدارتها. يُطبع أو يُحفظ PDF من المتصفّح.
@@ -121,7 +122,7 @@ export function DonorReport({
             {c.empty}
           </p>
         ) : (
-          <div className="mt-6 overflow-x-auto">
+          <TableScroll label={c.byKind} className="mt-6">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
@@ -153,7 +154,7 @@ export function DonorReport({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         <footer className="mt-10 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">

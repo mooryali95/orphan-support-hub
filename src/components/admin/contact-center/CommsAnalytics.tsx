@@ -15,6 +15,7 @@ import {
 } from "@/lib/contact-center/analytics";
 import { getAnalytics } from "@/lib/contact-center/analytics.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const COPY = defineCopy("components/admin/contact-center/CommsAnalytics", {
   ar: {
@@ -337,7 +338,7 @@ function Table({
 }) {
   const rows = Array.isArray(children) ? children.filter(Boolean) : [children];
   return (
-    <div className="overflow-x-auto">
+    <TableScroll label={caption}>
       <table className="w-full text-sm">
         <caption className="mb-2 text-start font-bold">{caption}</caption>
         <thead>
@@ -361,6 +362,6 @@ function Table({
           )}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
