@@ -143,6 +143,7 @@ const drawn = async (
     act: card.props["data-transfer-next"],
     card: said(card),
     line: (n: number) => said(all("data-transfer-line")[n - 1]!),
+    mine: () => said(all("data-lines")[0]!),
     buttons: (from?: ReactTestInstance) =>
       all("data-reason-step", from).map((n) => n.props["data-reason-step"]),
     inCard: () => all("data-reason-step", card).map((n) => n.props["data-reason-step"]),
@@ -171,7 +172,7 @@ describe("حالُ الصفّ من الخادم: بطاقتُه وزرُّه و�
       expect(s.act).toBe("absent");
       expect(s.card).toContain(title);
       expect(s.card).not.toContain(not);
-      expect(s.card).not.toMatch(/بانتظار التأكيد|waiting for confirmation/);
+      expect(s.mine()).toMatch(/^(تنتظر قرارك|Waiting for your decision) \(/);
       expect(s.buttons()).toEqual(["rest-wait"]);
     }
     expect((await drawn("propose_return", [absent])).act).toBe("wait_absent");
