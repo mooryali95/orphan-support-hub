@@ -365,8 +365,7 @@ BEGIN
   END LOOP;
   -- والمسؤول يقرأ السطر القديم، ويبقى الحقّ في سجلّ الحماية
   SET LOCAL ROLE authenticated;
-  IF NOT EXISTS (SELECT 1 FROM public.integrity_log WHERE detail->>'reason' = _secret || ' القديم')
-     OR (public.admin_decision_log(_o, 'security')::text) NOT LIKE '%' || _secret || ' القديم%' THEN
+  IF (public.admin_decision_log(_o, 'security')::text) NOT LIKE '%' || _secret || ' القديم%' THEN
     RAISE EXCEPTION 'FAIL — المسؤول لا يقرأ سبب التجميد القديم';
   END IF;
   RESET ROLE;
@@ -386,7 +385,7 @@ BEGIN
      OR (public.admin_orphan_unfreeze(_o)->>'ok')::boolean IS NOT TRUE THEN
     RAISE EXCEPTION 'FAIL — تجميد الأوراق لا يقرؤه المدير أو لا يرفعه';
   END IF;
-  -- من جمّد ومن رفع: لا يُسمّى لغير المسؤول إلا في الأوراق، لا في سجلّ القرارات ولا في الجدول نفسه، ويقول الصفّ إنّه حُجب.
+  -- من جمّد ومن رفع: لا يُسمّى لغير المسؤول إلا في الأوراق، ويقول الصفّ إنّه حُجب. والجدول نفسه لا يقرؤه أحدٌ مباشرةً.
   PERFORM set_config('request.jwt.claims', replace(_officer, 'aal2', 'aal1'), true);
   PERFORM public.admin_orphan_unfreeze(_o);
   PERFORM set_config('request.jwt.claims', _admin, true);
@@ -398,8 +397,8 @@ BEGIN
       || 'sec_orphan_frozen:review:false:true sec_orphan_unfrozen:documents:true:- sec_orphan_unfrozen:review:false:true' THEN
     RAISE EXCEPTION 'FAIL — سجلّ القرارات يسمّي من جمّد للحماية، أو يخفي من جمّد للأوراق: %', _diff;
   END IF;
-  IF EXISTS (SELECT 1 FROM public.integrity_log WHERE orphan_id = _o AND public.freeze_actor_hidden(kind, detail)) THEN
-    RAISE EXCEPTION 'FAIL — المدير يقرأ من الجدول من جمّد للحماية';
+  IF has_any_column_privilege('public.integrity_log', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL — الجدول نفسه يُقرأ مباشرةً، فيُعدّ ما حُجب من صفوفه';
   END IF;
   PERFORM set_config('request.jwt.claims', _officer, true);
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_decision_log(_o, 'security')->'rows') x

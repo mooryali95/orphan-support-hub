@@ -53876,28 +53876,28 @@
    "hash": "e341905b1f79",
    "file": "src/lib/notification-text.ts"
   },
-  "notifications/kinds.kinds.other:guest_support:رُبط دعمك بحساب على كهاتين.body": {
+  "notifications/kinds.kinds.other:guest_support:رُبط دعمك بحساب.body": {
    "en": "It and what you paid are in My impact. If you were not the one who linked it, contact us.",
    "ar": "",
    "kind": "text",
    "hash": "f4d63e2022e2",
    "file": "src/lib/notification-text.ts"
   },
-  "notifications/kinds.kinds.other:guest_support:رُبط دعمك بحساب على كهاتين.title": {
+  "notifications/kinds.kinds.other:guest_support:رُبط دعمك بحساب.title": {
    "en": "Your support is linked to an account",
    "ar": "",
    "kind": "text",
    "hash": "e807a3e8d8dd",
    "file": "src/lib/notification-text.ts"
   },
-  "notifications/kinds.kinds.other:guest_support:رُبطت كفالتك بحساب على كهاتين.body": {
+  "notifications/kinds.kinds.other:guest_support:رُبطت كفالتك بحساب.body": {
    "en": "It and what you paid are in My impact. If you were not the one who linked it, contact us.",
    "ar": "",
    "kind": "text",
    "hash": "f4d63e2022e2",
    "file": "src/lib/notification-text.ts"
   },
-  "notifications/kinds.kinds.other:guest_support:رُبطت كفالتك بحساب على كهاتين.title": {
+  "notifications/kinds.kinds.other:guest_support:رُبطت كفالتك بحساب.title": {
    "en": "Your sponsorship is linked to an account",
    "ar": "",
    "kind": "text",

@@ -247,11 +247,11 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         title: "Amounts are waiting for their families",
         body: "In transfer {batch}, some amounts have not reached their families yet. The field organization has held them past the limit.",
       },
-      "other:guest_support:رُبطت كفالتك بحساب على كهاتين": {
+      "other:guest_support:رُبطت كفالتك بحساب": {
         title: "Your sponsorship is linked to an account",
         body: "It and what you paid are in My impact. If you were not the one who linked it, contact us.",
       },
-      "other:guest_support:رُبط دعمك بحساب على كهاتين": {
+      "other:guest_support:رُبط دعمك بحساب": {
         title: "Your support is linked to an account",
         body: "It and what you paid are in My impact. If you were not the one who linked it, contact us.",
       },
@@ -329,7 +329,9 @@ export function localizeNotification<
   if (locale === "ar" || !ARABIC.test(`${n.title} ${n.body ?? ""}`)) return n;
   const c = copyOf(NOTIFICATION_TEXT_COPY, locale as Locale);
   const event = `${n.kind}:${n.entity ?? ""}`;
-  const text: Text = c.kinds[`${event}:${n.title}`] ?? c.kinds[event] ?? c.kinds[n.kind] ?? c.other;
+  // «… بحساب على <اسم المنصّة>»: المفتاح بلا الاسم، فاسمها في src/config وحده.
+  const title = n.title.replace(/ على \S+$/, "");
+  const text: Text = c.kinds[`${event}:${title}`] ?? c.kinds[event] ?? c.kinds[n.kind] ?? c.other;
   const [amount, second] = amountsIn(n.body ?? "");
   const month = dateIn(n.body ?? "", locale, "month");
   // القاعدة تقولها بصيغتين: «ولن يُخصم منك شيء» و«ولن نحصّل عنه شيئاً».
