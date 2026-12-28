@@ -49,6 +49,7 @@ CREATE TEMP TABLE cp_money (ref TEXT PRIMARY KEY, src UUID, kid UUID, what TEXT)
 CREATE TEMP TABLE cp_was (s UUID PRIMARY KEY);
 CREATE TEMP TABLE cp_ok (op TEXT PRIMARY KEY, n INTEGER);
 
+-- عددٌ من البذرة وحدها. وفي `ORDER BY` يُؤخذ مرّةً واحدة بـ`(SELECT …)`: لكلّ صفٍّ عددٌ يجعل البذرة تختلف باختلاف خطّة القاعدة.
 CREATE FUNCTION pg_temp.rnd(_n INTEGER) RETURNS integer LANGUAGE plpgsql AS $$
 DECLARE _k INTEGER := current_setting('cp.k')::int + 1;
 BEGIN
@@ -139,13 +140,13 @@ BEGIN
     INSERT INTO pg_temp.cp_req SELECT count(*) + 1, _t::uuid, _who, _kid, _n, _seen, (SELECT type = 'one_time' FROM public.sponsorships WHERE id = _t::uuid) FROM pg_temp.cp_req RETURNING * INTO _r;
     RETURN 'ر' || _r.n || ' ' || _who || ' ' || _n || ' رأى ' || _seen;
   WHEN 'card', 'bank' THEN
-    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status = 'pending_payment' ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, pg_temp.rnd(1000)) LIMIT 1;
+    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status = 'pending_payment' ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _r.n IS NULL THEN RETURN '-'; END IF;
     _t := pg_temp.open_door(_r, _op); RETURN CASE WHEN _t = 'ok' THEN '' ELSE '-' END || 'ر' || _r.n || ' ' || _t;
   WHEN 'charge', 'charge_late' THEN
     -- صفحةٌ فُتحت يوماً ودُفعت: الآن ولو انقضى حجزها، أو في يومها ولم يصل خبرُه إلا الآن.
     SELECT r.*, d.n AS d, d.at, d.src AS page INTO _x FROM pg_temp.cp_req r JOIN public.sponsorship_payments p ON p.sponsorship_id = r.s JOIN pg_temp.cp_door d ON d.src = p.id AND d.kind = 'card'
-     WHERE p.status IN ('pending', 'failed') AND d.at > now() - interval '6 days' AND NOT EXISTS (SELECT 1 FROM pg_temp.cp_money m WHERE m.ref = 'ch' || d.n) ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(d.n::text, pg_temp.rnd(1000)) LIMIT 1;
+     WHERE p.status IN ('pending', 'failed') AND d.at > now() - interval '6 days' AND NOT EXISTS (SELECT 1 FROM pg_temp.cp_money m WHERE m.ref = 'ch' || d.n) ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(d.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _x.n IS NULL THEN RETURN '-'; END IF;
     SELECT * INTO _r FROM pg_temp.cp_req WHERE n = _x.n;
     _at := CASE _op WHEN 'charge' THEN now() ELSE LEAST(_x.at + make_interval(hours => pg_temp.rnd(24)), now()) END; _t := 'ch' || _x.d;
@@ -157,7 +158,7 @@ BEGIN
     RETURN 'ر' || _r.n || ' ' || _t || CASE WHEN _back THEN ' يُردّ' ELSE ' قُيّد' END;
   WHEN 'record' THEN
     -- حوّل ثم سُجّل: لأيّ طلبٍ لم يبدأ، أُعلن له تحويلٌ أو لا.
-    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s WHERE s.started_at IS NULL AND NOT EXISTS (SELECT 1 FROM pg_temp.cp_money m WHERE m.ref = 'BK-' || r.n) ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, pg_temp.rnd(1000)) LIMIT 1;
+    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s WHERE s.started_at IS NULL AND NOT EXISTS (SELECT 1 FROM pg_temp.cp_money m WHERE m.ref = 'BK-' || r.n) ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _r.n IS NULL THEN RETURN '-'; END IF;
     _j := pg_temp.fo_as(pg_temp.who('a1'), format('confirm_manual_transfer(%L, %s, %L, %L, %L)', _r.s, _r.amount, 'USD', public.transfer_today(), 'BK-' || _r.n));
     IF _j->>'state' IS DISTINCT FROM 'recorded' THEN
@@ -168,7 +169,7 @@ BEGIN
       PERFORM pg_temp.broken('ج تحويلٌ لا يُسجَّل', 'ر' || _r.n || ' ' || _j::text); END IF;
     RETURN 'ر' || _r.n;
   WHEN 'confirm', 'withdraw' THEN
-    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.manual_transfer_recordings m ON m.sponsorship_id = r.s ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, pg_temp.rnd(1000)) LIMIT 1;
+    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.manual_transfer_recordings m ON m.sponsorship_id = r.s ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _r.n IS NULL THEN RETURN '-'; END IF;
     IF _op = 'withdraw' THEN
       _j := pg_temp.fo_as(pg_temp.who(pg_temp.one('a1', 'a2')), format('admin_transfer_recording_withdraw(%L, %L)', _r.s, 'سُجّل على غير صاحبه'));
@@ -176,21 +177,21 @@ BEGIN
       RETURN 'ر' || _r.n; END IF;
     PERFORM pg_temp.confirm(_r); RETURN 'ر' || _r.n || ' ' || (SELECT what FROM pg_temp.cp_money WHERE ref = 'BK-' || _r.n);
   WHEN 'end' THEN
-    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status = 'pending_payment' ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, pg_temp.rnd(1000)) LIMIT 1;
+    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status = 'pending_payment' ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _r.n IS NULL THEN RETURN '-'; END IF;
     _t := pg_temp.code(pg_temp.fo_as(pg_temp.who('a2'), format('admin_request_end(%L, %L)', _r.s, 'لم يصل شيء')));
     IF _t = 'page_open' AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments WHERE sponsorship_id = _r.s AND status = 'pending' AND provider = 'fake')
        OR _t = 'money_recorded' AND NOT EXISTS (SELECT 1 FROM public.manual_transfer_recordings WHERE sponsorship_id = _r.s) OR _t NOT IN ('ok', 'page_open', 'money_recorded') THEN PERFORM pg_temp.broken('ج لا يُنهى', 'ر' || _r.n || ' ' || _t); END IF;
     RETURN CASE WHEN _t = 'ok' THEN '' ELSE '-' END || 'ر' || _r.n || ' ' || _t;
   WHEN 'cancel' THEN
-    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status IN ('pending_payment', 'active', 'paused') ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, pg_temp.rnd(1000)) LIMIT 1;
+    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status IN ('pending_payment', 'active', 'paused') ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _r.n IS NULL THEN RETURN '-'; END IF;
     _t := pg_temp.fo_as(pg_temp.who(_r.who), format('sponsor_cancel_sponsorship(%L)', _r.s))->>'status';
     RETURN CASE WHEN _t IS NULL THEN '-' ELSE '' END || 'ر' || _r.n || ' ' || COALESCE(_t, 'مجدوَل');
   WHEN 'need' THEN
     _n := pg_temp.one('50', '60', '100', '150')::numeric; UPDATE public.orphans SET monthly_need = _n WHERE id = _kid; RETURN 'حاجة ' || (SELECT n FROM pg_temp.cp_kid WHERE id = _kid) || ' ' || _n;
   WHEN 'amount' THEN
-    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status IN ('pending_payment', 'active') AND s.provider_subscription_id IS NULL AND NOT r.once ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, pg_temp.rnd(1000)) LIMIT 1;
+    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status IN ('pending_payment', 'active') AND s.provider_subscription_id IS NULL AND NOT r.once ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _r.n IS NULL THEN RETURN '-'; END IF;
     _n := pg_temp.one('30', '60', '100')::numeric; _seen := (SELECT amount FROM public.sponsorships WHERE id = _r.s);
     _back := _n > _seen AND _n - GREATEST(pg_temp.need_of(_r.kid) - pg_temp.others(_r.kid, pg_temp.who(_r.who), NULL), 0) >= 1;
@@ -209,14 +210,14 @@ BEGIN
     RETURN 'ض' || _g.n || ' ' || _t;
   WHEN 'guest_pay', 'guest_late' THEN
     SELECT g.*, d.at INTO _x FROM pg_temp.cp_guest g JOIN public.guest_supports s ON s.id = g.g JOIN pg_temp.cp_door d ON d.src = g.g
-     WHERE s.status IN ('pending_payment', 'cancelled') AND s.paid_at IS NULL AND d.at > now() - interval '6 days' ORDER BY g.n::text = current_setting('cp.want') DESC, hashtextextended(g.n::text, pg_temp.rnd(1000)) LIMIT 1;
+     WHERE s.status IN ('pending_payment', 'cancelled') AND s.paid_at IS NULL AND d.at > now() - interval '6 days' ORDER BY g.n::text = current_setting('cp.want') DESC, hashtextextended(g.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _x.n IS NULL THEN RETURN '-'; END IF;
     SELECT * INTO _g FROM pg_temp.cp_guest WHERE n = _x.n;
     _at := CASE _op WHEN 'guest_pay' THEN now() ELSE LEAST(_x.at + make_interval(hours => pg_temp.rnd(24)), now()) END;
     PERFORM pg_temp.guest_pay(_g, _at);
     RETURN 'ض' || _g.n || ' ' || (SELECT what FROM pg_temp.cp_money WHERE ref = 'gpay-' || _g.g);
   WHEN 'claim' THEN
-    SELECT g.* INTO _g FROM pg_temp.cp_guest g JOIN public.guest_supports s ON s.id = g.g AND s.status = 'paid' JOIN pg_temp.cp_who w ON g.email = 'cp-' || w.tag || '@example.test' ORDER BY g.n::text = current_setting('cp.want') DESC, hashtextextended(g.n::text, pg_temp.rnd(1000)) LIMIT 1;
+    SELECT g.* INTO _g FROM pg_temp.cp_guest g JOIN public.guest_supports s ON s.id = g.g AND s.status = 'paid' JOIN pg_temp.cp_who w ON g.email = 'cp-' || w.tag || '@example.test' ORDER BY g.n::text = current_setting('cp.want') DESC, hashtextextended(g.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _g.n IS NULL THEN RETURN '-'; END IF;
     _j := pg_temp.fo_as((SELECT id FROM pg_temp.cp_who WHERE 'cp-' || tag || '@example.test' = _g.email), format('claim_guest_support(%L)', pg_temp.fo_token(_g.g)));
     IF COALESCE((_j->>'ok')::boolean, false) IS NOT TRUE THEN PERFORM pg_temp.broken('ج ضيفٌ دفع ولا يُربط', 'ض' || _g.n || ' ' || _j::text); END IF;
@@ -376,8 +377,8 @@ CREATE FUNCTION pg_temp.settle() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _r pg_temp.cp_req; _i RECORD; _j JSONB; _t TEXT;
 BEGIN
   PERFORM set_config('cp.log', current_setting('cp.log') || ' | الختام', true);
-  FOR _r IN SELECT r.* FROM pg_temp.cp_req r JOIN public.manual_transfer_recordings m ON m.sponsorship_id = r.s ORDER BY r.n LOOP PERFORM pg_temp.confirm(_r); END LOOP;
-  PERFORM pg_temp.check_all();
+  FOR _r IN SELECT r.* FROM pg_temp.cp_req r JOIN public.manual_transfer_recordings m ON m.sponsorship_id = r.s ORDER BY r.n LOOP
+    PERFORM pg_temp.confirm(_r), pg_temp.check_all(); END LOOP;
   FOR _i IN SELECT i.*, r.n AS req FROM public.money_issues i JOIN pg_temp.cp_req r ON r.s = i.sponsorship_id WHERE i.status = 'open' AND i.kind IN ('refund_due', 'charge_after_end') ORDER BY r.n, i.kind LOOP
     IF _i.kind = 'charge_after_end' THEN PERFORM public.mark_provider_payment(_i.sponsorship_id, 'fake', _i.provider_payment_id, NULL, 'refunded', _i.amount, 'eb' || _i.provider_payment_id, 'rb' || _i.provider_payment_id, _i.currency);
     ELSE
