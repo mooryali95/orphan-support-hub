@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { formatMoneyPaid } from "@/lib/format";
+import type { MyRequest } from "@/lib/sponsorships.functions";
 
 /**
  * سجلّ الكفالة، ومراجعة رسائل الكفلاء.
@@ -31,10 +33,18 @@ export type LedgerMonth = {
   payment_status: "pending" | "paid" | "failed" | "refunded" | "disputed" | null;
   delivery_status: "scheduled" | "transferred" | "delivered" | null;
   delivered_at: string | null;
+  /** مالٌ وصل فيه ولم يُقيَّد له: قدرُه وأين صار. فلا يُقال «تعذّر الدفع» وهو عندنا. */
+  arrived?: Arrived[] | null | undefined;
   /** إيصال الشهر: بصمةٌ قصيرة لحقائقه (null للقادم أو ما لم يحدث فيه شيء). */
   receipt?: string | null;
   /** فواتير الشهر، كلٌّ مربوطةٌ بمعاملتها لدى المزوّد. */
   payments?: LedgerPayment[];
+};
+
+export type Arrived = {
+  state: Extract<MyRequest["state"], "checking" | "returning" | "returned">;
+  amount: number;
+  currency: string;
 };
 
 export type LedgerPayment = {
@@ -115,6 +125,8 @@ export type SponsorshipLedger = {
     /** ملفٌّ مثبّت: لا يُحذف ولا تتغيّر هويته إلا بطلبٍ رسمي بموافقتين. */
     locked?: boolean;
   };
+  /** طلبٌ لم تبدأ به كفالة: حالُه نفسُها في القائمة (`my_requests`). ولا شهور له: `monthsOf`. */
+  request?: MyRequest | null;
   months: LedgerMonth[];
   /** `paid` صافي ما رُدّ. */
   totals: {
@@ -136,6 +148,13 @@ export type SponsorshipLedger = {
  */
 export const tellsTransfer = (l: Pick<SponsorshipLedger, "country_open">): boolean =>
   l.country_open !== false;
+
+/**
+ * شهور كفالةٍ بدأت. طلبٌ لم يبدأ له جملةٌ واحدة تقول حاله (`RequestLine`)، وصفُّ دفعته «متعثّر» أو
+ * «معلّق» بجانبها خبرٌ ثانٍ يخالفها. وما دُفع منه ورُدّ يبقى في كشف السنة بفواتيره.
+ */
+export const monthsOf = (l: Pick<SponsorshipLedger, "months" | "request">): LedgerMonth[] =>
+  l.request ? [] : l.months;
 
 export type PendingMessage = {
   sponsorship_id: string;
@@ -185,6 +204,22 @@ export const MESSAGE_STATUS_LABELS: Record<
   approved: "وصلت رسالتك",
   rejected: "لم تُعتمد رسالتك — راجعتها الجهة الميدانية حمايةً للطفل",
 };
+
+const ARRIVED = {
+  ar: {
+    checking: (a: string) => `وصل ${a} بغير عملة كفالتك ونراجعه.`,
+    returning: (a: string) => `وصل ${a} ولم يُحسب لهذا الشهر. سنرده إليك.`,
+    returned: (a: string) => `وصل ${a} ولم يُحسب لهذا الشهر، ورُدّ إليك.`,
+  },
+  en: {
+    checking: (a: string) =>
+      `${a} arrived in a different currency from your sponsorship and we are reviewing it.`,
+    returning: (a: string) =>
+      `${a} arrived and was not counted for this month. We will return it to you.`,
+    returned: (a: string) =>
+      `${a} arrived, was not counted for this month, and was returned to you.`,
+  },
+} as const;
 
 const MONTH_STATE = {
   ar: {
@@ -241,6 +276,13 @@ export function handedOf(
   return cents.size ? [...cents].map(([currency, n]) => ({ amount: n / 100, currency })) : null;
 }
 
+/** ما وصل في الشهر ولم يُقيَّد له، بجملةٍ واحدة على كلّ شاشة؛ ولا شيء حين لا شيء. */
+export function arrivedLine(m: Pick<LedgerMonth, "arrived">, locale: string): string | null {
+  const t = locale === "en" ? ARRIVED.en : ARRIVED.ar;
+  if (!m.arrived?.length) return null;
+  return m.arrived.map((a) => t[a.state](formatMoneyPaid(a.amount, a.currency, locale))).join(" ");
+}
+
 /** حالة الشهر بجملةٍ واحدة يفهمها الكافل، بلغة الواجهة. */
 export function monthState(
   m: LedgerMonth,
@@ -255,6 +297,8 @@ export function monthState(
   if (m.delivery_status === "delivered") return { label: t.delivered, tone: "done" };
   if (m.delivery_status === "transferred") return { label: t.transferred, tone: "progress" };
   if (m.paid > 0) return { label: told ? t.paid : t.paidOnly, tone: "progress" };
+  const arrived = arrivedLine(m, locale);
+  if (arrived) return { label: arrived, tone: "wait" };
   if (m.payment_status === "failed") return { label: t.failed, tone: "issue" };
   if (m.payment_status === "refunded") return { label: t.refunded, tone: "wait" };
   return { label: t.waiting, tone: "wait" };

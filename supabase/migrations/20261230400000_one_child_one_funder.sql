@@ -13,10 +13,11 @@
 -- ═══ ١. الأماكن على الطفل ═══
 
 ALTER TABLE public.sponsorship_payments ADD COLUMN held_until TIMESTAMPTZ, ADD COLUMN need_seen NUMERIC(12,2);
-ALTER TABLE public.guest_supports ADD COLUMN held_until TIMESTAMPTZ;
+ALTER TABLE public.guest_supports ADD COLUMN held_until TIMESTAMPTZ, ADD COLUMN need_seen NUMERIC(12,2);
 COMMENT ON COLUMN public.sponsorship_payments.held_until IS 'إلى متى يحجز هذا الطلب مكانه على الطفل. يُكتب عند الفتح وحده؛ فارغٌ: فُتح ولا يحجز.';
 COMMENT ON COLUMN public.sponsorship_payments.need_seen IS 'حاجة الطفل الشهرية يوم فُتحت الصفحة: عليها يُحكم في مالٍ دُفع داخل حجزه.';
 COMMENT ON COLUMN public.guest_supports.held_until IS 'إلى متى تحجز صفحة الضيف المفتوحة الطفل. يُكتب عند الفتح وحده.';
+COMMENT ON COLUMN public.guest_supports.need_seen IS 'حاجة الطفل الشهرية يوم فُتحت الصفحة: ما زاد عنها اختاره، وما نقصت بعده يُقال له عند ربطه.';
 CREATE INDEX idx_payments_held ON public.sponsorship_payments (held_until) WHERE status = 'pending' AND held_until IS NOT NULL;
 CREATE INDEX idx_guest_supports_held ON public.guest_supports (orphan_id, held_until) WHERE held_until IS NOT NULL;
 CREATE INDEX idx_guest_supports_device_held ON public.guest_supports (ip_hash) WHERE status = 'pending_payment' AND held_until IS NOT NULL;
@@ -179,15 +180,26 @@ END $$;
 CREATE TRIGGER hold_child_place BEFORE INSERT ON public.sponsorship_payments
   FOR EACH ROW WHEN (NEW.status = 'pending') EXECUTE FUNCTION public.hold_child_place();
 
+-- نقصت الحاجة بعد أن اختار مبلغه: الكفالة باقية، والزيادة تُقال له. جملةٌ واحدة للعضو والضيف.
+CREATE FUNCTION public.need_fell_notice(_sponsorship uuid, _sponsor uuid, _orphan uuid, _over numeric) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT public.notify(_sponsor, 'other', 'كفالتك أكبر من حاجة الطفل الآن',
+    'نقصت حاجة الطفل الشهرية بعد أن اخترت مبلغك، فزادت كفالتك عنها بـ' || public.notice_amount(_over, (SELECT o.currency FROM public.orphans o WHERE o.id = _orphan))
+      || ' في الشهر. الكفالة باقية كما بدأتها، ولك أن تنهيها من صفحتها متى شئت.',
+    '/sponsorships/' || _sponsorship, 'sponsorship_need_fell', _sponsorship);
+$$;
+
 -- الزيادة على ما بقي تُحسب من القرار نفسه. وما أرسله الطلب في `excess_at_creation` هو ما رآه صاحبه: ما زاد عليه
 -- لأن غيره سبقه بينهما لا يُحسب عليه اختياراً. ومن حجزه غيرُه الآن لا يُسجَّل عليه طلب.
 CREATE OR REPLACE FUNCTION public.mark_sponsorship_excess()
  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
-DECLARE _mine TEXT[] := ARRAY['u:' || NEW.sponsor_id, 'g:' || current_setting('kahatayn.paid_guest_claim', true)];
+DECLARE _guest TEXT := NULLIF(current_setting('kahatayn.paid_guest_claim', true), '');
+        _mine TEXT[] := ARRAY['u:' || NEW.sponsor_id, 'g:' || _guest];
         _room NUMERIC; _over NUMERIC;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.orphans WHERE id = NEW.orphan_id AND currency = NEW.currency) THEN RETURN NEW; END IF;
-  _room := public.child_room(NEW.orphan_id, _mine);
+  -- من دفع (ضيفٌ يربط) لا يزاحمه من فتح صفحةً ولم يدفع.
+  _room := public.child_room(NEW.orphan_id, _mine, _guest IS NOT NULL);
   _over := GREATEST(NEW.amount - _room, 0);
   IF _over < public.pay_unit(NEW) THEN _over := 0; END IF;
   IF NEW.status = 'pending_payment' AND NEW.type IN ('monthly', 'partial') AND _over > 0 THEN
@@ -198,6 +210,10 @@ BEGIN
   END IF;
   NEW.exceeds_gap := _over > 0;
   NEW.excess_at_creation := _over;
+  -- والضيف يربط بعد أيامٍ من دفعه: ما زاد عمّا رآه حين دفع يُقال له كما يُقال للعضو (`request_started`).
+  IF _guest IS NOT NULL AND _over - (SELECT GREATEST(NEW.amount - g.need_seen, 0) FROM public.guest_supports g WHERE g.id = _guest::uuid) >= public.pay_unit(NEW) THEN
+    PERFORM public.need_fell_notice(NEW.id, NEW.sponsor_id, NEW.orphan_id, _over);
+  END IF;
   RETURN NEW;
 END $function$;
 
@@ -294,6 +310,7 @@ BEGIN
   END IF;
   UPDATE public.guest_supports
      SET provider = _provider, provider_checkout_id = NULLIF(_checkout_id, ''), held_until = _until,
+         need_seen = (SELECT o.monthly_need FROM public.orphans o WHERE o.id = _g.orphan_id),
          route_method = COALESCE(_method, route_method), route_version = COALESCE(_route_version, route_version), updated_at = now()
    WHERE id = _guest AND status = 'pending_payment';
 END $function$;
@@ -351,10 +368,7 @@ BEGIN
   _over := public.request_amount(_s) - public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id], true);
   IF _over = 'Infinity' OR _over - COALESCE(_s.excess_at_creation, 0) < public.pay_unit(_s) THEN RETURN; END IF;
   UPDATE public.sponsorships SET exceeds_gap = true, excess_at_creation = _over WHERE id = _sponsorship;
-  PERFORM public.notify(_s.sponsor_id, 'other', 'كفالتك أكبر من حاجة الطفل الآن',
-    'نقصت حاجة الطفل الشهرية قبل أن تصل دفعتك، فزادت كفالتك عنها بـ' || public.notice_amount(_over, (SELECT o.currency FROM public.orphans o WHERE o.id = _s.orphan_id))
-      || ' في الشهر. الكفالة جارية كما بدأتها، ولك أن تنهيها من صفحتها متى شئت.',
-    '/sponsorships/' || _sponsorship, 'sponsorship_need_fell', _sponsorship);
+  PERFORM public.need_fell_notice(_sponsorship, _s.sponsor_id, _s.orphan_id, _over);
 END $$;
 
 -- التحويل: يُنتظر ما أعلنه صاحبه أو سجّله مدير، ولو كانت لطلبه صفحةُ بطاقةٍ قبله.
@@ -538,36 +552,77 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
     FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id CROSS JOIN LATERAL public.request_fit(s) f WHERE s.id = _sponsorship;
 $$;
 
--- طلباتي التي لم تبدأ: حالٌ واحدة لكلٍّ منها، يقرؤها «أثري» وصفحة الطلب وصفحة العودة من الدفع.
-CREATE FUNCTION public.my_requests() RETURNS jsonb
+-- مالٌ وصل على كفالةٍ أو طلبٍ ولم يُقيَّد: قدرُه وأين صار، بشهره. منه جملةُ الطلب وسطرُ الشهر في السجلّ معاً، فلا يقول
+-- أحدهما «وصل» والآخر «تعذّر الدفع».
+CREATE FUNCTION public.refused_money(_sponsorship uuid) RETURNS TABLE(month text, state text, amount numeric, currency text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT COALESCE(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', s.id, 'orphan_id', s.orphan_id,
-           'state', CASE WHEN c.id IS NOT NULL THEN CASE WHEN c.kind = 'currency_mismatch' THEN 'checking' WHEN c.status = 'open' THEN 'returning' ELSE 'returned' END
+  SELECT m.detail->>'month', x.state, sum(m.amount), m.currency
+    FROM public.money_issues m
+   CROSS JOIN LATERAL (SELECT CASE WHEN m.kind = 'currency_mismatch' THEN 'checking' WHEN m.status = 'open' THEN 'returning' ELSE 'returned' END AS state) x
+   WHERE m.sponsorship_id = _sponsorship AND (m.kind = 'charge_after_end' OR (m.kind = 'currency_mismatch' AND m.status = 'open'))
+   GROUP BY 1, 2, 4;
+$$;
+CREATE INDEX idx_money_issues_refused ON public.money_issues (sponsorship_id) WHERE kind IN ('charge_after_end', 'currency_mismatch');
+
+-- حالُ طلبٍ لم يبدأ: واحدةٌ له أينما فُتح. لا شاشةَ تستنتجها من صفوف دفعه.
+CREATE FUNCTION public.request_state(_s public.sponsorships) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT jsonb_strip_nulls(jsonb_build_object('id', _s.id, 'orphan_id', _s.orphan_id,
+           'state', CASE WHEN c.state IS NOT NULL THEN c.state
                          WHEN b.paid > 0 THEN CASE WHEN b.back < b.paid THEN 'returning' ELSE 'returned' END
                          -- ومن ألغى طلبه وتحويلُه عندنا لم ينته أمره بعد.
                          WHEN w.sponsorship_id IS NOT NULL THEN 'recorded'
-                         WHEN s.status <> 'pending_payment' THEN 'ended'
-                         WHEN NOT public.golden_accepts_new_support(s.orphan_id) THEN 'review'
+                         WHEN _s.status <> 'pending_payment' THEN 'ended'
+                         WHEN NOT public.golden_accepts_new_support(_s.orphan_id) THEN 'review'
                          WHEN f.code = 'child_taken' THEN 'taken' WHEN f.code <> 'ok' THEN 'too_big'
-                         WHEN NOT public.transfer_support_open(s.orphan_id) THEN 'not_open' ELSE 'may_pay' END,
+                         WHEN NOT public.transfer_support_open(_s.orphan_id) THEN 'not_open' ELSE 'may_pay' END,
            'room', CASE WHEN f.code = 'request_too_big' THEN f.room END, 'need_currency', o.currency,
            'announced', CASE WHEN p.manual THEN true END, 'held_until', p.held_until, 'page_until', p.page_until,
            'amount', COALESCE(c.amount, b.paid), 'currency', COALESCE(c.currency, b.currency)))
-           ORDER BY s.created_at DESC, s.id), '[]'::jsonb)
-    FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
-   CROSS JOIN LATERAL public.request_fit(s) f
-    LEFT JOIN public.manual_transfer_recordings w ON w.sponsorship_id = s.id
-    LEFT JOIN LATERAL (SELECT m.id, m.kind, m.status, m.amount, m.currency FROM public.money_issues m
-                        WHERE m.sponsorship_id = s.id AND (m.kind = 'charge_after_end' OR (m.kind = 'currency_mismatch' AND m.status = 'open'))
-                        ORDER BY m.status = 'open' DESC, m.created_at DESC LIMIT 1) c ON true
+    FROM public.orphans o
+   CROSS JOIN LATERAL public.request_fit(_s) f
+    LEFT JOIN public.manual_transfer_recordings w ON w.sponsorship_id = _s.id
+    LEFT JOIN LATERAL (SELECT r.state, sum(r.amount) AS amount, r.currency FROM public.refused_money(_s.id) r
+                        GROUP BY 1, 3 ORDER BY r.state = 'returned', r.state, 2 DESC, 3 LIMIT 1) c ON true
     LEFT JOIN LATERAL (SELECT sum(y.amount) AS paid, sum(CASE WHEN y.status = 'refunded' THEN y.amount ELSE y.refunded_amount END) AS back, min(y.currency) AS currency
-                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = s.id AND y.status IN ('paid', 'refunded', 'disputed')) b ON true
+                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = _s.id AND y.status IN ('paid', 'refunded', 'disputed')) b ON true
     LEFT JOIN LATERAL (SELECT bool_or(COALESCE(y.provider, 'manual') = 'manual') AS manual, max(y.held_until) FILTER (WHERE y.held_until > now()) AS held_until,
                               max(y.created_at) FILTER (WHERE COALESCE(y.provider, 'manual') <> 'manual') + public.child_hold_for('card') AS page_until
-                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = s.id AND y.status = 'pending') p ON true
-   WHERE s.sponsor_id = auth.uid() AND s.started_at IS NULL
+                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = _s.id AND y.status = 'pending') p ON true
+   WHERE o.id = _s.orphan_id AND _s.started_at IS NULL AND (_s.status = 'pending_payment' OR _s.status = 'cancelled');
+$$;
+
+-- طلباتي كلّها، للقوائم وصفحة الطلب وصفحة العودة من الدفع. والسجلّ يحمل الحال نفسها لطلبه.
+CREATE FUNCTION public.my_requests() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT COALESCE(jsonb_agg(x.r ORDER BY s.created_at DESC, s.id), '[]'::jsonb)
+    FROM public.sponsorships s CROSS JOIN LATERAL (SELECT public.request_state(s) AS r) x
+   WHERE s.sponsor_id = auth.uid() AND s.started_at IS NULL AND x.r IS NOT NULL
      AND (s.status = 'pending_payment' OR s.created_at > now() - interval '1 year');
 $$;
+
+DO $patch$
+DECLARE _x RECORD; _def TEXT := pg_get_functiondef('public.sponsorship_ledger(uuid)'::regprocedure);
+BEGIN
+  FOR _x IN SELECT * FROM (VALUES
+    ($a$             t.status AS delivery_status, t.delivered_at
+        FROM$a$, $b$             t.status AS delivery_status, t.delivered_at, a.arrived
+        FROM$b$),
+    ($a$        LEFT JOIN LATERAL public.sponsorship_month_transfer(_s.id, g.m::date) t ON true$a$,
+     $b$        LEFT JOIN LATERAL public.sponsorship_month_transfer(_s.id, g.m::date) t ON true
+        -- ومالٌ وصل فيه ولم يُقيَّد: الشهر لا يقول «تعذّر الدفع» وحده.
+        LEFT JOIN (SELECT r.month, jsonb_agg(jsonb_build_object('state', r.state, 'amount', r.amount, 'currency', r.currency) ORDER BY r.state = 'returned', r.state, r.currency) AS arrived
+                     FROM public.refused_money(_s.id) r GROUP BY 1) a ON a.month = to_char(g.m, 'YYYY-MM')$b$),
+    ($a$    'country_open', public.transfer_country_open(_o.country_code),
+    'sponsorship',$a$, $b$    'country_open', public.transfer_country_open(_o.country_code),
+    -- طلبٌ لم تبدأ به كفالة: حالُه، وليس لها شهورٌ تُعدّ.
+    'request', public.request_state(_s),
+    'sponsorship',$b$)) v(old, new) LOOP
+    IF length(_def) - length(replace(_def, _x.old, '')) <> length(_x.old) THEN RAISE EXCEPTION 'patch failed: sponsorship_ledger %', left(_x.old, 60); END IF;
+    _def := replace(_def, _x.old, _x.new);
+  END LOOP;
+  EXECUTE _def;
+END $patch$;
 
 -- ═══ ٦. القوائم والخارطة والاقتراح ═══
 
@@ -697,9 +752,9 @@ END $backfill$;
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
   public.children_held(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
-  public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.transfer_recordable(public.sponsorships),
+  public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
-  public.request_door(uuid), public.my_requests() FROM PUBLIC, anon, authenticated;
+  public.request_door(uuid), public.refused_money(uuid), public.request_state(public.sponsorships), public.my_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_offer(uuid, text) TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.my_requests(), public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers() TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.request_door(uuid) TO service_role;

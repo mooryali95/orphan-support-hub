@@ -185,8 +185,8 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "other:sponsorship_need_fell": {
         title: "Your sponsorship is now more than the child needs",
-        body: "The child's monthly need fell before your payment arrived, so your sponsorship is {amount} a month above it. It is running as you started it, and you can end it from its page whenever you like.",
-        bare: "The child's monthly need fell before your payment arrived, so your sponsorship is above it. It is running as you started it, and you can end it from its page whenever you like.",
+        body: "The child's monthly need fell after you chose your amount, so your sponsorship is {amount} a month above it. It stays as you started it, and you can end it from its page whenever you like.",
+        bare: "The child's monthly need fell after you chose your amount, so your sponsorship is above it. It stays as you started it, and you can end it from its page whenever you like.",
       },
       "other:transfer_moved": {
         title: "Some months wait for your answer before they are sent",

@@ -319,13 +319,15 @@ describe("notification text per recipient locale", () => {
       "other:sponsorship_hold_refund",
     ]);
     expect(stopped).toHaveLength(stop.match(/notify\(/g)!.length);
-    // كافلٌ واحد لكلّ جزء: تحويلٌ سبق صاحبَه غيرُه، وآخر لا ينتظره طلب، وطلبٌ أغلقته الإدارة، وحاجةٌ نقصت قبل الدفع.
+    // كافلٌ واحد لكلّ جزء: تحويلٌ سبق صاحبَه غيرُه، وآخر لا ينتظره طلب، وطلبٌ أغلقته الإدارة، وحاجةٌ نقصت بعد أن اختار مبلغه.
     const funder = readFileSync(
       "supabase/migrations/20261230400000_one_child_one_funder.sql",
       "utf8",
     );
     const told = [
-      ...funder.matchAll(/notify\(_s\.sponsor_id, '(\w+)',[^;]*?\|\| _sponsorship, '(\w+)'/g),
+      ...funder.matchAll(
+        /notify\(_s(?:\.sponsor_id|ponsor), '(\w+)',[^;]*?\|\| _sponsorship, '(\w+)'/g,
+      ),
     ].map((m) => `${m[1]}:${m[2]}`);
     expect(told).toEqual([
       "other:sponsorship_need_fell",

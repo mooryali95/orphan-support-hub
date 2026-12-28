@@ -7,6 +7,7 @@ import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { useNow } from "@/hooks/useHydrated";
 import { formatMoney, moneyMonth, riyadhToday } from "@/lib/format";
 import { evidenceFromLedger, evidenceTotals, writeGiven } from "@/lib/impact-evidence";
+import { hasBegun } from "@/lib/my-impact";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { KindSummaryPart } from "@/lib/impact-record";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
@@ -146,7 +147,7 @@ export function ImpactStatement({
   const c = useCopy(COPY);
   const locale = useLocale();
   const now = useNow();
-  const started = list.filter((s) => s.orphan && s.status !== "pending_payment");
+  const started = list.filter((s) => s.orphan && hasBegun(s));
   const ledgers = useLedgers(started.map((s) => s.id));
   const loading = ledgers.some((q) => q.isLoading);
   const { totals, told } = useMemo(

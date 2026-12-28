@@ -11,7 +11,8 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/co
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChildTimeline } from "@/components/sponsorship/ChildTimeline";
 import { AmountForm, CancelForm, PauseForm } from "@/components/sponsorship/SponsorshipControls";
-import { arrived, mayPay } from "@/lib/sponsor-center";
+import { hasBegun } from "@/lib/my-impact";
+import { mayPay } from "@/lib/sponsor-center";
 import {
   listMySponsorships,
   resumeSponsorship,
@@ -72,8 +73,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
       title: "إنهاء الكفالة",
       what: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي بلا أيّ تحصيلٍ بعدها.",
       whatOnly: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي.",
-      whatPending: "لم يُدفع شيءٌ بعد، فيُلغى الطلب فوراً ولا يُطلب منك تحويل.",
-      whatArrived: "يُلغى الطلب فوراً، وما وصلنا منك له نردّه إليك.",
+      whatPending: "يُلغى الطلب فوراً، وما يصلنا منك له نردّه إليك.",
       whatStopped: "لن يُخصم منك شيء بعدها، ويبقى سجلّها وإيصالاتها في صفحتها.",
       whatStoppedOnly: "يبقى سجلّها وإيصالاتها في صفحتها.",
       action: "أنهِ الكفالة",
@@ -130,9 +130,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
       whatOnly:
         "It doesn't end at once: it stays ongoing until the last month you paid, then ends.",
       whatPending:
-        "Nothing has been paid yet, so the request is cancelled now and no transfer is asked of you.",
-      whatArrived:
-        "The request is cancelled now, and what reached us from you for it is returned to you.",
+        "The request is cancelled now, and anything that reaches us from you for it is returned to you.",
       whatStopped: "Nothing more will be charged, and its record and receipts stay on its page.",
       whatStoppedOnly: "Its record and receipts stay on its page.",
       action: "End sponsorship",
@@ -273,8 +271,8 @@ function ManageBody({ s }: { s: MySponsorship }) {
           )}
         </div>
         <p className="mt-2 text-small text-muted-foreground tabular-nums">
-          {s.type === "monthly" ? c.monthly(money) : c.once(money)} ·{" "}
-          {c.since(formatDate(s.started_at ?? s.created_at, locale))}
+          {s.type === "monthly" ? c.monthly(money) : c.once(money)}
+          {hasBegun(s) && ` · ${c.since(formatDate(s.started_at ?? s.created_at, locale))}`}
         </p>
         {state && (
           <p
@@ -315,7 +313,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
 
       {s.request && (
         <Suspense fallback={<Skeleton className="h-20 rounded-2xl" />}>
-          <RequestNote s={s} />
+          <RequestNote request={s.request} />
         </Suspense>
       )}
 
@@ -365,9 +363,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
             title={c.cancel.title}
             what={
               pending
-                ? arrived(s)
-                  ? c.cancel.whatArrived
-                  : c.cancel.whatPending
+                ? c.cancel.whatPending
                 : open
                   ? s.second_live
                     ? c.cancel.whatStoppedOnly

@@ -48,7 +48,7 @@ const COPY = defineCopy("components/sponsorship/ChargeStop", {
     confirm: "نعم، تابعها",
     keep: "ليس الآن",
     refused: {
-      try_later: "تعذّر ذلك الآن، ولم يُخصم منك شيء. حاول بعد قليل.",
+      try_later: "تعذّر ذلك الآن. حاول بعد قليل.",
       rate_limited: "ضغطت مرات كثيرة. انتظر خمس دقائق ثم حاول.",
       busy: "أرسلنا طلبك ولم يصلنا جواب مزوّد الدفع بعد. افتح هذه الصفحة بعد دقيقة.",
       contact: "لا يمكن متابعتها من هنا. راسلنا لنساعدك.",
@@ -79,7 +79,7 @@ const COPY = defineCopy("components/sponsorship/ChargeStop", {
     confirm: "Yes, continue",
     keep: "Not now",
     refused: {
-      try_later: "This could not be done now, and nothing was charged. Try again shortly.",
+      try_later: "This could not be done now. Try again shortly.",
       rate_limited: "You pressed many times. Wait five minutes and try again.",
       busy: "We sent your request and the payment provider has not answered yet. Open this page again in a minute.",
       contact: "It cannot be continued from here. Write to us and we will help.",

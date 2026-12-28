@@ -5,7 +5,13 @@
  * نموذجاً. لا وجبات ولا أيام دراسة: المنصّة لا تسجّلها، فلا تُدَّعى.
  */
 import { formatMoney, formatMoneyExact, type CurrencyTotal } from "@/lib/format";
-import { refundOf, tellsTransfer, type SponsorshipLedger } from "@/lib/ledger.functions";
+import {
+  monthsOf,
+  refundOf,
+  tellsTransfer,
+  type LedgerMonth,
+  type SponsorshipLedger,
+} from "@/lib/ledger.functions";
 import type { MyImpact } from "@/lib/my-impact";
 
 export type EvidenceMonth = {
@@ -25,6 +31,8 @@ export type EvidenceMonth = {
   upcoming: boolean;
   /** the payment failed, was refunded or is disputed */
   issue?: boolean;
+  /** money that came in this month and was not counted for it (`arrivedLine`) */
+  arrived?: LedgerMonth["arrived"] | undefined;
   /** …and of those, the money went back to the donor: nothing failed and nothing is asked */
   refunded?: boolean;
   deliveredAt?: string | null;
@@ -57,7 +65,7 @@ const monthOf = (v: string) => v.slice(0, 7);
 
 /** one real sponsorship's ledger as evidence rows; months with nothing due are left out */
 export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
-  return l.months.map((m) => {
+  return monthsOf(l).map((m) => {
     const paid = Number(m.paid) || 0;
     const reached =
       m.delivery_status === "delivered"
@@ -81,6 +89,7 @@ export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
         m.payment_status === "refunded" ||
         m.payment_status === "disputed",
       refunded: m.payment_status === "refunded",
+      arrived: m.arrived ?? null,
       deliveredAt: m.delivered_at,
       paidAt: m.payments?.find((p) => p.status === "paid" && p.paid_at)?.paid_at ?? null,
       receiptNo:
@@ -103,7 +112,7 @@ export function monthNow(
   const mine = rows
     .filter((r) => r.sponsorshipId === sponsorshipId && !r.upcoming)
     .sort((a, b) => a.month.localeCompare(b.month));
-  return mine.filter((r) => r.reached > 0 || r.issue).at(-1) ?? mine.at(-1);
+  return mine.filter((r) => r.reached > 0 || r.issue || r.arrived).at(-1) ?? mine.at(-1);
 }
 
 /** newest month first; within a month, the furthest along first, then by name */

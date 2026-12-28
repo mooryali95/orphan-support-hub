@@ -142,7 +142,7 @@ describe("a failed month nobody owes", () => {
   });
   it("the page keeps the month in the record with no button", async () => {
     const text = await page("active", null);
-    expect(text).toContain("لم يكتمل دفع هذا الشهر، ولم يُخصم منك شيء عنه.");
+    expect(text).toContain("لم يكتمل دفع هذا الشهر. وإن خُصم منك عنه مبلغ فسيظهر هنا.");
     expect(text).not.toMatch(/حدّث بطاقتك|ادفع الآن/);
   });
 });

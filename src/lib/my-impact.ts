@@ -46,10 +46,14 @@ export function monthsBetween(from: string | null, to: Date): number {
 
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 
+/** بدأت به كفالة؟ وما لم يبدأ ليس في رعايته ولا شهرَ له: حالُه سطرٌ وحده (`QuietRequests`). */
+export const hasBegun = (s: Pick<MySponsorship, "status" | "started_at">) =>
+  s.status !== "pending_payment" && !(s.status === "cancelled" && !s.started_at);
+
 export function myImpact(list: MySponsorship[], now: Date = new Date()): MyImpact {
   const children: ImpactChild[] = [];
   for (const s of list) {
-    if (!s.orphan || s.status === "pending_payment") continue;
+    if (!s.orphan || !hasBegun(s)) continue;
     const share = s.credited ?? { amount: s.amount, currency: s.currency };
     // a share in a currency with no rate to the child's need is never weighed against it
     const comparable = !s.orphan.currency || s.orphan.currency === share.currency;

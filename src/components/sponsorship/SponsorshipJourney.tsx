@@ -24,6 +24,7 @@ import { useDemo } from "@/lib/demo-mode";
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
 import { formatDate, formatMoneyExact, formatMoneyPaid as formatMoney } from "@/lib/format";
 import {
+  arrivedLine,
   handedOf,
   refundOf,
   tellsTransfer,
@@ -77,7 +78,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       refunded: "رُدّ المبلغ",
       disputed: "قيد منازعة",
     } as Record<NonNullable<LedgerMonth["payment_status"]>, string>,
-    failedHint: "لم يكتمل دفع هذا الشهر، ولم يُخصم منك شيء عنه.",
+    failedHint: "لم يكتمل دفع هذا الشهر. وإن خُصم منك عنه مبلغ فسيظهر هنا.",
     disputedHint: "فُتحت منازعةٌ على هذا الدفع لدى مزوّد الدفع، ويبقى الشهر معلّقاً حتى تُحسم.",
     refundedHint: "رُدّ مبلغ هذا الشهر إليك، فلا يُحسب في سجلّ تبرّعاتك.",
     partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ إليك منه ${back}`,
@@ -149,7 +150,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       refunded: "Refunded",
       disputed: "Disputed",
     } as Record<NonNullable<LedgerMonth["payment_status"]>, string>,
-    failedHint: "This month's payment did not go through, and nothing was charged for it.",
+    failedHint:
+      "This month's payment did not go through. If you were charged for it, it will show here.",
     disputedHint:
       "A dispute is open on this payment with the payment provider; the month stays on hold until it is settled.",
     refundedHint:
@@ -478,21 +480,26 @@ function MonthNode({
   const handed = handedOf(m)?.map((x) => formatMoneyExact(x.amount, x.currency, locale));
   const paidAt = m.payments?.find((p) => p.status === "paid" && p.paid_at)?.paid_at;
   const plainPaid = !told && !line.issue && !line.refunded && line.reached !== null;
+  // وصل فيه مالٌ لم يُقيَّد له: يُقال هو. وحيث لا دفعةَ مقيَّدة فهو خبرُ الشهر كلُّه
+  const arrived = arrivedLine(m, locale);
+  const only = arrived && line.reached === null && !line.refunded && !line.issue;
   const summary = plainPaid
     ? paidAt
       ? c.paidOn(formatDate(paidAt, locale))
       : c.pay.paid
-    : line.issue
-      ? c.pay[line.issue]
-      : line.refunded
-        ? c.pay.refunded
-        : line.reached === "delivered"
-          ? c.delivered(m.delivered_at ? formatDate(m.delivered_at, locale) : "")
-          : line.reached === null
-            ? c.notPaid
-            : next
-              ? c.waitingFor[next]
-              : "";
+    : only
+      ? arrived
+      : line.issue
+        ? c.pay[line.issue]
+        : line.refunded
+          ? c.pay.refunded
+          : line.reached === "delivered"
+            ? c.delivered(m.delivered_at ? formatDate(m.delivered_at, locale) : "")
+            : line.reached === null
+              ? c.notPaid
+              : next
+                ? c.waitingFor[next]
+                : "";
 
   return (
     <li className="rounded-2xl bg-card shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
@@ -540,8 +547,11 @@ function MonthNode({
                     )}
             </span>
           )}
+          {arrived && !only && (
+            <span className="block text-xs text-muted-foreground">{arrived}</span>
+          )}
         </span>
-        {status && !plainPaid && (
+        {status && !plainPaid && !only && (
           <span
             className={cn(
               "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",

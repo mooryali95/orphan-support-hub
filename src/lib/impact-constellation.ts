@@ -136,6 +136,8 @@ export function buildConstellation(input: ConstellationInput): ConstellationStar
   const reports = input.reports ?? [];
   const stars: ConstellationStar[] = [];
   for (const l of input.ledgers) {
+    // a request that never became a sponsorship is no star
+    if (l.request) continue;
     const at = l.sponsorship.started_at ?? l.sponsorship.created_at;
     const months = provenMonths(l);
     const country = l.orphan.country ?? null;

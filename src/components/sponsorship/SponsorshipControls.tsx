@@ -21,7 +21,7 @@ import {
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { pausedOpenly } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
-import { arrived, coverageWith, endsOn, paidThrough, resumesOn } from "@/lib/sponsor-center";
+import { coverageWith, endsOn, paidThrough, resumesOn } from "@/lib/sponsor-center";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
@@ -38,8 +38,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       ending: (date: string) => `سُجّل الإنهاء: تبقى الكفالة جاريةً حتى ${date}`,
       titlePending: (name: string) => `إلغاء طلب كفالة ${name}`,
       title: (name: string) => `إنهاء كفالة ${name}`,
-      leadPending: "لم يُدفع شيءٌ بعد، فيُلغى الطلب الآن ولا يُطلب منك تحويل.",
-      leadArrived: "يُلغى الطلب الآن، وما وصلنا منك له نردّه إليك.",
+      leadPending: "يُلغى الطلب الآن، وما يصلنا منك له نردّه إليك.",
       lead: (money: string) =>
         `${money} شهرياً. لا تنتهي الكفالة فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته، ثم تنتهي ولا يُحصَّل منك شيءٌ بعدها.`,
       leadStopped: (money: string) =>
@@ -107,9 +106,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       titlePending: (name: string) => `Cancel the sponsorship request for ${name}`,
       title: (name: string) => `End the sponsorship of ${name}`,
       leadPending:
-        "Nothing has been paid yet, so the request is cancelled now and no transfer is expected from you.",
-      leadArrived:
-        "The request is cancelled now, and what reached us from you for it is returned to you.",
+        "The request is cancelled now, and anything that reaches us from you for it is returned to you.",
       lead: (money: string) =>
         `${money} a month. The sponsorship does not end at once: it continues until the end of the month you paid for, then it ends and nothing more is charged.`,
       leadStopped: (money: string) =>
@@ -318,11 +315,7 @@ export function CancelForm({
         </DialogTitle>
         <DialogDescription className="leading-7">
           {pending ? (
-            arrived(s) ? (
-              t.leadArrived
-            ) : (
-              t.leadPending
-            )
+            t.leadPending
           ) : stopped ? (
             (s.second_live ? t.leadStoppedOnly : t.leadStopped)(money)
           ) : (
