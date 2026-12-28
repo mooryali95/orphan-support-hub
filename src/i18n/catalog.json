@@ -21670,205 +21670,6 @@
    "hash": "6f838fd96bcf",
    "file": "src/components/admin/transfers/copy.ts"
   },
-  "components/admin/transfers/copy.arrived.button": {
-   "en": "It matches the advice, accept the amount",
-   "ar": "طابقتُ الإشعار، أقبل المبلغ",
-   "kind": "text",
-   "hash": "6b6d12473b44",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.by": {
-   "en": "Accepted by",
-   "ar": "قبِله",
-   "kind": "text",
-   "hash": "7b0316f096e9",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.check": {
-   "en": "Ask the organization for the bank advice and compare it with these figures. If they do not match, do not accept: ask the organization to correct what it recorded on its page.",
-   "ar": "اطلب من الجهة إشعار البنك وقارنه بهذه الأرقام. إن لم يطابقها فلا تقبل، واطلب من الجهة أن تصحّح ما سجّلته في صفحتها.",
-   "kind": "text",
-   "hash": "665e37f3279f",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.done": {
-   "en": "The amount that reached the organization is accepted.",
-   "ar": "قُبل المبلغ الذي وصل الجهة.",
-   "kind": "text",
-   "hash": "fce0632d5ffb",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.doubt.far": {
-   "en": "The amount arrived in another currency, at a rate far from the platform rate.",
-   "ar": "وصل المبلغ بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة.",
-   "kind": "text",
-   "hash": "a500dd6a0881",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.doubt.jump": {
-   "en": "The platform rate for this currency moved sharply from the rate before it, so it cannot judge the amount alone.",
-   "ar": "تغيّر سعر المنصّة لهذه العملة تغيّراً كبيراً عن سعرها قبله، فلا يُقاس به وحده.",
-   "kind": "text",
-   "hash": "8bffc60eebe8",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.doubt.no_rate": {
-   "en": "The amount arrived in a currency we hold no rate for.",
-   "ar": "وصل المبلغ بعملةٍ لا سعر لها عندنا.",
-   "kind": "text",
-   "hash": "bd2c8e959205",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.doubt.writer": {
-   "en": "The platform rate was written by someone who has a part in this transfer, so it cannot judge the amount alone.",
-   "ar": "كتب سعر المنصّة شخصٌ له يدٌ في هذا التحويل، فلا يُقاس به وحده.",
-   "kind": "text",
-   "hash": "a8e0406ae42a",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.gap": {
-   "en": "Difference from the platform rate",
-   "ar": "الفرق عن سعر المنصّة",
-   "kind": "text",
-   "hash": "2d627cc1a136",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.got": {
-   "en": "The organization recorded",
-   "ar": "سجّلت الجهة أنه وصل",
-   "kind": "text",
-   "hash": "06bbeeb9f27c",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.lead": {
-   "en": "Each child's share is counted from the amount that arrived, and the slips are confirmed against it.",
-   "ar": "يُحسب نصيب كلّ طفلٍ من المبلغ الذي وصل، ثم تُؤكَّد الإيصالات عليه.",
-   "kind": "text",
-   "hash": "291aaf6fa417",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.less": {
-   "en": "{0} less, which is {1} ({2}%)",
-   "ar": "أقلّ بـ{0}، أي {1} ({2}%)",
-   "kind": "template",
-   "params": 3,
-   "hash": "d2f9ad831bff",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.missing": {
-   "en": "The difference",
-   "ar": "الفرق",
-   "kind": "text",
-   "hash": "03914de930c7",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.noPlatform": {
-   "en": "We hold no rate for this currency",
-   "ar": "لا سعر عندنا لهذه العملة",
-   "kind": "text",
-   "hash": "6647defedfc6",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.over": {
-   "en": "{0} more, which is {1} ({2}%)",
-   "ar": "أكثر بـ{0}، أي {1} ({2}%)",
-   "kind": "template",
-   "params": 3,
-   "hash": "aad71b7fd408",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.platform": {
-   "en": "The platform rate",
-   "ar": "سعر المنصّة",
-   "kind": "text",
-   "hash": "8e1e8e260721",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.platformOn": {
-   "en": "on {0}",
-   "ar": "يوم {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "11dacf01e457",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.rate": {
-   "en": "The rate it arrived at",
-   "ar": "السعر الذي وصل به",
-   "kind": "text",
-   "hash": "b9e049c98919",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.rateBy": {
-   "en": "The platform rate was written by",
-   "ar": "كتب سعر المنصّة",
-   "kind": "text",
-   "hash": "9c3d445957ef",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.reason": {
-   "en": "What did you see on the bank advice?",
-   "ar": "ماذا رأيت في إشعار البنك؟",
-   "kind": "text",
-   "hash": "170823da1508",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.same": {
-   "en": "No difference",
-   "ar": "لا فرق",
-   "kind": "text",
-   "hash": "d35a3f3bd969",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.sent": {
-   "en": "Sent to the organization",
-   "ar": "أُرسل إلى الجهة",
-   "kind": "text",
-   "hash": "f2f705489a43",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.short": {
-   "en": "Less reached the organization than was sent. The transfer does not close until this difference is accepted.",
-   "ar": "وصل الجهةَ أقلّ ممّا أُرسل إليها، ولا يُغلق التحويل حتى يُقبل هذا الفرق.",
-   "kind": "text",
-   "hash": "ce800d68ec65",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.waits": {
-   "en": "Each child's share is counted from it, so no handover is confirmed until it is accepted.",
-   "ar": "ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
-   "kind": "text",
-   "hash": "bfd7e37344e9",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.whyOther": {
-   "en": "An admin who took no part in this transfer accepts it after seeing the bank advice: whoever sent the money does not accept its loss alone.",
-   "ar": "يقبله مشرفٌ في الإدارة لم يشارك في هذا التحويل، بعد أن يرى إشعار البنك: من أرسل المال لا يقبل وحده ما نقص منه.",
-   "kind": "text",
-   "hash": "7fb1ac21d26a",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.whyYou": {
-   "en": "You are asked because you took no part in this transfer: whoever sent the money does not accept its loss alone.",
-   "ar": "يُطلب هذا منك لأنك لم تشارك في هذا التحويل: من أرسل المال لا يقبل وحده ما نقص منه.",
-   "kind": "text",
-   "hash": "2e315081d2b1",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.would": {
-   "en": "At the platform rate this would be",
-   "ar": "وبسعر المنصّة كان يصل",
-   "kind": "text",
-   "hash": "37acfb8d6997",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.arrived.yes": {
-   "en": "Accept the amount",
-   "ar": "اقبل المبلغ",
-   "kind": "text",
-   "hash": "e3cd6e87f2c6",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
   "components/admin/transfers/copy.askLast": {
    "en": "Then record the bank reference here, and the organization sees the list.",
    "ar": "ثم سجّل رقم التحويل هنا، فتظهر القائمة للجهة.",
@@ -22853,426 +22654,6 @@
    "ar": "اقترح إعداداً",
    "kind": "text",
    "hash": "7b774498f5db",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.accept.text": {
-   "en": "",
-   "ar": "",
-   "kind": "text",
-   "hash": "5ba93c9db0cf",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.accept.title": {
-   "en": "Check the amount that reached the organization, then accept it",
-   "ar": "راجع المبلغ الذي وصل الجهة، ثم اقبله",
-   "kind": "text",
-   "hash": "a5b6fc89031c",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.authorise.button": {
-   "en": "Authorise the list",
-   "ar": "اعتمد القائمة",
-   "kind": "text",
-   "hash": "e894f2b279f7",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.authorise.done": {
-   "en": "Authorised and locked. Make the bank transfer now, then record it here.",
-   "ar": "اعتُمدت وأُقفلت القائمة. حوّل الآن من البنك، ثم سجّل التحويل هنا.",
-   "kind": "text",
-   "hash": "1831fcc65919",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.authorise.text": {
-   "en": "This step cannot be undone: once authorised, the list is locked and can no longer be edited or cancelled. Make the bank transfer after you authorise, not before, then come back and record it here.",
-   "ar": "هذه الخطوة لا رجوع عنها: من لحظة الاعتماد تُقفل القائمة فلا تُعدَّل ولا تُلغى. حوّل من البنك بعد الاعتماد لا قبله، ثم عد وسجّل التحويل هنا.",
-   "kind": "text",
-   "hash": "d8d700f31208",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.authorise.title": {
-   "en": "Check, then authorise",
-   "ar": "راجع ثم اعتمد",
-   "kind": "text",
-   "hash": "257445d06ab8",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.cancelled.text": {
-   "en": "No money left with it, and its payments are ready again for a new transfer.",
-   "ar": "لم يخرج مالٌ منها، وعادت دفعاتها جاهزةً لتحويلٍ جديد.",
-   "kind": "text",
-   "hash": "a8aa973df41f",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.cancelled.title": {
-   "en": "This list was cancelled",
-   "ar": "أُلغيت هذه القائمة",
-   "kind": "text",
-   "hash": "854678e74de1",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.closed.text": {
-   "en": "Everything the organization received is accounted for.",
-   "ar": "كلّ ما وصل الجهة محسوب.",
-   "kind": "text",
-   "hash": "1df7d7478613",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.closed.title": {
-   "en": "This transfer is complete",
-   "ar": "اكتمل هذا التحويل",
-   "kind": "text",
-   "hash": "bc9f5c65d9c3",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.confirm.text": {
-   "en": "Read the amount, the date and the signature in the photo. No child is confirmed before their slip is opened, and there is no button that confirms them all.",
-   "ar": "اقرأ في الصورة المبلغ والتاريخ والتوقيع. لا يُؤكَّد طفلٌ قبل فتح إيصاله، ولا زرّ يؤكّد الكلّ.",
-   "kind": "text",
-   "hash": "2701b4b78628",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.confirm.title": {
-   "en": "Open each slip, then confirm receipt",
-   "ar": "افتح كلّ إيصال، ثم أكّد وصوله",
-   "kind": "text",
-   "hash": "0a578cd51632",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.decide_return.text": {
-   "en": "Look at the bank statement: did this amount arrive under this reference? Confirm it if it did, refuse it if it did not.",
-   "ar": "انظر في كشف البنك: هل وصل المبلغ بهذا الرقم؟ أكّده إن وصل، وارفضه إن لم يصل.",
-   "kind": "text",
-   "hash": "73ce3dd20ce0",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.decide_return.title": {
-   "en": "Money came back, and needs your confirmation",
-   "ar": "مالٌ عاد من الجهة، يلزم تأكيدك",
-   "kind": "text",
-   "hash": "807c0ee4c4ef",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.decide_shortfall.text": {
-   "en": "A child's share is short, and someone recorded that what is missing will not come back. Agreeing means WAMY bears it, so a person other than the one who proposed it decides.",
-   "ar": "نصيب طفلٍ ناقص، وقال غيرك إن ما نقص منه لن يعود. موافقتك تعني أن الندوة تتحمّله، ولذلك يقرّره شخصٌ غير من اقترحه.",
-   "kind": "text",
-   "hash": "3f2325badf62",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.decide_shortfall.title": {
-   "en": "Money that will not come back needs your decision",
-   "ar": "نقصٌ لن يعود، يلزمه قرارك",
-   "kind": "text",
-   "hash": "7b6b0e9d3b4a",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.recheck.text": {
-   "en": "You authorised this list, then it was recorded that the money did not leave. Look at the bank statement before you choose, so the money does not leave twice.",
-   "ar": "اعتمدتَ هذه القائمة، ثم سُجّل أن المال لم يخرج. انظر في كشف البنك قبل أن تختار، فلا يخرج المال مرّتين.",
-   "kind": "text",
-   "hash": "c34068d17c9d",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.recheck.title": {
-   "en": "Did the money leave the bank?",
-   "ar": "هل خرج المال من البنك؟",
-   "kind": "text",
-   "hash": "cfa0ae606001",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.record.button": {
-   "en": "Record the transfer",
-   "ar": "سجّل التحويل",
-   "kind": "text",
-   "hash": "b6a06fe402fc",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.record.done": {
-   "en": "Recorded. The field organization can see the list now.",
-   "ar": "سُجّل التحويل، وظهرت القائمة للجهة الميدانية.",
-   "kind": "text",
-   "hash": "83103a829ec6",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.record.text": {
-   "en": "Enter what the bank advice says, exactly. An amount different from the total is refused.",
-   "ar": "اكتب ما في إشعار البنك كما هو. لا يُقبل مبلغٌ يختلف عن المجموع.",
-   "kind": "text",
-   "hash": "dd56d8ed92ed",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.record.title": {
-   "en": "Make the bank transfer, then record its advice",
-   "ar": "حوّل من البنك، ثم سجّل ما في إشعاره",
-   "kind": "text",
-   "hash": "71ab1e56838b",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.record_for.text": {
-   "en": "The person who authorised this list can no longer record it. Look at the bank statement first: if the money left, enter what the advice says and do not send it a second time.",
-   "ar": "من اعتمد هذه القائمة لم يعد يستطيع تسجيلها. انظر أولاً في كشف البنك: إن خرج المال فسجّل ما في إشعاره، ولا تحوّله مرّةً ثانية.",
-   "kind": "text",
-   "hash": "c6631d8fc3d0",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.record_for.title": {
-   "en": "Record the transfer for the person who authorised it",
-   "ar": "سجّل التحويل عمّن اعتمده",
-   "kind": "text",
-   "hash": "9f823a51bc7b",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.refresh.button": {
-   "en": "Refresh the list",
-   "ar": "حدّث القائمة",
-   "kind": "text",
-   "hash": "9977329662db",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.refresh.done": {
-   "en": "The list is refreshed. Check the total, then submit it.",
-   "ar": "حُدّثت القائمة. راجع المجموع ثم أرسلها.",
-   "kind": "text",
-   "hash": "f81afff64654",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.refresh.text": {
-   "en": "Payments changed after the list was prepared: a new one became ready, or one was refunded or held.",
-   "ar": "تغيّرت الدفعات بعد أن جُهّزت القائمة: دفعةٌ جديدة صارت جاهزة، أو دفعةٌ رُدّت أو حُجزت.",
-   "kind": "text",
-   "hash": "34c51c05d03b",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.refresh.title": {
-   "en": "Refresh the list first",
-   "ar": "حدّث القائمة أولاً",
-   "kind": "text",
-   "hash": "e04537557e5d",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.remainder.text": {
-   "en": "Every child is recorded and this amount is left. When you see it back in WAMY's account on the bank statement, record it here and the transfer closes.",
-   "ar": "سُجّل كلّ طفل، وبقي هذا المبلغ. حين تراه في كشف البنك عائداً إلى حساب الندوة سجّله هنا، فيُغلق التحويل.",
-   "kind": "text",
-   "hash": "164f9d2acc18",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.remainder.title": {
-   "en": "Part of the amount is not accounted for",
-   "ar": "بقي من المبلغ شيءٌ لم يُحسب",
-   "kind": "text",
-   "hash": "bc10348c55f7",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.send_back.text": {
-   "en": "Some of its payments changed after submission. Return it to the person who prepared it, and do not make the bank transfer now.",
-   "ar": "تغيّر بعض دفعاتها بعد الإرسال. أعدها إلى من جهّزها ليحدّثها، ولا تحوّل من البنك الآن.",
-   "kind": "text",
-   "hash": "61692ba6318c",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.send_back.title": {
-   "en": "Return the list, do not authorise it",
-   "ar": "أعد القائمة، لا تعتمدها",
-   "kind": "text",
-   "hash": "f703eca26d67",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.settings_changed.text": {
-   "en": "This list was prepared with old settings. It is cancelled, then prepared again with the current ones.",
-   "ar": "جُهّزت هذه القائمة بإعدادٍ قديم، فتُلغى ثم تُجهَّز من جديد بالإعداد الحالي.",
-   "kind": "text",
-   "hash": "1270f30c907f",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.settings_changed.title": {
-   "en": "The transfer settings changed",
-   "ar": "تغيّر إعداد التحويل",
-   "kind": "text",
-   "hash": "61e7cd9d913d",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.shortfall.text": {
-   "en": "The child's payment is not sent again until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
-   "ar": "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
-   "kind": "text",
-   "hash": "61e49bdf747a",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.shortfall.title": {
-   "en": "A child's share is short",
-   "ar": "نصيب طفلٍ ناقص",
-   "kind": "text",
-   "hash": "d5a2e4c573fe",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.submit.button": {
-   "en": "Submit for approval",
-   "ar": "أرسل للاعتماد",
-   "kind": "text",
-   "hash": "f1023919dfaa",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.submit.done": {
-   "en": "Submitted for approval. The list does not change while it waits.",
-   "ar": "أُرسلت للاعتماد. لا تتغيّر القائمة ما دامت تنتظر.",
-   "kind": "text",
-   "hash": "a56c0f136747",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.submit.text": {
-   "en": "Read the total, how many children and months it holds, and what stayed out and why. After that another person reviews it.",
-   "ar": "اقرأ المجموع وكم طفلاً وشهراً فيه، وما بقي خارج القائمة ولماذا. بعد الإرسال يراجعها شخصٌ آخر.",
-   "kind": "text",
-   "hash": "ec3120bb4036",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.submit.title": {
-   "en": "Check the list, then submit it for approval",
-   "ar": "راجع القائمة ثم أرسلها للاعتماد",
-   "kind": "text",
-   "hash": "39fc84326aec",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_accept.text": {
-   "en": "",
-   "ar": "",
-   "kind": "text",
-   "hash": "5ba93c9db0cf",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_accept.title": {
-   "en": "Waiting for someone to accept the amount that reached the organization",
-   "ar": "ينتظر من يقبل المبلغ الذي وصل الجهة",
-   "kind": "text",
-   "hash": "ce2918eaeb1c",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_authorise.text": {
-   "en": "",
-   "ar": "",
-   "kind": "text",
-   "hash": "5ba93c9db0cf",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_authorise.title": {
-   "en": "Waiting for approval",
-   "ar": "تنتظر الاعتماد",
-   "kind": "text",
-   "hash": "7032dfe3948c",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_confirm.text": {
-   "en": "",
-   "ar": "",
-   "kind": "text",
-   "hash": "5ba93c9db0cf",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_confirm.title": {
-   "en": "Slips waiting for someone to confirm them",
-   "ar": "إيصالاتٌ تنتظر من يؤكّدها",
-   "kind": "text",
-   "hash": "3d15f0dde16a",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_handover.text": {
-   "en": "Each child appears here for confirmation as soon as the organization records the slip.",
-   "ar": "يظهر كلّ طفلٍ هنا للتأكيد فور أن تسجّل الجهة إيصاله.",
-   "kind": "text",
-   "hash": "f62ac99df7f4",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_handover.title": {
-   "en": "The organization is handing over to the families",
-   "ar": "تسلّم الجهة الأسر الآن",
-   "kind": "text",
-   "hash": "688d816183dd",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_received.text": {
-   "en": "The organization sees the list on its page now. If it takes long, contact them.",
-   "ar": "ترى الجهة القائمة في صفحتها الآن. إن طال الأمر فتواصل معها.",
-   "kind": "text",
-   "hash": "bb0fb5f18cee",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_received.title": {
-   "en": "Waiting for the organization to record the arrival",
-   "ar": "تنتظر أن تسجّل الجهة وصول المبلغ",
-   "kind": "text",
-   "hash": "341850984c5e",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_record.text": {
-   "en": "The person who authorised it makes the bank transfer, then records it.",
-   "ar": "من اعتمدها يحوّل من البنك ثم يسجّل.",
-   "kind": "text",
-   "hash": "9fef30088b0b",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_record.title": {
-   "en": "Authorised, waiting for the bank transfer",
-   "ar": "اعتُمدت، وتنتظر التحويل من البنك",
-   "kind": "text",
-   "hash": "6a4155d5ac06",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_remainder.text": {
-   "en": "One of the approvers records its return when it reaches WAMY's account, or records that it will not come back.",
-   "ar": "يسجّل أحد المعتمِدين عودته حين يصل إلى حساب الندوة، أو يسجّله نقصاً لن يعود.",
-   "kind": "text",
-   "hash": "f010e96dacc8",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_remainder.title": {
-   "en": "Part of the amount is not accounted for",
-   "ar": "بقي من المبلغ شيءٌ لم يُحسب",
-   "kind": "text",
-   "hash": "bc10348c55f7",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_return.text": {
-   "en": "Someone other than the person who recorded it confirms it.",
-   "ar": "يؤكّده شخصٌ غير من سجّله.",
-   "kind": "text",
-   "hash": "b9d9e3fd1d70",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_return.title": {
-   "en": "Returned money is waiting for confirmation",
-   "ar": "مالٌ عائد ينتظر التأكيد",
-   "kind": "text",
-   "hash": "40e273f9e1b3",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_shortfall.text": {
-   "en": "A person other than the one who proposed it decides.",
-   "ar": "يقرّره شخصٌ غير من اقترحه.",
-   "kind": "text",
-   "hash": "bda12236e63b",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_shortfall.title": {
-   "en": "Money that will not come back is waiting for a decision",
-   "ar": "نقصٌ لن يعود، ينتظر القرار",
-   "kind": "text",
-   "hash": "e077649b8cd3",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_submit.text": {
-   "en": "",
-   "ar": "",
-   "kind": "text",
-   "hash": "5ba93c9db0cf",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.next.wait_submit.title": {
-   "en": "Waiting to be submitted for approval",
-   "ar": "تنتظر من يرسلها للاعتماد",
-   "kind": "text",
-   "hash": "78d4d9271169",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.nextTitle": {
@@ -24360,50 +23741,6 @@
    "hash": "324c44c93295",
    "file": "src/components/admin/transfers/copy.ts"
   },
-  "components/admin/transfers/copy.shortfall.button": {
-   "en": "The rest will not come back",
-   "ar": "الباقي لن يعود",
-   "kind": "text",
-   "hash": "378075ad31e1",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.shortfall.lead": {
-   "en": "This records a shortfall of {0} that WAMY bears. Another person agrees to it, then the child's payment is ready to be sent again.",
-   "ar": "يُسجَّل نقصٌ قدره {0} تتحمّله الندوة. يوافق عليه شخصٌ آخر، ثم تصير دفعة الطفل جاهزةً لتُرسل من جديد.",
-   "kind": "template",
-   "params": 1,
-   "hash": "3156dff2b29d",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.shortfall.part": {
-   "en": "The other {0} was lost before it reached the organization. Accepting the amount that arrived settles it, not this step.",
-   "ar": "والباقي ({0}) نقص قبل أن يصل الجهة، ويحسمه قبول المبلغ الذي وصلها، لا هذه الخطوة.",
-   "kind": "template",
-   "params": 1,
-   "hash": "7fd2597505cd",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.shortfall.reason": {
-   "en": "Why will the rest not come back?",
-   "ar": "لماذا لن يعود الباقي؟",
-   "kind": "text",
-   "hash": "0a90216eaad5",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.shortfall.saved": {
-   "en": "The shortfall is recorded and waits for another person to agree.",
-   "ar": "سُجّل النقص، وينتظر موافقة شخصٍ آخر.",
-   "kind": "text",
-   "hash": "7ea41fea362c",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.shortfall.yes": {
-   "en": "Record the shortfall",
-   "ar": "سجّل النقص",
-   "kind": "text",
-   "hash": "1249f65b84bf",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
   "components/admin/transfers/copy.showAll": {
    "en": "Show all ({0})",
    "ar": "اعرض الكلّ ({0})",
@@ -24928,6 +24265,205 @@
    "hash": "a5850d88786c",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/settle.arrived.button": {
+   "en": "It matches the advice, accept the amount",
+   "ar": "طابقتُ الإشعار، أقبل المبلغ",
+   "kind": "text",
+   "hash": "6b6d12473b44",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.by": {
+   "en": "Accepted by",
+   "ar": "قبِله",
+   "kind": "text",
+   "hash": "7b0316f096e9",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.check": {
+   "en": "Ask the organization for the bank advice and compare it with these figures. If they do not match, do not accept: ask the organization to correct what it recorded on its page.",
+   "ar": "اطلب من الجهة إشعار البنك وقارنه بهذه الأرقام. إن لم يطابقها فلا تقبل، واطلب من الجهة أن تصحّح ما سجّلته في صفحتها.",
+   "kind": "text",
+   "hash": "665e37f3279f",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.done": {
+   "en": "The amount that reached the organization is accepted.",
+   "ar": "قُبل المبلغ الذي وصل الجهة.",
+   "kind": "text",
+   "hash": "fce0632d5ffb",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.doubt.far": {
+   "en": "The amount arrived in another currency, at a rate far from the platform rate.",
+   "ar": "وصل المبلغ بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة.",
+   "kind": "text",
+   "hash": "a500dd6a0881",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.doubt.jump": {
+   "en": "The platform rate for this currency moved sharply from the rate before it, so it cannot judge the amount alone.",
+   "ar": "تغيّر سعر المنصّة لهذه العملة تغيّراً كبيراً عن سعرها قبله، فلا يُقاس به وحده.",
+   "kind": "text",
+   "hash": "8bffc60eebe8",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.doubt.no_rate": {
+   "en": "The amount arrived in a currency we hold no rate for.",
+   "ar": "وصل المبلغ بعملةٍ لا سعر لها عندنا.",
+   "kind": "text",
+   "hash": "bd2c8e959205",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.doubt.writer": {
+   "en": "The platform rate was written by someone who has a part in this transfer, so it cannot judge the amount alone.",
+   "ar": "كتب سعر المنصّة شخصٌ له يدٌ في هذا التحويل، فلا يُقاس به وحده.",
+   "kind": "text",
+   "hash": "a8e0406ae42a",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.gap": {
+   "en": "Difference from the platform rate",
+   "ar": "الفرق عن سعر المنصّة",
+   "kind": "text",
+   "hash": "2d627cc1a136",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.got": {
+   "en": "The organization recorded",
+   "ar": "سجّلت الجهة أنه وصل",
+   "kind": "text",
+   "hash": "06bbeeb9f27c",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.lead": {
+   "en": "Each child's share is counted from the amount that arrived, and the slips are confirmed against it.",
+   "ar": "يُحسب نصيب كلّ طفلٍ من المبلغ الذي وصل، ثم تُؤكَّد الإيصالات عليه.",
+   "kind": "text",
+   "hash": "291aaf6fa417",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.less": {
+   "en": "{0} less, which is {1} ({2}%)",
+   "ar": "أقلّ بـ{0}، أي {1} ({2}%)",
+   "kind": "template",
+   "params": 3,
+   "hash": "d2f9ad831bff",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.missing": {
+   "en": "The difference",
+   "ar": "الفرق",
+   "kind": "text",
+   "hash": "03914de930c7",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.noPlatform": {
+   "en": "We hold no rate for this currency",
+   "ar": "لا سعر عندنا لهذه العملة",
+   "kind": "text",
+   "hash": "6647defedfc6",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.over": {
+   "en": "{0} more, which is {1} ({2}%)",
+   "ar": "أكثر بـ{0}، أي {1} ({2}%)",
+   "kind": "template",
+   "params": 3,
+   "hash": "aad71b7fd408",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.platform": {
+   "en": "The platform rate",
+   "ar": "سعر المنصّة",
+   "kind": "text",
+   "hash": "8e1e8e260721",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.platformOn": {
+   "en": "on {0}",
+   "ar": "يوم {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "11dacf01e457",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.rate": {
+   "en": "The rate it arrived at",
+   "ar": "السعر الذي وصل به",
+   "kind": "text",
+   "hash": "b9e049c98919",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.rateBy": {
+   "en": "The platform rate was written by",
+   "ar": "كتب سعر المنصّة",
+   "kind": "text",
+   "hash": "9c3d445957ef",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.reason": {
+   "en": "What did you see on the bank advice?",
+   "ar": "ماذا رأيت في إشعار البنك؟",
+   "kind": "text",
+   "hash": "170823da1508",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.same": {
+   "en": "No difference",
+   "ar": "لا فرق",
+   "kind": "text",
+   "hash": "d35a3f3bd969",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.sent": {
+   "en": "Sent to the organization",
+   "ar": "أُرسل إلى الجهة",
+   "kind": "text",
+   "hash": "f2f705489a43",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.short": {
+   "en": "Less reached the organization than was sent. The transfer does not close until this difference is accepted.",
+   "ar": "وصل الجهةَ أقلّ ممّا أُرسل إليها، ولا يُغلق التحويل حتى يُقبل هذا الفرق.",
+   "kind": "text",
+   "hash": "ce800d68ec65",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.waits": {
+   "en": "Each child's share is counted from it, so no handover is confirmed until it is accepted.",
+   "ar": "ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
+   "kind": "text",
+   "hash": "bfd7e37344e9",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.whyOther": {
+   "en": "An admin who took no part in this transfer accepts it after seeing the bank advice: whoever sent the money does not accept its loss alone.",
+   "ar": "يقبله مشرفٌ في الإدارة لم يشارك في هذا التحويل، بعد أن يرى إشعار البنك: من أرسل المال لا يقبل وحده ما نقص منه.",
+   "kind": "text",
+   "hash": "7fb1ac21d26a",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.whyYou": {
+   "en": "You are asked because you took no part in this transfer: whoever sent the money does not accept its loss alone.",
+   "ar": "يُطلب هذا منك لأنك لم تشارك في هذا التحويل: من أرسل المال لا يقبل وحده ما نقص منه.",
+   "kind": "text",
+   "hash": "2e315081d2b1",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.would": {
+   "en": "At the platform rate this would be",
+   "ar": "وبسعر المنصّة كان يصل",
+   "kind": "text",
+   "hash": "37acfb8d6997",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.arrived.yes": {
+   "en": "Accept the amount",
+   "ar": "اقبل المبلغ",
+   "kind": "text",
+   "hash": "e3cd6e87f2c6",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
   "components/admin/transfers/settle.before": {
    "en": "Recorded before it",
    "ar": "كان المكتوب قبله",
@@ -24969,6 +24505,426 @@
    "kind": "template",
    "params": 1,
    "hash": "56d4b376df0e",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.accept.text": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.accept.title": {
+   "en": "Check the amount that reached the organization, then accept it",
+   "ar": "راجع المبلغ الذي وصل الجهة، ثم اقبله",
+   "kind": "text",
+   "hash": "a5b6fc89031c",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.authorise.button": {
+   "en": "Authorise the list",
+   "ar": "اعتمد القائمة",
+   "kind": "text",
+   "hash": "e894f2b279f7",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.authorise.done": {
+   "en": "Authorised and locked. Make the bank transfer now, then record it here.",
+   "ar": "اعتُمدت وأُقفلت القائمة. حوّل الآن من البنك، ثم سجّل التحويل هنا.",
+   "kind": "text",
+   "hash": "1831fcc65919",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.authorise.text": {
+   "en": "This step cannot be undone: once authorised, the list is locked and can no longer be edited or cancelled. Make the bank transfer after you authorise, not before, then come back and record it here.",
+   "ar": "هذه الخطوة لا رجوع عنها: من لحظة الاعتماد تُقفل القائمة فلا تُعدَّل ولا تُلغى. حوّل من البنك بعد الاعتماد لا قبله، ثم عد وسجّل التحويل هنا.",
+   "kind": "text",
+   "hash": "d8d700f31208",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.authorise.title": {
+   "en": "Check, then authorise",
+   "ar": "راجع ثم اعتمد",
+   "kind": "text",
+   "hash": "257445d06ab8",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.cancelled.text": {
+   "en": "No money left with it, and its payments are ready again for a new transfer.",
+   "ar": "لم يخرج مالٌ منها، وعادت دفعاتها جاهزةً لتحويلٍ جديد.",
+   "kind": "text",
+   "hash": "a8aa973df41f",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.cancelled.title": {
+   "en": "This list was cancelled",
+   "ar": "أُلغيت هذه القائمة",
+   "kind": "text",
+   "hash": "854678e74de1",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.closed.text": {
+   "en": "Everything the organization received is accounted for.",
+   "ar": "كلّ ما وصل الجهة محسوب.",
+   "kind": "text",
+   "hash": "1df7d7478613",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.closed.title": {
+   "en": "This transfer is complete",
+   "ar": "اكتمل هذا التحويل",
+   "kind": "text",
+   "hash": "bc9f5c65d9c3",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.confirm.text": {
+   "en": "Read the amount, the date and the signature in the photo. No child is confirmed before their slip is opened, and there is no button that confirms them all.",
+   "ar": "اقرأ في الصورة المبلغ والتاريخ والتوقيع. لا يُؤكَّد طفلٌ قبل فتح إيصاله، ولا زرّ يؤكّد الكلّ.",
+   "kind": "text",
+   "hash": "2701b4b78628",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.confirm.title": {
+   "en": "Open each slip, then confirm receipt",
+   "ar": "افتح كلّ إيصال، ثم أكّد وصوله",
+   "kind": "text",
+   "hash": "0a578cd51632",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.decide_return.text": {
+   "en": "Look at the bank statement: did this amount arrive under this reference? Confirm it if it did, refuse it if it did not.",
+   "ar": "انظر في كشف البنك: هل وصل المبلغ بهذا الرقم؟ أكّده إن وصل، وارفضه إن لم يصل.",
+   "kind": "text",
+   "hash": "73ce3dd20ce0",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.decide_return.title": {
+   "en": "Money came back, and needs your confirmation",
+   "ar": "مالٌ عاد من الجهة، يلزم تأكيدك",
+   "kind": "text",
+   "hash": "807c0ee4c4ef",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.decide_shortfall.text": {
+   "en": "A child's share is short, and someone recorded that what is missing will not come back. Agreeing means WAMY bears it, so a person other than the one who proposed it decides.",
+   "ar": "نصيب طفلٍ ناقص، وقال غيرك إن ما نقص منه لن يعود. موافقتك تعني أن الندوة تتحمّله، ولذلك يقرّره شخصٌ غير من اقترحه.",
+   "kind": "text",
+   "hash": "3f2325badf62",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.decide_shortfall.title": {
+   "en": "Money that will not come back needs your decision",
+   "ar": "نقصٌ لن يعود، يلزمه قرارك",
+   "kind": "text",
+   "hash": "7b6b0e9d3b4a",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.recheck.text": {
+   "en": "You authorised this list, then it was recorded that the money did not leave. Look at the bank statement before you choose, so the money does not leave twice.",
+   "ar": "اعتمدتَ هذه القائمة، ثم سُجّل أن المال لم يخرج. انظر في كشف البنك قبل أن تختار، فلا يخرج المال مرّتين.",
+   "kind": "text",
+   "hash": "c34068d17c9d",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.recheck.title": {
+   "en": "Did the money leave the bank?",
+   "ar": "هل خرج المال من البنك؟",
+   "kind": "text",
+   "hash": "cfa0ae606001",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.record.button": {
+   "en": "Record the transfer",
+   "ar": "سجّل التحويل",
+   "kind": "text",
+   "hash": "b6a06fe402fc",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.record.done": {
+   "en": "Recorded. The field organization can see the list now.",
+   "ar": "سُجّل التحويل، وظهرت القائمة للجهة الميدانية.",
+   "kind": "text",
+   "hash": "83103a829ec6",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.record.text": {
+   "en": "Enter what the bank advice says, exactly. An amount different from the total is refused.",
+   "ar": "اكتب ما في إشعار البنك كما هو. لا يُقبل مبلغٌ يختلف عن المجموع.",
+   "kind": "text",
+   "hash": "dd56d8ed92ed",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.record.title": {
+   "en": "Make the bank transfer, then record its advice",
+   "ar": "حوّل من البنك، ثم سجّل ما في إشعاره",
+   "kind": "text",
+   "hash": "71ab1e56838b",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.record_for.text": {
+   "en": "The person who authorised this list can no longer record it. Look at the bank statement first: if the money left, enter what the advice says and do not send it a second time.",
+   "ar": "من اعتمد هذه القائمة لم يعد يستطيع تسجيلها. انظر أولاً في كشف البنك: إن خرج المال فسجّل ما في إشعاره، ولا تحوّله مرّةً ثانية.",
+   "kind": "text",
+   "hash": "c6631d8fc3d0",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.record_for.title": {
+   "en": "Record the transfer for the person who authorised it",
+   "ar": "سجّل التحويل عمّن اعتمده",
+   "kind": "text",
+   "hash": "9f823a51bc7b",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.refresh.button": {
+   "en": "Refresh the list",
+   "ar": "حدّث القائمة",
+   "kind": "text",
+   "hash": "9977329662db",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.refresh.done": {
+   "en": "The list is refreshed. Check the total, then submit it.",
+   "ar": "حُدّثت القائمة. راجع المجموع ثم أرسلها.",
+   "kind": "text",
+   "hash": "f81afff64654",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.refresh.text": {
+   "en": "Payments changed after the list was prepared: a new one became ready, or one was refunded or held.",
+   "ar": "تغيّرت الدفعات بعد أن جُهّزت القائمة: دفعةٌ جديدة صارت جاهزة، أو دفعةٌ رُدّت أو حُجزت.",
+   "kind": "text",
+   "hash": "34c51c05d03b",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.refresh.title": {
+   "en": "Refresh the list first",
+   "ar": "حدّث القائمة أولاً",
+   "kind": "text",
+   "hash": "e04537557e5d",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.remainder.text": {
+   "en": "Every child is recorded and this amount is left. When you see it back in WAMY's account on the bank statement, record it here and the transfer closes.",
+   "ar": "سُجّل كلّ طفل، وبقي هذا المبلغ. حين تراه في كشف البنك عائداً إلى حساب الندوة سجّله هنا، فيُغلق التحويل.",
+   "kind": "text",
+   "hash": "164f9d2acc18",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.remainder.title": {
+   "en": "Part of the amount is not accounted for",
+   "ar": "بقي من المبلغ شيءٌ لم يُحسب",
+   "kind": "text",
+   "hash": "bc10348c55f7",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.send_back.text": {
+   "en": "Some of its payments changed after submission. Return it to the person who prepared it, and do not make the bank transfer now.",
+   "ar": "تغيّر بعض دفعاتها بعد الإرسال. أعدها إلى من جهّزها ليحدّثها، ولا تحوّل من البنك الآن.",
+   "kind": "text",
+   "hash": "61692ba6318c",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.send_back.title": {
+   "en": "Return the list, do not authorise it",
+   "ar": "أعد القائمة، لا تعتمدها",
+   "kind": "text",
+   "hash": "f703eca26d67",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.settings_changed.text": {
+   "en": "This list was prepared with old settings. It is cancelled, then prepared again with the current ones.",
+   "ar": "جُهّزت هذه القائمة بإعدادٍ قديم، فتُلغى ثم تُجهَّز من جديد بالإعداد الحالي.",
+   "kind": "text",
+   "hash": "1270f30c907f",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.settings_changed.title": {
+   "en": "The transfer settings changed",
+   "ar": "تغيّر إعداد التحويل",
+   "kind": "text",
+   "hash": "61e7cd9d913d",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.shortfall.text": {
+   "en": "The child's payment is not sent again until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
+   "ar": "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
+   "kind": "text",
+   "hash": "61e49bdf747a",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.shortfall.title": {
+   "en": "A child's share is short",
+   "ar": "نصيب طفلٍ ناقص",
+   "kind": "text",
+   "hash": "d5a2e4c573fe",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.submit.button": {
+   "en": "Submit for approval",
+   "ar": "أرسل للاعتماد",
+   "kind": "text",
+   "hash": "f1023919dfaa",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.submit.done": {
+   "en": "Submitted for approval. The list does not change while it waits.",
+   "ar": "أُرسلت للاعتماد. لا تتغيّر القائمة ما دامت تنتظر.",
+   "kind": "text",
+   "hash": "a56c0f136747",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.submit.text": {
+   "en": "Read the total, how many children and months it holds, and what stayed out and why. After that another person reviews it.",
+   "ar": "اقرأ المجموع وكم طفلاً وشهراً فيه، وما بقي خارج القائمة ولماذا. بعد الإرسال يراجعها شخصٌ آخر.",
+   "kind": "text",
+   "hash": "ec3120bb4036",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.submit.title": {
+   "en": "Check the list, then submit it for approval",
+   "ar": "راجع القائمة ثم أرسلها للاعتماد",
+   "kind": "text",
+   "hash": "39fc84326aec",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_accept.text": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_accept.title": {
+   "en": "Waiting for someone to accept the amount that reached the organization",
+   "ar": "ينتظر من يقبل المبلغ الذي وصل الجهة",
+   "kind": "text",
+   "hash": "ce2918eaeb1c",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_authorise.text": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_authorise.title": {
+   "en": "Waiting for approval",
+   "ar": "تنتظر الاعتماد",
+   "kind": "text",
+   "hash": "7032dfe3948c",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_confirm.text": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_confirm.title": {
+   "en": "Slips waiting for someone to confirm them",
+   "ar": "إيصالاتٌ تنتظر من يؤكّدها",
+   "kind": "text",
+   "hash": "3d15f0dde16a",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_handover.text": {
+   "en": "Each child appears here for confirmation as soon as the organization records the slip.",
+   "ar": "يظهر كلّ طفلٍ هنا للتأكيد فور أن تسجّل الجهة إيصاله.",
+   "kind": "text",
+   "hash": "f62ac99df7f4",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_handover.title": {
+   "en": "The organization is handing over to the families",
+   "ar": "تسلّم الجهة الأسر الآن",
+   "kind": "text",
+   "hash": "688d816183dd",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_received.text": {
+   "en": "The organization sees the list on its page now. If it takes long, contact them.",
+   "ar": "ترى الجهة القائمة في صفحتها الآن. إن طال الأمر فتواصل معها.",
+   "kind": "text",
+   "hash": "bb0fb5f18cee",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_received.title": {
+   "en": "Waiting for the organization to record the arrival",
+   "ar": "تنتظر أن تسجّل الجهة وصول المبلغ",
+   "kind": "text",
+   "hash": "341850984c5e",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_record.text": {
+   "en": "The person who authorised it makes the bank transfer, then records it.",
+   "ar": "من اعتمدها يحوّل من البنك ثم يسجّل.",
+   "kind": "text",
+   "hash": "9fef30088b0b",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_record.title": {
+   "en": "Authorised, waiting for the bank transfer",
+   "ar": "اعتُمدت، وتنتظر التحويل من البنك",
+   "kind": "text",
+   "hash": "6a4155d5ac06",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_remainder.text": {
+   "en": "One of the approvers records its return when it reaches WAMY's account, or records that it will not come back.",
+   "ar": "يسجّل أحد المعتمِدين عودته حين يصل إلى حساب الندوة، أو يسجّله نقصاً لن يعود.",
+   "kind": "text",
+   "hash": "f010e96dacc8",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_remainder.title": {
+   "en": "Part of the amount is not accounted for",
+   "ar": "بقي من المبلغ شيءٌ لم يُحسب",
+   "kind": "text",
+   "hash": "bc10348c55f7",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_return.text": {
+   "en": "Someone other than the person who recorded it confirms it.",
+   "ar": "يؤكّده شخصٌ غير من سجّله.",
+   "kind": "text",
+   "hash": "b9d9e3fd1d70",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_return.title": {
+   "en": "Returned money is waiting for confirmation",
+   "ar": "مالٌ عائد ينتظر التأكيد",
+   "kind": "text",
+   "hash": "40e273f9e1b3",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_shortfall.text": {
+   "en": "A person other than the one who proposed it decides.",
+   "ar": "يقرّره شخصٌ غير من اقترحه.",
+   "kind": "text",
+   "hash": "bda12236e63b",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_shortfall.title": {
+   "en": "Money that will not come back is waiting for a decision",
+   "ar": "نقصٌ لن يعود، ينتظر القرار",
+   "kind": "text",
+   "hash": "e077649b8cd3",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_submit.text": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.wait_submit.title": {
+   "en": "Waiting to be submitted for approval",
+   "ar": "تنتظر من يرسلها للاعتماد",
+   "kind": "text",
+   "hash": "78d4d9271169",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/settle.none": {
@@ -25028,6 +24984,50 @@
    "ar": "افتح إيصاله",
    "kind": "text",
    "hash": "c546e8b75cca",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.shortfall.button": {
+   "en": "The rest will not come back",
+   "ar": "الباقي لن يعود",
+   "kind": "text",
+   "hash": "378075ad31e1",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.shortfall.lead": {
+   "en": "This records a shortfall of {0} that WAMY bears. Another person agrees to it, then the child's payment is ready to be sent again.",
+   "ar": "يُسجَّل نقصٌ قدره {0} تتحمّله الندوة. يوافق عليه شخصٌ آخر، ثم تصير دفعة الطفل جاهزةً لتُرسل من جديد.",
+   "kind": "template",
+   "params": 1,
+   "hash": "3156dff2b29d",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.shortfall.part": {
+   "en": "The other {0} was lost before it reached the organization. Accepting the amount that arrived settles it, not this step.",
+   "ar": "والباقي ({0}) نقص قبل أن يصل الجهة، ويحسمه قبول المبلغ الذي وصلها، لا هذه الخطوة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "7fd2597505cd",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.shortfall.reason": {
+   "en": "Why will the rest not come back?",
+   "ar": "لماذا لن يعود الباقي؟",
+   "kind": "text",
+   "hash": "0a90216eaad5",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.shortfall.saved": {
+   "en": "The shortfall is recorded and waits for another person to agree.",
+   "ar": "سُجّل النقص، وينتظر موافقة شخصٍ آخر.",
+   "kind": "text",
+   "hash": "7ea41fea362c",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.shortfall.yes": {
+   "en": "Record the shortfall",
+   "ar": "سجّل النقص",
+   "kind": "text",
+   "hash": "1249f65b84bf",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/settle.unreachable": {
