@@ -450,6 +450,7 @@ function Batch({
         country={country}
         onSaved={(waits) => after(waits ? c.savedWaits : c.saved1)}
       />
+      <Late batch={b} onSaved={() => after(c.savedWaits)} />
 
       <section className="space-y-4">
         <div className="space-y-2">
@@ -566,8 +567,16 @@ function Batch({
 }
 
 /** بعملة التحويل لا يصل أكثر ممّا أُرسل: ما وصل كلُّه لا يُسأل عن غيره. وبعملةٍ أخرى لا يُعرف. */
-const canBeLate = (b: OrgBatch) =>
-  b.received_amount !== null && (b.received_currency !== b.currency || orgMissing(b) > 0);
+const Late = (props: React.ComponentProps<typeof LateMoney>) => {
+  const b = props.batch;
+  if (!b.closed || b.received_amount === null) return null;
+  if (b.received_currency === b.currency && orgMissing(b) <= 0) return null;
+  return (
+    <Suspense fallback={null}>
+      <LateMoney {...props} />
+    </Suspense>
+  );
+};
 
 /** تحويلات الجهة: ما ينتظر عملاً مفتوحٌ، وما اكتمل مطويّ. */
 export default function OrgBatches({ country }: { country?: string | undefined }) {
@@ -635,23 +644,19 @@ export default function OrgBatches({ country }: { country?: string | undefined }
                         : c.partBack(formatMoneyExact(back, b.currency, locale))}
                     </span>
                   )}
-                  {canBeLate(b) && (
-                    <Suspense fallback={null}>
-                      <LateMoney
-                        batch={b}
-                        onSaved={async () => {
-                          await refetch();
-                          focusSoon(
-                            () =>
-                              document.querySelector<HTMLElement>(
-                                `[data-org-batch="${b.batch_no}"] [data-progress]`,
-                              ),
-                            "start",
-                          );
-                        }}
-                      />
-                    </Suspense>
-                  )}
+                  <Late
+                    batch={b}
+                    onSaved={async () => {
+                      await refetch();
+                      focusSoon(
+                        () =>
+                          document.querySelector<HTMLElement>(
+                            `[data-org-batch="${b.batch_no}"] [data-progress]`,
+                          ),
+                        "start",
+                      );
+                    }}
+                  />
                 </li>
               );
             })}
