@@ -2168,7 +2168,8 @@ export const STEPS = [
         "return-yes",
         "رأيت المبلغ في كشف حسابنا",
       );
-      await next(emad, "wait_handover").waitFor();
+      // المبلغ الأقلّ لم يُقبل بعد: لا يُؤكَّد شيء، والدور لمن يقبله.
+      await next(emad, "wait_accept").waitFor();
 
       const calls = async () => {
         const { data } = await dbSays(w, celia, "transfer_turns", {});
@@ -2176,7 +2177,7 @@ export const STEPS = [
       };
       await adminTransfers(w, "approver");
       await openBatch(celia, batch.batch_no);
-      await next(celia, "wait_handover").waitFor();
+      await next(celia, "wait_accept").waitFor();
       const early = plain(await said(celia.locator("[data-transfer-batch]")));
       w.check(
         "until the smaller sum is accepted the approver is called to nothing, and reads no missing share",
