@@ -812,9 +812,13 @@ async function run(browser, base, names, { lang, vp }) {
   await p.locator("[data-transfer-turns] button").click();
   await next(p, "absent");
   const wait = p.locator("[data-lines=mine] [data-reason-step=rest-wait]");
+  // الأسطر وأزرارها يصلان على مهل: يُعدّان بعد أن يستقرّا، وما بقي بلا زرّ بعد ذلك خطأ.
+  await wait.first().waitFor();
+  const called = p.locator("[data-lines=mine] [data-transfer-line]");
+  const level = async () => (await wait.count()) === (await called.count());
+  for (let i = 0; i < 50 && !(await level()); i += 1) await p.waitForTimeout(100);
+  if (!(await level())) bad("the rest is stuck", "a line called for has no button to answer it");
   const stuck = await wait.count();
-  if (stuck !== (await p.locator("[data-lines=mine] [data-transfer-line]").count()))
-    bad("the rest is stuck", "a line called for has no button to answer it");
   await at(p, "the rest is stuck");
   // ومن لا يُنتظر يعود باقيه: يُقال قبل الضغط إنه لا يُرسل إلى أسرته من نفسه.
   p = await as("approver");
