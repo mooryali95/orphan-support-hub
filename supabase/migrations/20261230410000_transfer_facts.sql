@@ -105,9 +105,9 @@ BEGIN
     SELECT _left - sum(r.gone) FILTER (WHERE r.id = ANY (_more)), COALESCE(sum(r.sent) FILTER (WHERE NOT r.id = ANY (_over)), 0) INTO _left, _sent
       FROM public.transfer_batch_out(_batch) r;
   END LOOP;
-  RETURN QUERY SELECT r.id, CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE x.first END)
+  RETURN QUERY SELECT r.id, CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE round(x.first, 2) END)
                                  ELSE round(GREATEST(floor(_left * r.sent / (_sent * _unit)) * _unit, 0), 2) END,
-                      CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE x.first END)
+                      CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE round(x.first, 2) END)
                            ELSE GREATEST(trunc(_left * r.sent / _sent, public.money_scale(_b.received_currency)), 0) END,
                       round(x.first, 2), r.gone, r.id = ANY (_over)
                  FROM public.transfer_batch_out(_batch) r CROSS JOIN LATERAL (SELECT floor(_in * r.sent / (_total * _unit)) * _unit AS first) x;
