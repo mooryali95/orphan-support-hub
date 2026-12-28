@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { ContactTickets } from "@/components/admin/contact-center/ContactTickets";
 import { DataRights } from "@/components/admin/contact-center/DataRights";
+import { SameAddress } from "@/components/admin/contact-center/SameAddress";
 import { SampleMark } from "@/components/admin/contact-center/SampleMark";
 import { PanelState } from "@/components/admin/PanelState";
 import { Button } from "@/components/ui/button";
@@ -207,6 +208,7 @@ export default function ContactCenter() {
                   {c.email_masked ?? ""}
                 </bdi>
                 <span className="text-sm text-muted-foreground">{c.country ?? ""}</span>
+                <SameAddress contact={c} />
                 <Button
                   size="sm"
                   variant="outline"
@@ -221,12 +223,12 @@ export default function ContactCenter() {
           </ul>
         )}
       </div>
-      {open && <ContactPanel id={open} />}
+      {open && <ContactPanel key={open} id={open} onOpen={setOpen} />}
     </section>
   );
 }
 
-function ContactPanel({ id }: { id: string }) {
+function ContactPanel({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
   const t = useCopy(COPY);
   const locale = useLocale();
   const qc = useQueryClient();
@@ -290,6 +292,7 @@ function ContactPanel({ id }: { id: string }) {
               {[data.contact.country, data.contact.lifecycle].filter(Boolean).join(" · ")}
             </span>
           </p>
+          <SameAddress contact={data.contact} onOpen={onOpen} />
 
           <ContactTickets id={id} />
           <SampleMark id={id} />

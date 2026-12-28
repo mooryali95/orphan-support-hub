@@ -82,7 +82,7 @@ END $$;
 
 INSERT INTO reads_with VALUES ('text', 'NULL'), ('text', 'SD'), ('text', 'open'), ('text', 'unassigned'), ('text', 'closed'),
   ('text', 'safeguarding'), ('text', 'breached'), ('text,text', 'NULL, ''SD'''), ('text,text', '''pt-whistle@example.test'', NULL'),
-  ('text,text', '''pt-3@example.test'', ''SD''');
+  ('text,text', '''pt-3@example.test'', ''SD'''), ('text,text', '''pt-form@example.test'', NULL'), ('text,text', '''pt-plain@example.test'', NULL');
 INSERT INTO reads_with SELECT 'uuid', pg_temp.contact_of(n)::text FROM generate_series(1, 4) n;
 CREATE FUNCTION pg_temp.ask_about(_ids TEXT[]) RETURNS void LANGUAGE sql AS $$
   INSERT INTO reads_with SELECT 'uuid', x FROM unnest(_ids) x EXCEPT SELECT kind, arg FROM reads_with;
@@ -124,12 +124,12 @@ BEGIN
     IF _diff IS NOT NULL THEN RAISE EXCEPTION E'FAIL — % يعرف أنّ بلاغاً وصل من:\n%', _who.label, _diff; END IF;
     -- المقارنة لا تُثبت شيئاً إن كانت فارغة: الطابور والجهات والأعداد حاضرةٌ فيها وثابتة.
     SELECT count(*) INTO _n FROM unnest(CASE WHEN _who.n = 1 THEN ARRAY['admin_notifications_queue() <- ', 'system_health() <- ',
-        'cc_analytics(text,integer) <- NULL', 'cc_contact_search(text,text,text,integer) <- ', 'cc_ticket_list(text,integer) <- ''open''',
+        'cc_analytics(text,integer) <- NULL', 'cc_contact_search(text,text,text,integer) <- ', 'cc_contact_search(text,text,text,integer) <- ''pt-plain@example.test'', NULL', 'cc_ticket_list(text,integer) <- ''open''',
         'cc_contact_timeline(uuid,integer) <- ' || quote_literal(pg_temp.contact_of(3)) || '::uuid', 'admin_overview() <- ']
       ELSE ARRAY['cc_analytics(text,integer) <- ''SD''', 'cc_contact_search(text,text,text,integer) <- ',
         'cc_contact_timeline(uuid,integer) <- ' || quote_literal(pg_temp.contact_of(3)) || '::uuid'] END) k
      WHERE _one->k = _two->k AND _one->>k !~ '^(refused|\[\]$)';
-    IF _keys < 500 OR _n <> (CASE WHEN _who.n = 1 THEN 7 ELSE 3 END) THEN
+    IF _keys < 500 OR _n <> (CASE WHEN _who.n = 1 THEN 8 ELSE 3 END) THEN
       RAISE EXCEPTION 'FAIL — المقارنة لم تقرأ شاشات % (% قراءة، % لازمة)', _who.label, _keys, _n;
     END IF;
     RAISE NOTICE 'PASS — % يقرأ الحروف نفسها قبل البلاغ وبعده (% قراءة)', _who.label, _keys;
