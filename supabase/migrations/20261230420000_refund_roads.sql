@@ -621,7 +621,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     FROM public.transfer_charge_stops t JOIN public.sponsorships s ON s.id = t.sponsorship_id
    WHERE t.sponsorship_id = _sponsorship AND t.state <> 'restarted'
      AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
-   ORDER BY t.state = 'ended', t.created_at DESC LIMIT 1
+   ORDER BY t.state = 'ended', t.created_at DESC, t.wrong_from DESC NULLS LAST LIMIT 1
 $$;
 -- خصمٌ بالخطأ سبق ضغطته ووصل خبرُه بعدها يُردّ، ولا يقول شيئاً عن طلب العودة الذي ينتظر جوابه.
 CREATE OR REPLACE FUNCTION public.charge_stop_mistake(_sponsorship UUID, _payment UUID) RETURNS void
@@ -716,4 +716,15 @@ DECLARE _def TEXT := pg_get_functiondef('public.admin_transfer_exclusions(text)'
 BEGIN
   IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in admin_transfer_exclusions'; END IF;
   EXECUTE replace(_def, _was, $n$      'way', w.way, 'amount', w.amount, 'currency', w.currency)$n$);
+END $patch$;
+
+-- ١١) سؤالُ الشهر المحتجز وما خرج في تحويل ----------------------------------------------------------------------
+-- كان البند يبقى بمبلغه بعد أن يخرج المال في تحويل، ولا يجد من يفتحه شيئاً ينتظر قراراً: يُسأل عنه لحظة خروجه، مرّةً لأطفاله كلّهم.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.transfer_batch_record(uuid,text,numeric,date,text)'::regprocedure);
+        _was TEXT := $o$  SELECT count(*) INTO _c FROM public.transfer_corrections(_batch);$o$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in transfer_batch_record'; END IF;
+  EXECUTE replace(_def, _was, $n$  PERFORM public.charge_hold_touch(ARRAY(SELECT DISTINCT l.sponsorship_id FROM public.transfer_batch_lines l WHERE l.batch_id = _batch));
+$n$ || _was);
 END $patch$;

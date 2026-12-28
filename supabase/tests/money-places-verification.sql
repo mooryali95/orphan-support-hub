@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-35)
+-- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-37)
 -- ═══════════════════════════════════════════════════════════════
 -- حالاتٌ مسمّاة لما وجده الهجوم الثاني. والتتابعات العشوائية في `money-conservation-verification.sql`.
 \set ON_ERROR_STOP on
@@ -926,6 +926,51 @@ BEGIN
   PERFORM pg_temp.want('ورآها', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيتها في الكشف', pg_temp.tf_out(_i)), 'ok');
   PERFORM pg_temp.is('رُدّت كلّها', (SELECT status || ' ' || refunded_amount FROM public.sponsorship_payments WHERE id = _p) || ' ' || pg_temp.promises(_s), 'refunded 100.00 0 0');
   RAISE NOTICE 'PASS MP-26 ما خرج من البنك يُقيَّد بمبلغه كما خرج، ويؤكَّد ما رآه من يؤكّد';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-36 وعدٌ على بطاقةٍ أو على شهر ضيفٍ ربطه بحسابه يُردّ من البنك: مكانُ كلّ سنتٍ في كلّ خطوة، ومجموعُها المدفوع. وما خرج مرّتين
+-- يُقال في بنده ولا يزيد به المردود على ما دُفع.
+DO $$
+DECLARE _n INTEGER; _s UUID; _p UUID; _i UUID; _ref TEXT; _t DATE := public.transfer_today(); _k TEXT;
+        _at TEXT := $q$SELECT concat_ws(' ', refunded, promised, disputed, free, refunded + promised + disputed + in_fund + fee + in_batch + sent + received + handed + waiting + returned_short + lost + free - correction = paid) FROM public.payment_places(NULL, NULL, ARRAY[$1])$q$;
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(4));
+  FOR _n IN 1..2 LOOP
+    _k := CASE _n WHEN 1 THEN 'بطاقة: ' ELSE 'شهر ضيف: ' END;
+    IF _n = 1 THEN _s := pg_temp.sponsor(1, 50, _t - 45); _p := pg_temp.first_of(_s); _ref := 'pay-' || _s;
+    ELSE _p := pg_temp.tf_claimed_guest(pg_temp.child(2), 50, 'USD', _t - 45, pg_temp.who('sponsor')); SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _p; END IF;
+    PERFORM pg_temp.month_held(_n); PERFORM pg_temp.want(_k || 'نردّ', 'decider', pg_temp.decide(_s, 'refund'), 'ok');
+    _i := (pg_temp.issue(_s, 'refund_due')).id;
+    EXECUTE _at INTO _ref USING _s; PERFORM pg_temp.is(_k || 'كلُّها وعد', _ref, '0.00 50.00 0 0 t');
+    PERFORM pg_temp.want(_k || 'خرج بعضُها', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _i, _t, 'OUT-36-' || _n, 'رُدّ من حساب الندوة', 30), 'ok');
+    EXECUTE _at INTO _ref USING _s; PERFORM pg_temp.is(_k || 'سُجّل ولم يؤكَّد', _ref, '0.00 50.00 0 0 t');
+    PERFORM pg_temp.want(_k || 'رآها', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيتها في الكشف', pg_temp.tf_out(_i)), 'ok');
+    EXECUTE _at INTO _ref USING _s; PERFORM pg_temp.is(_k || 'والباقي وعد', _ref, '30.00 20.00 0 0 t');
+    -- ثم ردّ المزوّد أربعين: عشرون لما بقي، وعشرون خرجت مرّتين.
+    IF _n = 1 THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-' || _s, NULL, 'refunded', 40, 'e36-1', 'r36-1', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_p, 'refunded', 40, (SELECT provider_payment_id FROM public.guest_supports WHERE id = _p), 'e36-2', 'r36-2', 'USD'); END IF;
+    EXECUTE _at INTO _ref USING _s; PERFORM pg_temp.is(_k || 'رُدّت كلّها، ولا سنت فوقها', _ref, '50.00 0 0 0 t');
+    PERFORM pg_temp.is(_k || 'وما خرج مرّتين في بنده', (pg_temp.issue(_s, 'refund_twice')).amount::text || ' ' || pg_temp.promises(_s), '20.00 0 0');
+  END LOOP;
+  PERFORM pg_temp.is('وحسابُ ما لم يُصرف لا يعدّه مرّتين', (SELECT concat_ws(' ', received, refunded, undisbursed) FROM public.sponsorship_balance() WHERE currency = 'USD'), '100.00 100.00 0.00');
+  RAISE NOTICE 'PASS MP-36 وعدٌ على بطاقةٍ أو شهر ضيفٍ يُردّ من البنك، ومكانُ كلّ سنتٍ معروف';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-37 سؤالُ «ننتظر أم نردّ» عن مالٍ خرج في تحويلٍ يُغلق لحظة خروجه، وما بقي من الشهور يُسأل عنه بمبلغه.
+DO $$
+DECLARE _s UUID; _o UUID; _t DATE := public.transfer_today();
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(4));
+  _s := pg_temp.sponsor(1, 50, _t - 80); PERFORM pg_temp.settle(pg_temp.first_of(_s));
+  _o := pg_temp.sponsor(2, 40, _t - 80); PERFORM pg_temp.settle(pg_temp.first_of(_o)); PERFORM pg_temp.renew(_o, 30, _t - 45);
+  PERFORM pg_temp.month_held(1), pg_temp.month_held(2);
+  PERFORM pg_temp.is('يُسأل عنهما', (pg_temp.issue(_s, 'charge_held_month')).amount || ' ' || (pg_temp.issue(_o, 'charge_held_month')).amount, '50.00 70.00');
+  DELETE FROM public.orphan_freezes;
+  PERFORM pg_temp.send('REF-MP37');
+  PERFORM pg_temp.is('خرج كلُّه فأُغلق، وبقي شهرٌ لم يصل حسابنا', COALESCE((pg_temp.issue(_s, 'charge_held_month')).amount::text, 'أُغلق') || ' ' || (pg_temp.issue(_o, 'charge_held_month')).amount, 'أُغلق 30.00');
+  RAISE NOTICE 'PASS MP-37 ما خرج في تحويلٍ لا يبقى يُسأل عنه';
 END $$;
 ROLLBACK TO mp;
 
