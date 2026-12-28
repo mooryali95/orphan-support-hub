@@ -82,7 +82,8 @@ export type IntegrityQueue = {
     kind: string;
     orphan_id: string | null;
     source: string | null;
-    hash: string;
+    /** غائبةٌ في سطرٍ لا يُسمّى فاعله. */
+    hash: string | null;
   }>;
 };
 

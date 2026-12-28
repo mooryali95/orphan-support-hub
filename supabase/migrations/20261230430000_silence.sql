@@ -402,3 +402,73 @@ BEGIN
     'jti', gen_random_uuid());
 END $function$;
 
+-- ---------------------------------------------------------------------
+-- ٣) من جمّد ملفّ طفلٍ لا يُسمّى لمديرٍ عادي، ولا يُستخرج: بصمة السطر تُحسب من وقته وفاعله، والمديرون معدودون،
+-- فمن يقرأ البصمة ويجرّب الأسماء يعرفه. لتلك الأسطر قيمةٌ عشوائية في تفصيلها، وبصمتُها لا تُعرض،
+-- وعمودا البصمة لا يقرؤهما أحدٌ من الواجهة (بصمة السطر المخفيّ كانت مكتوبةً في السطر الذي يليه).
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.security_event(_kind text, _detail jsonb DEFAULT '{}'::jsonb, _orphan uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT public.log_integrity('sec_' || _kind, _orphan, COALESCE(_detail, '{}'::jsonb)
+           || CASE WHEN public.freeze_actor_hidden('sec_' || _kind, _detail) THEN jsonb_build_object('salt', gen_random_uuid()) ELSE '{}'::jsonb END, 'security')
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_integrity_queue()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _officer BOOLEAN := public.cc_is_safeguarding_officer();
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  -- الطلبات المعتمدة التي انتهت نافذتها تظهر «منتهية» (القراءة لا تكتب).
+  RETURN jsonb_build_object(
+    'requests', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+        'id', r.id, 'orphan_id', r.orphan_id, 'orphan', o.display_name, 'code', o.code,
+        'op', r.op, 'patch', r.patch, 'reason', r.reason, 'document', r.document,
+        'status', CASE WHEN r.status = 'approved' AND r.expires_at <= now() THEN 'expired' ELSE r.status END,
+        'approvals', cardinality(r.approvals), 'quorum', public.unlock_quorum(),
+        'mine', r.requested_by = auth.uid(), 'i_approved', auth.uid() = ANY (r.approvals),
+        'expires_at', r.expires_at, 'created_at', r.created_at) ORDER BY r.created_at DESC)
+      FROM public.unlock_requests r JOIN public.orphans o ON o.id = r.orphan_id
+     WHERE r.created_at > now() - interval '90 days'), '[]'::jsonb),
+    'discrepancies', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+        'id', d.id, 'orphan_id', d.orphan_id, 'orphan', o.display_name, 'code', o.code,
+        'source', d.source, 'changes', d.changes, 'created_at', d.created_at) ORDER BY d.created_at DESC)
+      FROM public.integrity_discrepancies d JOIN public.orphans o ON o.id = d.orphan_id
+     WHERE d.status = 'open'), '[]'::jsonb),
+    'recent', COALESCE((SELECT jsonb_agg(x ORDER BY (x->>'id')::bigint DESC) FROM (
+        SELECT jsonb_build_object('id', l.id, 'at', l.at, 'kind', l.kind, 'orphan_id', l.orphan_id,
+               'source', l.source, 'hash', CASE WHEN _officer OR NOT public.freeze_actor_hidden(l.kind, l.detail) THEN left(l.hash, 12) END) AS x
+          FROM public.integrity_log l ORDER BY l.id DESC LIMIT 30) t), '[]'::jsonb));
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.integrity_verify()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _r public.integrity_log; _prev TEXT := 'genesis'; _n BIGINT := 0;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  FOR _r IN SELECT * FROM public.integrity_log ORDER BY id LOOP
+    IF _r.prev_hash <> _prev OR _r.hash <> public.integrity_row_hash(_r.prev_hash, _r.at, _r.actor,
+         _r.kind, _r.orphan_id, _r.source, _r.detail) THEN
+      RETURN jsonb_build_object('ok', false, 'checked', _n, 'broken_at', _r.id);
+    END IF;
+    _prev := _r.hash; _n := _n + 1;
+  END LOOP;
+  RETURN jsonb_build_object('ok', true, 'checked', _n);
+END $function$;
+
+REVOKE ALL ON FUNCTION public.integrity_row_hash(TEXT, TIMESTAMPTZ, UUID, TEXT, UUID, TEXT, JSONB) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.integrity_row_hash(TEXT, TIMESTAMPTZ, UUID, TEXT, UUID, TEXT, JSONB) TO service_role;
+REVOKE SELECT ON public.integrity_log FROM authenticated;
+GRANT SELECT (id, at, actor, kind, orphan_id, source, detail) ON public.integrity_log TO authenticated;
+

@@ -309,7 +309,8 @@ DECLARE _expected TEXT[] := ARRAY[
     'institution_kinds|anon|SELECT|',
     'institution_kinds|authenticated|DELETE,INSERT,SELECT,UPDATE|',
     'integrity_discrepancies|authenticated|SELECT|',
-    'integrity_log|authenticated|SELECT|',
+    -- بلا البصمتين: بصمة سطرٍ حُجب فاعله تكشفه لمن يجرّب الأسماء (20261230430000).
+    'integrity_log|authenticated||SELECT(actor,at,detail,id,kind,orphan_id,source)',
     'mirror_batches|authenticated|SELECT|',
     'mirror_groups|authenticated|SELECT|',
     'mirror_sync_state|authenticated|SELECT|',

@@ -192,9 +192,11 @@ export function IntegrityPanel() {
               className="flex items-center gap-3 border-s-2 border-border py-2 ps-4 text-sm"
             >
               <span className="min-w-0 flex-1">{KIND[e.kind] ?? e.kind}</span>
-              <bdi dir="ltr" className="font-mono text-xs text-muted-foreground">
-                {e.hash}…
-              </bdi>
+              {e.hash && (
+                <bdi dir="ltr" className="font-mono text-xs text-muted-foreground">
+                  {e.hash}…
+                </bdi>
+              )}
               <span className="text-xs text-muted-foreground">{formatDate(e.at)}</span>
             </li>
           ))}

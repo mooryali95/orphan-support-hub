@@ -3,6 +3,7 @@
 -- =====================================================================
 -- SL-1 ضيفٌ دفع أوّل شهر، وعلى ملفّ طفله مانعٌ ساعةَ الربط: جوابٌ واحد لكلّ مانع، والطفل له.
 -- SL-2 طفلٌ عليه إيقافُ حماية لا يخرج بلا مسؤول حماية، ولا يعرف صاحب الجهة لماذا رُفض طلبه.
+-- SL-3 من جمّد لا يُستخرج من بصمة سطره.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/transfer-fixture.sql
@@ -250,6 +251,45 @@ BEGIN
     END;
   END LOOP;
   RAISE NOTICE 'PASS — SL-2: موافقةُ المسؤول تُسأل عند الاعتماد ولحظة الخروج، بالطلب وبفكّ القفل قبله';
+END $$;
+ROLLBACK TO sl;
+
+-- ---------------------------------------------------------------- SL-3
+-- المدير العادي يجرّب كلّ مديرٍ على كلّ بصمةٍ تصله: لا يُستخرج من جمّد ولا من رفع ولا من حاول الرفع بلا عاملٍ ثانٍ.
+DO $$
+DECLARE _j JSONB; _seen TEXT := ''; _k INTEGER; _x RECORD; _sql TEXT;
+BEGIN
+  INSERT INTO public.cc_safeguarding_officers (user_id, granted_by) VALUES (pg_temp.who('officer'), pg_temp.who('decider'));
+  PERFORM pg_temp.want('يجمّد', 'officer', format('admin_orphan_freeze(%L, %L, %L)', pg_temp.child(1), 'سبب', 'safeguarding'), 'ok');
+  -- مديرٌ لم يفعّل العامل الثاني بعد: محاولتُه سطرٌ يُحجب فاعله.
+  INSERT INTO tw_people VALUES ('weak', pg_temp.tf_user('tw-weak@example.test', true, false));
+  PERFORM pg_temp.want('محاولةٌ بلا عاملٍ ثانٍ', 'weak', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'mfa_required', 'aal1');
+  PERFORM pg_temp.want('يرفع', 'officer', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'ok');
+  PERFORM pg_temp.want('ومديرٌ عادي يجمّد لوثائق', 'plain', format('admin_orphan_freeze(%L, %L, %L)', pg_temp.child(1), 'سبب', 'documents'), 'ok');
+  -- كلّ ما يصل المدير العادي وفيه بصمة: القائمة والتحقّق وقراءة الجدول نفسه.
+  _seen := concat(pg_temp.as_user('plain', 'admin_integrity_queue()'), pg_temp.as_user('plain', 'integrity_verify()'));
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.who('plain'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SET LOCAL ROLE authenticated;
+  FOREACH _sql IN ARRAY ARRAY['SELECT string_agg(to_jsonb(l)::text, '' '') FROM public.integrity_log l', 'SELECT string_agg(hash, '' '') FROM public.integrity_log',
+                              'SELECT string_agg(prev_hash, '' '') FROM public.integrity_log'] LOOP
+    BEGIN EXECUTE _sql INTO _sql; _seen := _seen || COALESCE(_sql, ''); EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  END LOOP;
+  RESET ROLE; PERFORM set_config('request.jwt.claims', '', true);
+  SELECT count(*) INTO _k FROM public.integrity_log l WHERE public.freeze_actor_hidden(l.kind, l.detail);
+  PERFORM pg_temp.is('ثلاثة أسطرٍ محجوبة الفاعل', _k::text, '3');
+  FOR _x IN SELECT l.*, u.user_id AS guess, public.integrity_row_hash(l.prev_hash, l.at, u.user_id, l.kind, l.orphan_id, l.source, l.detail - 'salt') AS try
+              FROM public.integrity_log l CROSS JOIN public.user_roles u WHERE u.role = 'admin' AND public.freeze_actor_hidden(l.kind, l.detail) LOOP
+    IF position(left(_x.try, 12) IN _seen) > 0 THEN RAISE EXCEPTION 'FAIL — بصمة «%» تكشف فاعلها لمديرٍ يجرّب الأسماء', _x.kind; END IF;
+    IF position(left(_x.hash, 12) IN _seen) > 0 THEN RAISE EXCEPTION 'FAIL — بصمة «%» تصل مديراً عادياً', _x.kind; END IF;
+    IF position(COALESCE(_x.detail->>'salt', 'لا قيمة') IN _seen) > 0 OR _x.detail->>'salt' IS NULL THEN RAISE EXCEPTION 'FAIL — «%» بلا قيمةٍ عشوائية، أو قيمتُه تصل', _x.kind; END IF;
+  END LOOP;
+  IF has_function_privilege('authenticated', 'public.integrity_row_hash(text,timestamptz,uuid,text,uuid,text,jsonb)', 'execute') THEN RAISE EXCEPTION 'FAIL — حساب البصمة متاحٌ للعميل'; END IF;
+  -- وما ليس مخفيّاً بصمتُه كما كانت، والمسؤول يقرؤها كلّها، والسلسلة سليمة.
+  PERFORM pg_temp.is('بصمةٌ لا تُعرض: المخفيّة وحدها', (SELECT string_agg(e->>'kind', ',' ORDER BY (e->>'id')::bigint) FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_integrity_queue()')->'recent') e WHERE e->>'hash' IS NULL),
+    'sec_orphan_frozen,sec_mfa_required,sec_orphan_unfrozen');
+  PERFORM pg_temp.is('والمسؤول يقرؤها', (SELECT count(*)::text FROM jsonb_array_elements(pg_temp.as_user('officer', 'admin_integrity_queue()')->'recent') e WHERE e->>'hash' IS NULL), '0');
+  PERFORM pg_temp.is('والسلسلة سليمة', pg_temp.as_user('plain', 'integrity_verify()')->>'ok', 'true');
+  RAISE NOTICE 'PASS — SL-3: لا بصمة تكشف من جمّد أو رفع، والسلسلة تُفحص كما كانت';
 END $$;
 ROLLBACK TO sl;
 
