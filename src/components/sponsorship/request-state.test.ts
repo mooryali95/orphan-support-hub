@@ -82,7 +82,7 @@ const REQUESTS: Record<State, MyRequest> = {
 const CLOSED: State[] = ["returning", "returned", "ended"];
 const SAYS: Record<State, Record<"ar" | "en", RegExp>> = {
   may_pay: { ar: /محفوظٌ حتى/, en: /place is kept until/ },
-  taken: { ar: /سبقك كافلٌ/, en: /Another sponsor reached this child first/ },
+  taken: { ar: /لم يبق لهذا الطلب مكانٌ/, en: /no place left with this child for this request/ },
   too_big: { ar: /60.*أكبر منه/s, en: /60.*your request is larger/s },
   review: { ar: /قيد التحقّق الآن/, en: /is being verified now/ },
   not_open: { ar: /لم يُفتح التحصيل/, en: /Payments are not open/ },

@@ -104,7 +104,7 @@ const COPY = defineCopy("routes/support.thanks", {
     deadline: (date: string) => `سجّل قبل ${date} ليبقى الحجز وتستمرّ الكفالة.`,
     monthlyClaimTitle: "سجّل الآن لتتعرّف على من تكفله وتتابع كفالته",
     monthlyReview:
-      "لم يعد هذا الطفل متاحاً حين وصلت دفعتك. فريقنا يراجع دفعتك يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
+      "وصلت دفعتك ولم تبدأ بها كفالةٌ بعد. فريقنا يراجعها يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
     paidTwice:
       "دفعت لهذا الطفل من قبل بهذا البريد، ومكانه محفوظٌ لك. فريقنا يراجع هذه الدفعة الثانية يدوياً، ويمكنك أن تطلب منه استردادها كاملة.",
     cancelMonthly: "ألغِ الكفالة الشهرية",
@@ -187,7 +187,7 @@ const COPY = defineCopy("routes/support.thanks", {
       `Sign up before ${date} to keep the reservation and the sponsorship.`,
     monthlyClaimTitle: "Sign up now to meet who you sponsor and follow the sponsorship",
     monthlyReview:
-      "This child was no longer available when your payment arrived. Our team is reviewing your payment by hand, and you can ask it for a full refund.",
+      "Your payment arrived, and no sponsorship has started with it yet. Our team is reviewing it by hand, and you can ask it for a full refund.",
     paidTwice:
       "You had already paid for this child with this email, and the child is still kept for you. Our team is reviewing this second payment by hand, and you can ask it for a full refund.",
     cancelMonthly: "Cancel the monthly sponsorship",

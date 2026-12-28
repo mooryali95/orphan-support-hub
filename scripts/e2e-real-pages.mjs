@@ -554,7 +554,7 @@ async function overtaken(browser, { lang, signedIn }) {
   const { ctx, page } = await open(browser, { lang, width: 360, height: 780, calm: true });
   let names = new Map();
   let taken = false;
-  const refusal = { ok: false, code: "child_taken", error: "سبقك كافلٌ إلى هذا الطفل." };
+  const refusal = { ok: false, code: "child_taken", error: "لم يبق لكفالتك مكانٌ عند هذا الطفل." };
   const said = {
     getPublicOrphan: () => ({ orphan: CHILD, failed: false }),
     getOrphanViewAuthed: () => ({ orphan: CHILD }),

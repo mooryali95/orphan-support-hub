@@ -67,7 +67,7 @@ describe("childSupportRefusal", () => {
 describe("requestRefusal", () => {
   const door = (data: unknown) => requestRefusal(db({ request_door: data }), "s");
 
-  it("sends no one to pay for a child another sponsor reached first", async () => {
+  it("sends no one to pay when no place is left with the child", async () => {
     expect(await door({ code: "ok", left: "100 USD" })).toBeNull();
     expect(await door({ code: "child_taken", left: "0 USD" })).toEqual(refuse("child_taken"));
     expect(await door({ code: "request_too_big", left: "60.00 USD" })).toEqual(
@@ -120,7 +120,7 @@ describe("insertRefusal", () => {
     expect(codes.filter((c) => !insertRefusal({ message: c }))).toEqual([]);
   });
 
-  it("says that another sponsor came first when a visitor's paid month holds the child", () => {
+  it("says no place is left when a visitor's paid month holds the child", () => {
     expect(insertRefusal({ message: "child_reserved" })).toEqual(refuse("child_taken"));
     const src = readFileSync("src/lib/sponsorships.functions.ts", "utf8");
     expect(src).toContain("insertRefusal(error)");

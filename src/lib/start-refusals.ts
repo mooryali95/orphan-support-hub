@@ -42,7 +42,7 @@ const COPY = defineCopy("lib/start-refusals", {
     no_recurring_route:
       "الكفالة الشهرية بلا حساب غير متاحة لبلدك الآن. يمكنك دعم بلد الطفل مرّةً واحدة، أو التسجيل لتكفله شهرياً.",
     child_on_hold: "التحصيل الإلكتروني موقوف مؤقتاً. يمكنك التسجيل لتكفل الطفل بحسابك.",
-    child_taken: "سبقك كافلٌ إلى هذا الطفل. اختر طفلاً آخر.",
+    child_taken: "لم يبق لكفالتك مكانٌ عند هذا الطفل. اختر طفلاً آخر.",
     // نقصت الحاجة أو أخذ غيرُه جزءاً منها، والمبلغ أكبر ممّا بقي
     request_too_big: (left: string, currency: string) =>
       `المتبقّي الآن من حاجة هذا الطفل ${left} ${currency} في الشهر، والمبلغ أكبر منه. اختر مبلغاً أقلّ.`,
@@ -148,7 +148,8 @@ const COPY = defineCopy("lib/start-refusals", {
       "Monthly sponsorship without an account is not available for your country right now. You can support the child's country once, or sign up to sponsor the child monthly.",
     child_on_hold:
       "Online collection is paused for now. You can sign up to sponsor the child with your account.",
-    child_taken: "Another sponsor reached this child first. Choose another child.",
+    child_taken:
+      "There is no place left with this child for your sponsorship. Choose another child.",
     request_too_big: (left: string, currency: string) =>
       `What remains of this child's need now is ${left} ${currency} a month, and the amount is larger. Choose a smaller amount.`,
     child_under_verification:

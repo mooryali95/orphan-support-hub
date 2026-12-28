@@ -430,13 +430,14 @@ BEGIN
   RETURN _s;
 END $$;
 
--- مالٌ وصل لطلبٍ لم يبدأ ويعود، ببطاقةٍ أو بتحويل: دفعه صاحبه بيده، فيُقال له لماذا يعود لا «خُصم بالخطأ».
+-- مالٌ وصل لطلبٍ لم يبدأ ويعود، ببطاقةٍ أو بتحويل: دفعه صاحبه بيده، فيُقال له لماذا يعود لا «خُصم بالخطأ». ومن أخذ المكان
+-- كفل أو حجز ولم يدفع بعد، وقد يكون هو نفسه ضيفاً: لا يُقال إلا أن المكان لم يبق.
 CREATE FUNCTION public.request_money_back(_s public.sponsorships, _amount numeric, _currency text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 BEGIN
-  IF _s.status = 'pending_payment' OR (_s.started_at IS NULL AND _s.end_reason = 'child_taken') THEN
+  IF _s.status = 'pending_payment' THEN
     PERFORM public.notify(_s.sponsor_id, 'other', 'وصلت دفعتك وسنردها إليك',
-      'وصل ' || public.notice_amount(_amount, _currency) || ' بعد أن سبقك غيرك إلى كفالة الطفل، فلم تبدأ كفالتك. سنرده إليك، ولا شيء مطلوب منك.',
+      'وصل ' || public.notice_amount(_amount, _currency) || ' ولم يبق لكفالتك مكانٌ عند الطفل، فلم تبدأ. سنرده إليك، ولا شيء مطلوب منك.',
       '/sponsorships/' || _s.id, 'sponsorship_transfer_taken', _s.id);
   ELSE
     PERFORM public.notify(_s.sponsor_id, 'other', 'وصلت دفعتك وسنردها إليك',
@@ -763,8 +764,8 @@ BEGIN
       'other_now', s.status = 'pending_payment' AND (SELECT f.code <> 'ok' AND f.shared FROM public.request_fit(s) f),
       'announced', EXISTS (SELECT 1 FROM public.sponsorship_payments y WHERE y.sponsorship_id = s.id AND y.status = 'pending' AND COALESCE(y.provider, 'manual') = 'manual'))$b$),
     ('admin_search', $a$public.awaits_manual_transfer(sp.id)$a$, $b$public.transfer_recordable(sp)$b$),
-    -- وإيصال من دفع مرّتين يقول ذلك، لا «لم يعد الطفل متاحاً»: الطفل محفوظٌ له هو.
-    ('public_guest_receipt', $a$    'by_account', _mine,$a$, $b$    'by_account', _mine, 'paid_twice', _g.review_reason IS NOT DISTINCT FROM 'paid_twice',$b$),
+    -- وإيصال من دفع مرّتين يقول ذلك ما دام الطفل محفوظاً له هو: رُدّت الأولى أو انتهت كفالتها فلا يُقال.
+    ('public_guest_receipt', $a$    'by_account', _mine,$a$, $b$    'by_account', _mine, 'paid_twice', _g.review_reason IS NOT DISTINCT FROM 'paid_twice' AND public.guest_paid_twice(_g),$b$),
     -- وما سُجّل من مالٍ ينتظر الثاني في الصندوق وإن أغلق صاحبه طلبه.
     ('admin_decision_inbox', $a$         WHERE s.status = 'pending_payment' AND public.awaits_manual_transfer(s.id)$a$,
      $b$         WHERE s.status = 'pending_payment' AND public.awaits_manual_transfer(s.id) OR s.id IN (SELECT r.sponsorship_id FROM public.manual_transfer_recordings r)$b$)) v(fn, old, new) GROUP BY fn LOOP

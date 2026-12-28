@@ -8,29 +8,27 @@ import { defineCopy, useCopy } from "@/lib/locale";
 
 const COPY = defineCopy("components/sponsorship/ChildOffer", {
   ar: {
-    reserved:
-      "هذا الطفل محجوزٌ الآن لكافلٍ غيرك. إن لم تتمّ كفالته عاد ينتظر كافلاً. اختر الآن طفلاً آخر.",
+    reserved: "هذا الطفل محجوزٌ الآن. إن لم تتمّ كفالته عاد ينتظر كافلاً. اختر الآن طفلاً آخر.",
     request: "لك طلبٌ لهذا الطفل لم تبدأ به الكفالة بعد.",
     sponsorship: "أنت تكفل هذا الطفل.",
     openMine: "افتحه في «أثري»",
     openSponsorship: "افتح كفالتك",
     gaveOnce:
       "أعطيت هذا الطفل من قبل مرّةً واحدة، وعطاؤك محفوظ. ما تبدؤه الآن كفالةٌ جديدة تُدفع كلّ شهر.",
-    account: "جزءٌ من حاجة هذا الطفل لكافلٍ غيرك، وما بقي منها يحتاج حساباً. ادخل لتُكمله.",
+    account: "ما بقي من حاجة هذا الطفل يحتاج حساباً. ادخل لتُكمله.",
     full: "اكتملت كفالة هذا الطفل. اختر طفلاً ينتظر كافلاً.",
     others: "شاهد الأطفال المنتظرين",
   },
   en: {
     reserved:
-      "This child is held for another sponsor now. If that sponsorship does not go through, the child will wait for a sponsor again. Choose another child now.",
+      "This child is held now. If the sponsorship does not go through, the child will wait for a sponsor again. Choose another child now.",
     request: "You have a request for this child, and its sponsorship has not started yet.",
     sponsorship: "You sponsor this child.",
     openMine: "Open it in “My impact”",
     openSponsorship: "Open your sponsorship",
     gaveOnce:
       "You gave this child a one-time gift before, and it is kept. What you start now is a new sponsorship, paid every month.",
-    account:
-      "Part of this child's need is another sponsor's, and what remains needs an account. Sign in to complete it.",
+    account: "Completing what remains of this child's need requires an account. Sign in to do it.",
     full: "This child is fully sponsored. Choose a child who is waiting for a sponsor.",
     others: "See the children waiting",
   },
