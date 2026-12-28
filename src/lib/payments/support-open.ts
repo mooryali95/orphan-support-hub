@@ -21,9 +21,11 @@ export async function childSupportRefusal(
 
 type DbRefusal = { message: string; details?: string | null | undefined };
 
-/** الطفل لغيره، أو المبلغ أكبر ممّا بقي (`details`: ما بقي وعملته)، بحكم القاعدة نفسه على كلّ طريق. */
+/** الطفل لغيره، أو المبلغ أكبر ممّا بقي (`details`: ما بقي وعملته)، أو لم يعد الطلب ينتظر دفعاً، بحكم القاعدة نفسه. */
 export function placeRefusal({ message, details }: DbRefusal): Refusal | null {
   if (/child_(reserved|taken)/.test(message)) return refuse("child_taken");
+  if (message.includes("sponsorship_ended")) return refuse("sponsorship_ended");
+  if (message.includes("sponsorship_not_due")) return refuse("sponsorship_not_due");
   if (!message.includes("request_too_big")) return null;
   const [left = "", currency = ""] = (details ?? "").split(" ");
   return refuse("request_too_big", left.replace(/\.0+$/, ""), currency);

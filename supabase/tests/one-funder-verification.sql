@@ -71,6 +71,12 @@ BEGIN
   _r := pg_temp.fo_as(pg_temp.who('admin2'), _t);
   PERFORM pg_temp.need(_r->>'state' = 'confirmed' AND NOT _r ? 'returned', 'لم يُؤكَّد', _r::text);
   PERFORM pg_temp.need((SELECT status FROM public.sponsorships WHERE id = _a) = 'active', 'أُكّد ولم تبدأ');
+  -- ولا تُفتح صفحةٌ لكفالةٍ بدأت، ولا لطلبٍ أُغلق قبلها بلحظة، شهرياً كان أو لمرّة. وصاحبها يعرف السبب.
+  PERFORM pg_temp.need(pg_temp.fo_open(_a, 'card') = 'sponsorship_not_due', 'فُتحت صفحةٌ ثانية لكفالةٍ بدأت');
+  FOREACH _t IN ARRAY ARRAY['monthly', 'one_time'] LOOP
+    _a := pg_temp.fo_ask(pg_temp.who('ali'), pg_temp.child('2.' || _t), 100, 0, _t)::uuid; PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_cancel_sponsorship(%L)', _a));
+    PERFORM pg_temp.need(pg_temp.fo_open(_a, 'bank') = 'sponsorship_ended' AND pg_temp.fo_open(_a, 'card') = 'sponsorship_ended', 'فُتحت صفحةٌ على طلبٍ أُغلق', _t);
+  END LOOP;
   RAISE NOTICE 'PASS — التحويل يُسجَّل وإن سبقته صفحةُ بطاقة، ولا يُسجَّل وصفحتُه مفتوحة وحدها';
 END $$;
 

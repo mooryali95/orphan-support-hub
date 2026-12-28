@@ -115,7 +115,7 @@ BEGIN
   END IF;
   -- دفعةٌ تحمل حقولها تبقى كما كُتبت
   INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, payer_country)
-  VALUES (_s2, 'a9a00000-0000-4000-8000-000000000002', 20, 'USD', 'pending', 'fake', 'SA')
+  VALUES (_s2, 'a9a00000-0000-4000-8000-000000000002', 20, 'USD', 'failed', 'fake', 'SA')
   RETURNING * INTO _p;
   IF _p.payer_country <> 'SA' OR _p.route_method IS NOT NULL THEN RAISE EXCEPTION 'FAIL — كُتب فوق حقول الدفعة'; END IF;
   RAISE NOTICE 'PASS — تحصيلات الكفالة من دعم ضيف تحمل دولته وطريقته ولقطته';

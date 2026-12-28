@@ -73,6 +73,9 @@ describe("requestRefusal", () => {
     expect(await door({ code: "request_too_big", left: "60.00 USD" })).toEqual(
       refuse("request_too_big", "60", "USD"),
     );
+    // أُغلق الطلب أو بدأت كفالته بين السؤال وفتح الصفحة
+    for (const code of ["sponsorship_ended", "sponsorship_not_due"] as const)
+      expect(await door({ code, left: "100 USD" })).toEqual(refuse(code));
     // لم يُعرف: لا صفحة دفع
     expect(await requestRefusal(db({}), "s")).toEqual(refuse("start_failed"));
   });

@@ -178,6 +178,12 @@ END $$;
 
 -- ═══ ٢. الباب: صفّ الدفع المعلّق ═══
 
+-- هل ينتظر هذا الطلب دفعاً؟ والموقوفة يحكم عليها الخادم: قد يتابعها صاحبها باشتراكٍ جديد.
+CREATE FUNCTION public.request_closed(_s public.sponsorships) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN _s.status IN ('cancelled', 'completed') THEN 'sponsorship_ended' WHEN _s.status = 'active' THEN 'sponsorship_not_due' END;
+$$;
+
 -- يقفل الطفل، ويرفض ما لا يسعه، ويكتب مدّة الحجز. فلا يخرج رابطٌ ولا بيانات بنكٍ لمالٍ يُرفض حين يصل.
 CREATE FUNCTION public.hold_child_place() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
@@ -185,6 +191,8 @@ DECLARE _s public.sponsorships; _fit RECORD; _need NUMERIC; _cur TEXT;
         _kind TEXT := CASE WHEN COALESCE(NEW.provider, 'manual') = 'manual' THEN 'transfer' ELSE 'card' END;
 BEGIN
   SELECT * INTO _s FROM public.sponsorship_lock(NEW.sponsorship_id);
+  -- أُغلق الطلب أو بدأت كفالته بين ضغطة الدفع وفتح صفحتها: لا صفحة.
+  IF public.request_closed(_s) IS NOT NULL THEN RAISE EXCEPTION '%', public.request_closed(_s) USING ERRCODE = '42501'; END IF;
   IF _s.status IS DISTINCT FROM 'pending_payment' OR _s.type NOT IN ('monthly', 'partial') THEN RETURN NEW; END IF;
   -- ما انتهت مدّته من صفحات هذا الطلب يُغلق فيتحرّر مفتاحه: الجديدة صفٌّ جديد بحجزها.
   UPDATE public.sponsorship_payments p
@@ -592,7 +600,7 @@ $$;
 -- الباب نفسه قبل أن يُطلب من المزوّد رابط: ما سيقوله إدراج صفّ الدفع.
 CREATE FUNCTION public.request_door(_sponsorship uuid) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT jsonb_build_object('code', f.code, 'left', f.room || ' ' || o.currency)
+  SELECT jsonb_build_object('code', COALESCE(public.request_closed(s), f.code), 'left', f.room || ' ' || o.currency)
     FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id CROSS JOIN LATERAL public.request_fit(s) f WHERE s.id = _sponsorship;
 $$;
 
@@ -803,7 +811,7 @@ END $backfill$;
 
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
   public.left_of(numeric, numeric, numeric), public.child_left(uuid, numeric, numeric), public.children_room(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
-  public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
+  public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.request_closed(public.sponsorships), public.hold_child_place(),
   public.guest_overtaken(public.guest_supports), public.guest_paid_twice(public.guest_supports), public.request_started(uuid), public.request_money_back(public.sponsorships, numeric, text), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships), public.transfer_overtaken(public.sponsorships, date),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
   public.request_door(uuid), public.refused_money(uuid), public.request_state(public.sponsorships), public.my_requests() FROM PUBLIC, anon, authenticated;
