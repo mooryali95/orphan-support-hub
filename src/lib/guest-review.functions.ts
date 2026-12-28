@@ -27,6 +27,8 @@ export type GuestReviewItem = {
   provider_payment_id: string | null;
   paid_at: string | null;
   updated_at: string;
+  /** بصمةُ الصفّ كما عُرض: تعود مع القرار، ويُردّ `stale_view` إن تغيّر بعدها. */
+  view?: string;
   country: string;
   claimed: boolean;
   /** كفالةٌ بدأها هذا الدعم ودُفع منها شهرٌ بعده وما زالت قائمة. */
@@ -72,6 +74,7 @@ export const resolveGuestReview = createServerFn({ method: "POST" })
         guestId: z.string().uuid(),
         action: z.enum(["acknowledge", "dispute_won"]),
         note: z.string().trim().min(3).max(1000),
+        view: z.string().max(64).optional(),
       })
       .parse(input),
   )
@@ -82,7 +85,9 @@ export const resolveGuestReview = createServerFn({ method: "POST" })
       _guest: data.guestId,
       _action: data.action,
       _note: data.note,
+      ...(data.view && { _view: data.view }),
     });
+    if (error?.message === "stale_view") return { ok: false as const, error: "stale_view" };
     if (error) throw new Error("تعذّر حفظ القرار");
     return { ok: true as const };
   });

@@ -595,6 +595,64 @@ async function main() {
       (await setup`select status from public.orphans where id = ${child}`)[0]!["status"] ===
       "archived";
 
+    // رُدّ بعضُ الدفعة من بنكنا ثم نوزعت، ومديرٌ يغلق «خرج مرّتين» والمزوّد يتمّ ردَّها: صار ذلك البندُ موضعَ كسبها الوحيد.
+    const half = await monthHeld("MYR");
+    const promise = await left.begin(decide(half));
+    const issueOf = async (kind: string) => {
+      const [x] =
+        await setup`select m.id, m.amount::float8 as amount, public.money_issue_view(m) as view, public.money_issue_shown(m) as shown
+          from public.money_issues m where m.sponsorship_id = ${half.s} and m.kind = ${kind} and m.status = 'open'
+           and ${half.p} in (m.detail->>'source_id', m.detail->>'payment_id')`;
+      return x;
+    };
+    const due = await issueOf("refund_due");
+    const out = await left.begin((tx) =>
+      as(tx, "plain", "admin_bank_refund_record", [
+        ...[due!["id"], today, "RACE-MYR", "لا يردّه المزوّد"],
+        "15",
+      ]),
+    );
+    const [bank] = await setup`select id from public.bank_refunds where payment_id = ${half.p}`;
+    const seen = await left.begin((tx) =>
+      as(tx, "finance", "admin_bank_refund_decide", [
+        ...[due!["id"], true, "رأيته في الكشف"],
+        bank!["id"],
+      ]),
+    );
+    if (!promise.ok || !out.ok || !seen.ok)
+      throw new Error(`العتاد: ${JSON.stringify([promise, out, seen])}`);
+    const lands = (status: string, amount: string | null) =>
+      told(
+        async (tx) =>
+          tx`select public.mark_provider_payment(${half.s}, 'fake', ${(await payRef(tx, half))[0]!["r"]}, null,
+               ${status}, ${amount}, ${`evt-${status}-${half.p}`}, ${`ref-${status}-${half.p}`}, null)`,
+      );
+    await setup.begin(lands("disputed", null));
+    const twice = await issueOf("refund_twice");
+    const [, shut] = await midway(
+      (tx) => tx`select 1 from public.sponsorships where id = ${half.s} for update`,
+      lands("refunded", "25"),
+      (tx) =>
+        tx
+          .savepoint((sp) =>
+            as(sp as unknown as Tx, "plain", "admin_resolve_money_issue", [
+              ...[twice!["id"], "استردّ الكافل ما زاد"],
+              twice!["view"],
+            ]),
+          )
+          .then(() => ({ ok: true }))
+          .catch((e: Error) => ({ ok: false, code: e.message })) as Promise<Answer>,
+    );
+    const place = await issueOf("refund_twice");
+    check(
+      twice!["shown"] === "refund_twice" &&
+        shut!.code === "stale_view" &&
+        place?.["shown"] === "refund_twice_disputed" &&
+        !(await issueOf("payment_disputed")),
+      "إغلاقُ «خرج مرّتين» وتمامُ ردّ المنازَعة معاً: لا يُغلق ما لم يُرَ، ويبقى موضعُ كسبها",
+      [twice, shut, place],
+    );
+
     const c4 = await childOf(4);
     await setup.begin(firstCharge(await opened("sponsor2", c4)));
     const left4 = await leaving(c4);
@@ -759,6 +817,40 @@ async function main() {
       if (won !== 1) throw new Error(`FAIL — ${won} على طفلٍ واحد: ${JSON.stringify(both)}`);
     }
     check(true, "أربع جولاتٍ بلا ترتيب: واحدٌ لكلّ طفل");
+
+    console.log("▸ منازعةُ شهر ضيف: زرُّ المدير وخبرُ المزوّد معاً");
+    /** شهرٌ أوّل رُبط بحساب ونازعه صاحبه. والخبرُ يمسك الطفل ثم يقف عند كفالته، فمن بدأ بصفّ الضيف عانقه. */
+    const contested = async () => {
+      const [g] = await setup`select pg_temp.tf_claimed_guest(${await fresh()}, 40, 'USD',
+        public.transfer_today() - 10, ${people.get("sponsor")!}) as id`;
+      const id = g!["id"] as string;
+      await setup`select public.mark_guest_payment(${id}, 'disputed', null, null, ${`evt-d-${id}`}, ${`dp-${id}`}, 'USD')`;
+      return id;
+    };
+    const news = (id: string) => (tx: Tx) =>
+      told(
+        (t) =>
+          t`select public.mark_guest_payment(${id}, 'refunded', 5, null, ${`evt-r-${id}`}, ${`ref-${id}`}, 'USD')`,
+      )(tx);
+    for (const action of ["dispute_won", "acknowledge"]) {
+      const g = await contested();
+      const [, pressed] = await midway(
+        (tx) =>
+          tx`select 1 from public.sponsorships where id = (select sponsorship_id from public.guest_supports where id = ${g}) for update`,
+        news(g),
+        (tx) => as(tx, "plain", "admin_guest_review_resolve", [g, action, "حُسمت لدى المزوّد"]),
+      );
+      const [now] =
+        await setup`select status, refunded_amount::float8 as back, reviewed_at is not null as seen from public.guest_supports where id = ${g}`;
+      check(
+        pressed!.ok &&
+          now!["back"] === 5 &&
+          now!["seen"] &&
+          now!["status"] === (action === "dispute_won" ? "claimed" : "disputed"),
+        action === "dispute_won" ? "كسبُها وردٌّ معاً: كلاهما يمضي" : "وإقرارُها وردٌّ معاً كذلك",
+        [pressed, now],
+      );
+    }
   } finally {
     await Promise.all([setup, left, right, gate].map((c) => c.end({ timeout: 2 })));
   }

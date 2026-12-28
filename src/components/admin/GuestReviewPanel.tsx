@@ -71,6 +71,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     disputeLost: "خسرنا المنازعة",
     saved: "حُفظ القرار",
     failed: "تعذّر حفظ القرار. حاول من جديد.",
+    stale: "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
     log: {
       title: "سجل نقل الدعم",
       intro:
@@ -132,6 +133,8 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     disputeLost: "Dispute lost",
     saved: "Decision saved",
     failed: "Could not save the decision. Try again.",
+    stale:
+      "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
     log: {
       title: "Support transfer log",
       intro:
@@ -377,19 +380,21 @@ export function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => 
   const qc = useQueryClient();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<"failed" | "stale" | null>(null);
   const ready = note.trim().length >= 3 && !busy;
 
   async function act(action: "acknowledge" | "dispute_won") {
     setBusy(true);
-    setFailed(false);
+    setProblem(null);
     try {
-      await resolve({ data: { guestId: item.id, action, note } });
-      toast.success(t.saved);
+      const view = item.view && { view: item.view };
+      const res = await resolve({ data: { guestId: item.id, action, note, ...view } });
+      if (res.ok) toast.success(t.saved);
       await qc.invalidateQueries({ queryKey: ["guest-reviews"] });
-      onDone();
+      if (res.ok) onDone();
+      else setProblem("stale");
     } catch {
-      setFailed(true);
+      setProblem("failed");
     } finally {
       setBusy(false);
     }
@@ -411,7 +416,7 @@ export function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => 
         {t.noteHint}
       </p>
       <div role="alert" className="text-small text-destructive empty:hidden">
-        {failed && t.failed}
+        {problem && t[problem]}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button className="min-h-11" disabled={!ready} onClick={() => void act("acknowledge")}>

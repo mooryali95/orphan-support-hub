@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9450,
+ "count": 9454,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2414,6 +2414,13 @@
    "ar": "حُفظ القرار",
    "kind": "text",
    "hash": "1644ceef59ec",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.stale": {
+   "en": "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
+   "ar": "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
+   "kind": "text",
+   "hash": "119f571526c6",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.status.claimed": {
@@ -15055,6 +15062,22 @@
    "hash": "951358017d3a",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
+  "components/admin/decisions/money-issues.closedAt": {
+   "en": "An admin closed it before, on {0}, when it was {1}, and wrote:",
+   "ar": "أغلقه مدير من قبل في {0} وكان {1}، وكتب:",
+   "kind": "template",
+   "params": 2,
+   "hash": "227d5e92892f",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.closedOn": {
+   "en": "An admin closed it before, on {0}, and wrote:",
+   "ar": "أغلقه مدير من قبل في {0}، وكتب:",
+   "kind": "template",
+   "params": 1,
+   "hash": "6c7e173d8ee1",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
   "components/admin/decisions/money-issues.done": {
    "en": "What was done",
    "ar": "ما فُعل",
@@ -15207,6 +15230,13 @@
    "ar": "خسرنا المنازعة",
    "kind": "text",
    "hash": "62971a81a9b2",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.stale": {
+   "en": "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
+   "ar": "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
+   "kind": "text",
+   "hash": "119f571526c6",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.unknown": {

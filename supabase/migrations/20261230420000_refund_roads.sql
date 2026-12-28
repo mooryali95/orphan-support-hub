@@ -14,6 +14,7 @@ BEGIN
     ('public.admin_bank_refund_decide(uuid,boolean,text,uuid)', 'd35aa89ae67ce0dd560bd8c6c94106d0'),
     ('public.admin_bank_refund_record(uuid,date,text,text,numeric)', '0801873e81e873facf0d8a67292f5c68'),
     ('public.admin_decision_inbox()', 'bb2a8bfe10f229b6ea12040dc155430e'),
+    ('public.admin_guest_review_resolve(uuid,text,text)', '927485712fb518bfc57fe10f302560b1'),
     ('public.admin_money_issue_dispute_won(uuid,text)', '7a4b8350779b86e04ab3ea249cd5a665'),
     ('public.admin_resolve_money_issue(uuid,text)', '27e655714d6c9706b946985eea5c9197'),
     ('public.bank_refund_target(uuid)', 'bb775019842873b756afddb43b9fac63'),
@@ -108,7 +109,8 @@ BEGIN
     RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501';
   END IF;
   RETURN COALESCE((
-    SELECT jsonb_agg(row_to_json(i)::jsonb ORDER BY i.created_at)
+    -- بندُ المال يحمل بصمةَ ما يُعرض منه، وتعود مع إغلاقه (`money_issue_view`).
+    SELECT jsonb_agg(row_to_json(i)::jsonb || CASE i.kind WHEN 'money_issue' THEN (SELECT jsonb_strip_nulls(jsonb_build_object('view', public.money_issue_view(m), 'closed', (m.detail->'closed') - 'by')) FROM public.money_issues m WHERE m.id = i.id) ELSE '{}' END ORDER BY i.created_at)
       FROM (
         SELECT 'orphan' AS kind, o.id, o.display_name AS title,
                'ملف ' || o.code || COALESCE(' · ' || o.region, '') AS subtitle, o.created_at
@@ -268,18 +270,35 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
   SELECT _m.kind = 'refund_twice' AND _m.detail->'over' ? 'dispute' AND (SELECT v.state = 'refunded' FROM public.paid_sums v WHERE v.source_id = (_m.detail->>'source_id')::uuid)
 $fn$;
 REVOKE ALL ON FUNCTION public.twice_by_dispute(public.money_issues) FROM PUBLIC, anon, authenticated;
+CREATE FUNCTION public.money_issue_shown(_m public.money_issues) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE _m.kind WHEN 'charge_stop_failed' THEN COALESCE('charge_stop_lifted_' || public.charge_stop_lifted(_m.sponsorship_id), _m.kind)
+                      WHEN 'refund_twice' THEN _m.kind || CASE WHEN public.twice_by_dispute(_m) THEN '_disputed' ELSE '' END
+                      ELSE _m.kind END
+$fn$;
+-- وبصمةُ ما يراه المدير من بند أو من صفّ الضيف: نوعُه ومبلغُه وحالُه، والخبرُ الذي فتحه. تعود مع قراره، فلا يُغلق ما تغيّر بعد أن
+-- فتحه (`stale_view`): قد يكون زاد، أو صار الموضعَ الوحيد لكسب منازعته.
+CREATE FUNCTION public.money_issue_view(_m public.money_issues) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT md5(jsonb_build_array(public.money_issue_shown(_m), _m.amount, _m.currency, _m.status, _m.provider_event_id, _m.detail)::text)
+$fn$;
+CREATE FUNCTION public.guest_review_view(_g public.guest_supports) RETURNS text
+LANGUAGE sql STABLE SET search_path = public AS $fn$
+  SELECT md5(jsonb_build_array(_g.status, _g.review_reason, _g.paid_amount, _g.paid_currency, _g.refunded_amount, _g.charges_count, _g.sub_stop_state, _g.reviewed_at, _g.updated_at)::text)
+$fn$;
+REVOKE ALL ON FUNCTION public.money_issue_shown(public.money_issues), public.money_issue_view(public.money_issues), public.guest_review_view(public.guest_supports)
+  FROM PUBLIC, anon, authenticated;
 CREATE FUNCTION public.admin_money_issue_kind(_issue UUID) RETURNS text
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
 BEGIN
   IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
-  RETURN (SELECT CASE m.kind WHEN 'charge_stop_failed' THEN COALESCE('charge_stop_lifted_' || public.charge_stop_lifted(m.sponsorship_id), m.kind)
-                             WHEN 'refund_twice' THEN m.kind || CASE WHEN public.twice_by_dispute(m) THEN '_disputed' ELSE '' END
-                             ELSE m.kind END FROM public.money_issues m WHERE m.id = _issue);
+  RETURN (SELECT public.money_issue_shown(m) FROM public.money_issues m WHERE m.id = _issue);
 END $fn$;
 REVOKE ALL ON FUNCTION public.admin_money_issue_kind(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_money_issue_kind(UUID) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.admin_resolve_money_issue(_issue UUID, _note TEXT)
+DROP FUNCTION public.admin_resolve_money_issue(UUID, TEXT);
+CREATE FUNCTION public.admin_resolve_money_issue(_issue UUID, _note TEXT, _view TEXT DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _i public.money_issues%ROWTYPE; _n TEXT := btrim(COALESCE(_note, ''));
 BEGIN
@@ -287,21 +306,23 @@ BEGIN
   IF length(_n) < 3 OR length(_n) > 1000 THEN
     RAISE EXCEPTION 'admin_resolve_money_issue: a note says what was done' USING ERRCODE = '22023';
   END IF;
+  -- خبرُ المزوّد يمسك الطفل ثم كفالته ثم صفّ الضيف قبل البند: ننتظره عندها، ثم نقرأ البند كما صار.
   SELECT * INTO _i FROM public.money_issues WHERE id = _issue;
-  IF _i.kind IN ('charge_stop_failed', 'charge_resume_failed') THEN PERFORM public.sponsorship_lock(_i.sponsorship_id); END IF;
+  PERFORM public.sponsorship_lock(_i.sponsorship_id);
+  PERFORM public.guest_support_lock(CASE _i.kind WHEN 'guest_extra_charge' THEN (_i.detail->>'guest_support_id')::uuid END);
+  SELECT * INTO _i FROM public.money_issues WHERE id = _issue FOR UPDATE;
+  IF _i.status IS DISTINCT FROM 'open' THEN
+    RAISE EXCEPTION 'admin_resolve_money_issue: no open issue' USING ERRCODE = 'P0002';
+  END IF;
   -- خصمٌ لم يؤكّد المزوّد إيقافه: ما دام مالها محتجزاً يُطلب، وإن زال حجزه أغلقه من نظر في لوحة المزوّد.
-  IF _i.status = 'open' AND _i.kind = ANY (public.money_issue_closes_itself())
+  IF _i.kind = ANY (public.money_issue_closes_itself())
      AND NOT (_i.kind = 'charge_stop_failed' AND public.charge_stop_lifted(_i.sponsorship_id) IS NOT NULL) THEN
     RAISE EXCEPTION 'admin_resolve_money_issue: closed by the refund or the decision itself' USING ERRCODE = '55000';
   END IF;
-  PERFORM public.guest_support_lock((SELECT (detail->>'guest_support_id')::uuid FROM public.money_issues WHERE id = _issue AND kind = 'guest_extra_charge'));
+  IF _view <> public.money_issue_view(_i) THEN RAISE EXCEPTION 'stale_view' USING ERRCODE = '22023'; END IF;
   UPDATE public.money_issues
      SET status = 'resolved', resolved_by = auth.uid(), resolved_at = now(), resolution_note = _n
-   WHERE id = _issue AND status = 'open'
-  RETURNING * INTO _i;
-  IF _i.id IS NULL THEN
-    RAISE EXCEPTION 'admin_resolve_money_issue: no open issue' USING ERRCODE = 'P0002';
-  END IF;
+   WHERE id = _issue;
   -- ومن أغلقه قال ما وجد: لا يُسأل المزوّد عنه بعدها فيعود البند في الساعة التالية. ومن قيل له إن خصمه توقّف لا يعود إلا بضغطته.
   IF _i.kind = 'charge_stop_failed' THEN
     UPDATE public.transfer_charge_stops SET state = CASE WHEN stopped_at IS NULL THEN 'ended' ELSE 'released' END,
@@ -314,13 +335,27 @@ BEGIN
   PERFORM public.write_audit('money_issue.resolved', 'money_issue', _issue,
     jsonb_build_object('kind', _i.kind, 'sponsorship', _i.sponsorship_id, 'note', _n));
 END $fn$;
+REVOKE ALL ON FUNCTION public.admin_resolve_money_issue(UUID, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_resolve_money_issue(UUID, TEXT, TEXT) TO authenticated, service_role;
+
+-- وما أغلقه مديرٌ ثم عاد يحمل إغلاقَه الأوّل (`closed`)، فلا يُسأل من بعده عمّا سُوّي كأنه لم يُنظر فيه. ومن أغلق ما خرج مرّتين ثم
+-- عاد كلُّه إلينا لم يُسوِّ مبلغاً يُطرح ممّا يخرج بعدها.
+CREATE FUNCTION public.money_issue_keeps_close() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $fn$
+BEGIN
+  NEW.detail := COALESCE(NEW.detail, '{}') || jsonb_build_object('closed', jsonb_strip_nulls(jsonb_build_object(
+    'amount', CASE WHEN OLD.detail->'over' = '{}' THEN NULL ELSE OLD.amount END, 'currency', OLD.currency, 'note', OLD.resolution_note, 'at', OLD.resolved_at, 'by', OLD.resolved_by)));
+  RETURN NEW;
+END $fn$;
+REVOKE ALL ON FUNCTION public.money_issue_keeps_close() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER trg_money_issue_keeps_close BEFORE UPDATE OF status ON public.money_issues
+  FOR EACH ROW WHEN (OLD.status = 'resolved' AND NEW.status = 'open' AND OLD.resolved_by IS NOT NULL) EXECUTE FUNCTION public.money_issue_keeps_close();
 
 -- ٥) ما خرج إلى صاحبه مرّتين -------------------------------------------------------------------------------------
 -- رددناه من بنكنا ثم ردّه المزوّد أو أخذته منازعة. بندٌ واحد للدفعة، تكتبه هذه الدالّة وحدها: لكلّ حدثٍ ما عاد به فوق ما بقي،
 -- ومجموعُها لا يزيد على ما خرج من البنك. الحدث المُعاد لا يغيّر شيئاً، وكسبُ المنازعة يحذف ما أخذته. تعيد: أتغيّر شيء؟
 CREATE FUNCTION public.refund_twice_note(_source UUID, _key TEXT, _amount NUMERIC, _note TEXT DEFAULT NULL)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC; _up BOOLEAN;
+DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC; _up BOOLEAN; _shut JSONB;
 BEGIN
   SELECT sum(b.amount) INTO _bank FROM public.bank_refunds b WHERE b.status = 'confirmed' AND COALESCE(b.payment_id, b.guest_support_id) = _source;
   IF _bank IS NULL THEN RETURN false; END IF;
@@ -336,17 +371,20 @@ BEGIN
   IF _new = _over AND _sum = _was THEN RETURN false; END IF;
   -- ما أغلقه مديرٌ يعود بزيادة، أو بمنازعةٍ جديدة ولو لم يزد: لها كسبٌ يُسجَّل.
   _up := _sum > _was OR (_new ? 'dispute' AND NOT _over ? 'dispute');
+  -- وكسبٌ أعاده إلى ما سوّاه مديرٌ من قبل يُعيد إغلاقه كما كان.
+  IF _m.status = 'open' AND _sum > 0 AND NOT _new ? 'dispute' AND _sum <= (_m.detail#>>'{closed,amount}')::numeric THEN _shut := _m.detail->'closed'; END IF;
   IF _m.id IS NULL THEN
     INSERT INTO public.money_issues (kind, sponsorship_id, orphan_id, amount, currency, provider, provider_payment_id, detail)
     VALUES ('refund_twice', _x.sponsorship_id, _x.orphan_id, _sum, _x.currency, _x.provider, _x.ref,
             jsonb_build_object('source', _x.kind, 'source_id', _source, 'month', to_char(_x.month, 'YYYY-MM'), 'over', _new));
   ELSE
     UPDATE public.money_issues
-       SET detail = detail || jsonb_build_object('over', _new), amount = CASE WHEN _sum > 0 THEN _sum ELSE amount END,
-           status = CASE WHEN _sum = 0 THEN 'resolved' WHEN _up THEN 'open' ELSE status END,
-           resolved_at = CASE WHEN _sum = 0 THEN COALESCE(resolved_at, now()) WHEN _up THEN NULL ELSE resolved_at END,
-           resolved_by = CASE WHEN _sum = 0 THEN COALESCE(resolved_by, auth.uid()) WHEN _up THEN NULL ELSE resolved_by END,
-           resolution_note = CASE WHEN _sum = 0 THEN COALESCE(resolution_note, _note, 'كسبنا المنازعة') WHEN _up THEN NULL ELSE resolution_note END
+       SET detail = (detail || jsonb_build_object('over', _new)) #- CASE WHEN _sum = 0 THEN '{closed,amount}' WHEN _shut IS NOT NULL THEN '{closed}' ELSE '{}' END::text[],
+           amount = CASE WHEN _sum > 0 THEN _sum ELSE amount END,
+           status = CASE WHEN _sum = 0 OR _shut IS NOT NULL THEN 'resolved' WHEN _up THEN 'open' ELSE status END,
+           resolved_at = CASE WHEN _sum = 0 THEN COALESCE(resolved_at, now()) WHEN _shut IS NOT NULL THEN (_shut->>'at')::timestamptz WHEN _up THEN NULL ELSE resolved_at END,
+           resolved_by = CASE WHEN _sum = 0 THEN COALESCE(resolved_by, auth.uid()) WHEN _shut IS NOT NULL THEN (_shut->>'by')::uuid WHEN _up THEN NULL ELSE resolved_by END,
+           resolution_note = CASE WHEN _sum = 0 THEN COALESCE(resolution_note, _note, 'كسبنا المنازعة') WHEN _shut IS NOT NULL THEN _shut->>'note' WHEN _up THEN NULL ELSE resolution_note END
      WHERE id = _m.id;
   END IF;
   RETURN true;
@@ -511,13 +549,16 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
                   WHERE b.status = 'recorded' AND _sponsorship IN (p.sponsorship_id, g.sponsorship_id))
 $fn$;
 
-CREATE OR REPLACE FUNCTION public.admin_money_issue_dispute_won(_issue UUID, _note TEXT)
+DROP FUNCTION public.admin_money_issue_dispute_won(UUID, TEXT);
+CREATE FUNCTION public.admin_money_issue_dispute_won(_issue UUID, _note TEXT, _view TEXT DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _m public.money_issues%ROWTYPE; _pay UUID; _n TEXT := btrim(COALESCE(_note, ''));
 BEGIN
   IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  PERFORM public.sponsorship_lock((SELECT sponsorship_id FROM public.money_issues WHERE id = _issue));
   SELECT * INTO _m FROM public.money_issues WHERE id = _issue;
-  IF NOT FOUND OR _m.status <> 'open' OR NOT (_m.kind = 'payment_disputed' OR public.twice_by_dispute(_m)) THEN
+  IF _m.status = 'open' AND _view <> public.money_issue_view(_m) THEN RAISE EXCEPTION 'stale_view' USING ERRCODE = '22023'; END IF;
+  IF _m.status IS DISTINCT FROM 'open' OR NOT (_m.kind = 'payment_disputed' OR public.twice_by_dispute(_m)) THEN
     RAISE EXCEPTION 'not_an_open_dispute' USING ERRCODE = '22023';
   END IF;
   _pay := NULLIF(COALESCE(_m.detail->>'payment_id', _m.detail->>'source_id'), '')::uuid;
@@ -535,6 +576,38 @@ BEGIN
   END IF;
   RETURN public.admin_sponsorship_dispute_won(_pay, _note);
 END $fn$;
+REVOKE ALL ON FUNCTION public.admin_money_issue_dispute_won(UUID, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_money_issue_dispute_won(UUID, TEXT, TEXT) TO authenticated, service_role;
+
+-- قرارُ المدير في صفّ الضيف يمسك الطفل ثم كفالته ثم الصفّ، كخبر المزوّد عنه: من بدأ بالصفّ عانقه.
+DROP FUNCTION public.admin_guest_review_resolve(UUID, TEXT, TEXT);
+CREATE FUNCTION public.admin_guest_review_resolve(_guest UUID, _action TEXT, _note TEXT, _view TEXT DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _n TEXT := btrim(COALESCE(_note, '')); _status TEXT; _now TEXT;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  IF _action NOT IN ('acknowledge', 'dispute_won') THEN RAISE EXCEPTION 'invalid_action' USING ERRCODE = '22023'; END IF;
+  IF length(_n) < 3 OR length(_n) > 1000 THEN
+    RAISE EXCEPTION 'admin_guest_review_resolve: a note says what was done' USING ERRCODE = '22023';
+  END IF;
+  PERFORM public.guest_support_lock(_guest);
+  SELECT g.status, public.guest_review_view(g) INTO _status, _now FROM public.guest_supports g WHERE g.id = _guest;
+  IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found' USING ERRCODE = 'P0002'; END IF;
+  IF _view <> _now THEN RAISE EXCEPTION 'stale_view' USING ERRCODE = '22023'; END IF;
+  IF _action = 'dispute_won' THEN
+    IF _status <> 'disputed' THEN RAISE EXCEPTION 'not_disputed' USING ERRCODE = '22023'; END IF;
+    PERFORM public.mark_guest_payment(_guest, 'dispute_won');
+  END IF;
+  UPDATE public.guest_supports
+     SET reviewed_at = now(), reviewed_by = auth.uid(), review_note = _n
+   WHERE id = _guest
+  RETURNING status INTO _status;
+  PERFORM public.write_audit('guest_support.reviewed', 'guest_support', _guest,
+    jsonb_build_object('action', _action, 'status', _status, 'note', _n));
+  RETURN jsonb_build_object('ok', true, 'status', _status);
+END $fn$;
+REVOKE ALL ON FUNCTION public.admin_guest_review_resolve(UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_guest_review_resolve(UUID, TEXT, TEXT, TEXT) TO authenticated, service_role;
 
 -- مقاطعُ في دوالَّ طويلة: كلُّ مقطعٍ يُوجد مرّةً واحدة في تعريفها الحاليّ، وإلا تسقط الهجرة.
 DO $patch$
@@ -543,6 +616,8 @@ BEGIN
   FOR _r IN SELECT * FROM (VALUES
     ('public.payment_places(text, uuid, uuid[], boolean, date)', 'LEFT JOIN public.bank_refunds br ON br.payment_id = x.source_id AND',
      'LEFT JOIN public.bank_refunds br ON COALESCE(br.payment_id, br.guest_support_id) = x.source_id AND'),
+    ('public.admin_guest_review_queue()', $o$             'email_hint', CASE$o$, $n$             'view', public.guest_review_view(g),
+             'email_hint', CASE$n$),
     ('public.transfer_lift_blocked(uuid, text)', 'WHERE b.payment_id = _source AND', 'WHERE COALESCE(b.payment_id, b.guest_support_id) = _source AND'),
     -- كسبُ منازعةٍ على دفعةٍ صارت مردودة: لا تعود الدفعة، وينقص ما خرج مرّتين.
     ('public.admin_sponsorship_dispute_won(uuid, text)',

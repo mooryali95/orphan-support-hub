@@ -38,7 +38,17 @@ export type InboxItem = {
   title: string;
   subtitle: string;
   created_at: string;
+  /** بصمةُ بند المال كما عُرض: تعود مع قرار المدير، ويُردّ `stale_view` إن تغيّر بعدها. */
+  view?: string;
+  /** أغلقه مديرٌ من قبل ثم عاد: ما كتبه، والمبلغُ الذي أغلقه عنده. بلا مبلغٍ إن عاد كلُّه إلينا بعدها. */
+  closed?: { amount?: number; currency?: string; note: string; at: string };
 };
+
+const issueNote = z.object({
+  id: z.string().uuid(),
+  note: z.string().trim().min(3).max(1000),
+  view: z.string().max(64).optional(),
+});
 
 /**
  * بندٌ ماليّ (تحصيلٌ بعد الانتهاء، عملةٌ أو مبلغٌ مخالف، إلغاءٌ تعذّر لدى
@@ -46,22 +56,26 @@ export type InboxItem = {
  */
 export const resolveMoneyIssue = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) =>
-    z.object({ id: z.string().uuid(), note: z.string().trim().min(3).max(1000) }).parse(input),
-  )
+  .validator((input: unknown) => issueNote.parse(input))
   .handler(async ({ data, context }) => {
     const { error } = await rpc(context.supabase).rpc("admin_resolve_money_issue", {
       _issue: data.id,
       _note: data.note,
+      ...(data.view && { _view: data.view }),
     });
     return error
-      ? { ok: false as const, error: refusedClose(error.code) ?? error.message }
+      ? { ok: false as const, error: refusedClose(error) ?? error.message }
       : { ok: true as const };
   });
 
 /** بندٌ أُغلق أو تغيّر حاله بينما يكتب المدير: «حاول من جديد» لا تنفعه. */
-export function refusedClose(code: string | undefined): "gone" | "changed" | null {
-  return code === "P0002" ? "gone" : code === "55000" ? "changed" : null;
+export function refusedClose(error: {
+  code?: string;
+  message: string;
+}): "stale_view" | "gone" | "changed" | null {
+  if (error.message === "stale_view") return "stale_view";
+  if (error.code === "P0002" || error.message === "not_an_open_dispute") return "gone";
+  return error.code === "55000" ? "changed" : null;
 }
 
 /** نوع البند كما يُعرض، بشرحه وأزراره. والإدارة وحدها تقرأ البنود. */
@@ -81,16 +95,15 @@ export const getMoneyIssueKind = createServerFn({ method: "GET" })
  */
 export const markDisputeWon = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) =>
-    z.object({ id: z.string().uuid(), note: z.string().trim().min(3).max(1000) }).parse(input),
-  )
+  .validator((input: unknown) => issueNote.parse(input))
   .handler(async ({ data, context }) => {
     const { error } = await rpc(context.supabase).rpc("admin_money_issue_dispute_won", {
       _issue: data.id,
       _note: data.note,
+      ...(data.view && { _view: data.view }),
     });
     return error
-      ? { ok: false as const, error: refusedClose(error.code) ?? error.message }
+      ? { ok: false as const, error: refusedClose(error) ?? error.message }
       : { ok: true as const };
   });
 

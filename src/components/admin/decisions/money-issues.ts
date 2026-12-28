@@ -54,6 +54,9 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     } as Record<string, string>,
     /** نوعٌ أضافته القاعدة ولم يصل هذه النسخة: يُقال ذلك، ولا تُستعار جملة غيره. */
     unknown: "لا شرح لهذا البند بعد. اقرأ سطره أعلاه، ولا تغلقه قبل أن يُعالَج المال نفسه.",
+    /** إغلاقٌ سبق ثم عاد البند: يومُه، والمبلغُ الذي أُغلق عنده، وما كُتب. */
+    closedAt: (day: string, amount: string) => `أغلقه مدير من قبل في ${day} وكان ${amount}، وكتب:`,
+    closedOn: (day: string) => `أغلقه مدير من قبل في ${day}، وكتب:`,
     done: "ما فُعل",
     doneHint: "اكتب ما فُعل قبل الإغلاق، من 3 أحرف إلى 1000. يراه المديرون وحدهم.",
     close: "أُغلق: عولج",
@@ -62,6 +65,7 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     closed: "أُغلق البند",
     wonSaved: "سُجّل كسب المنازعة",
     closeFailed: "تعذّر إغلاق البند. حاول من جديد.",
+    stale: "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
     gone: "أُغلق هذا البند قبل أن تكتب. حدّث الصفحة لترى حاله.",
     changed: "تغيّر حال هذا البند بعد أن فتحته، ولا يُغلق باليد الآن. حدّث الصفحة.",
     wonFailed: "تعذّر تسجيل كسب المنازعة. حاول من جديد.",
@@ -107,6 +111,9 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     } as Record<string, string>,
     unknown:
       "There is no explanation for this item yet. Read its line above, and do not close it before the money itself is handled.",
+    closedAt: (day: string, amount: string) =>
+      `An admin closed it before, on ${day}, when it was ${amount}, and wrote:`,
+    closedOn: (day: string) => `An admin closed it before, on ${day}, and wrote:`,
     done: "What was done",
     doneHint: "Write what was done before closing, 3 to 1000 characters, seen by admins only.",
     close: "Close: handled",
@@ -115,6 +122,8 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     closed: "The item is closed",
     wonSaved: "The dispute is recorded as won",
     closeFailed: "The item could not be closed. Try again.",
+    stale:
+      "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
     gone: "This item closed before you wrote. Refresh the page to see where it stands.",
     changed:
       "This item changed after you opened it, and it cannot be closed by hand now. Refresh the page.",

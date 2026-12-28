@@ -219,6 +219,19 @@ BEGIN
   DELETE FROM pg_temp.mc_fought f WHERE f.source = _source; DELETE FROM pg_temp.mc_lost l WHERE l.source = _source;
   RETURN pg_temp.said(_j);
 END $$;
+-- ما يراه المدير من بندٍ أو من صفّ ضيف، من جدوله لا من بصمته: نوعُه كما يُعرض، وحالُه ومبلغُه.
+CREATE FUNCTION pg_temp.face(_issue UUID, _source UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT CASE WHEN _issue IS NULL THEN (SELECT concat_ws(' ', g.status, g.refunded_amount, g.reviewed_at IS NULL) FROM public.guest_supports g WHERE g.id = _source)
+              ELSE (SELECT concat_ws(' ', pg_temp.as_user('plain', format('admin_money_issue_kind(%L)', m.id)) #>> '{}', m.status, m.amount) FROM public.money_issues m WHERE m.id = _issue) END $$;
+CREATE FUNCTION pg_temp.view_of(_issue UUID, _source UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT x->>'view' FROM jsonb_array_elements(pg_temp.as_user('plain', CASE WHEN _issue IS NULL THEN 'admin_guest_review_queue()' ELSE 'admin_decision_inbox()' END)) x WHERE x->>'id' = COALESCE(_issue, _source)::text $$;
+-- يغلقه مديرٌ بما كان على شاشته.
+CREATE FUNCTION pg_temp.shut(_issue UUID, _source UUID, _view TEXT) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.as_user('plain', CASE WHEN _issue IS NULL THEN format('admin_guest_review_resolve(%L, %L, %L, %L)', _source, 'acknowledge', 'نظرتُ في لوحة المزوّد', _view)
+    ELSE format('admin_resolve_money_issue(%L, %L, %L)', _issue, 'نظرتُ في لوحة المزوّد', _view) END);
+  RETURN 'ok';
+EXCEPTION WHEN invalid_parameter_value OR no_data_found OR object_not_in_prerequisite_state THEN RETURN SQLERRM; END $$;
 CREATE FUNCTION pg_temp.act(_op TEXT) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE _x RECORD; _s UUID; _p UUID; _j JSONB; _t TEXT; _n INTEGER; _a NUMERIC; _at TIMESTAMPTZ; _org UUID; _child UUID; _cur TEXT; _pre TEXT; _log TEXT := ''; _r BIGINT := pg_temp.rnd(1000000);
 BEGIN
@@ -730,7 +743,7 @@ BEGIN
     -- وما سُجّل على بطاقةٍ أو شهر ضيف، ولو أُغلق وعدُه بما ردّه المزوّد بعد أن سُجّل.
     IF _op = 'bank_seen' AND NOT current_setting('mc.old')::boolean THEN
       SELECT i.*, m.n INTO _x FROM public.bank_refunds b JOIN pg_temp.mc_src m ON m.source = COALESCE(b.payment_id, b.guest_support_id) JOIN public.money_issues i ON i.kind = 'refund_due' AND i.detail->>'source_id' = m.source::text
-       WHERE b.status = 'recorded' ORDER BY i.status = 'open' DESC, m.n LIMIT 1; END IF;
+       WHERE b.status = 'recorded' ORDER BY m.s::text = current_setting('mc.first') DESC, i.status = 'open' DESC, m.n LIMIT 1; END IF;
     IF _x.id IS NULL THEN RETURN '-'; END IF;
     IF _op = 'bank_out' THEN
       _t := 'p' || _x.n || ' ' || pg_temp.said(pg_temp.as_user('plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _x.id, public.transfer_today(), 'OUT-' || pg_temp.rnd(1000000), 'رُدّ من حساب الندوة', pg_temp.tf_due(_x.id))));
@@ -783,7 +796,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM public.bank_refunds b JOIN pg_temp.mc_src m ON m.source = COALESCE(b.payment_id, b.guest_support_id) WHERE b.status = 'confirmed' AND m.road = 'card') THEN _pre := pg_temp.first('bank_card'); END IF;
     SELECT m.*, v.paid, v.state, v.currency AS cur, COALESCE((SELECT sum(b.amount) FROM pg_temp.mc_told_back b WHERE b.source = m.source), 0) AS told, v.state = 'disputed' OR EXISTS (SELECT 1 FROM pg_temp.mc_fought f WHERE f.source = m.source) AS fought
       INTO _x FROM pg_temp.mc_src m JOIN public.paid_sums v ON v.source_id = m.source
-     WHERE m.road = 'card' AND EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.status = 'confirmed' AND COALESCE(b.payment_id, b.guest_support_id) = m.source) ORDER BY hashtextextended(m.n::text, _r) LIMIT 1;
+     WHERE m.road = 'card' AND EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.status = 'confirmed' AND COALESCE(b.payment_id, b.guest_support_id) = m.source) ORDER BY m.s::text = current_setting('mc.first') DESC, hashtextextended(m.n::text, _r) LIMIT 1;
     IF _x.n IS NULL THEN RETURN '-'; END IF;
     IF _x.fought THEN
       RETURN concat(_pre, 'p', _x.n, ' كُسبت ', pg_temp.win(_x.source)); END IF;
@@ -811,16 +824,41 @@ BEGIN
         ELSE PERFORM public.mark_guest_payment(_x.source, 'disputed', NULL, _x.ref, 'eh' || _r || _x.ref, 'dh' || _r || _x.ref, _x.cur); END IF;
         INSERT INTO pg_temp.mc_fought VALUES (_x.source) ON CONFLICT DO NOTHING; PERFORM set_config('mc.did', '1', true); _pre := concat(_pre, 'p', _x.n, ' نوزعت ؛ '); END IF;
     ELSIF NOT EXISTS (SELECT 1 FROM public.money_issues WHERE status = 'open' AND kind IN ('refund_twice', 'payment_disputed')) THEN _pre := pg_temp.first(pg_temp.one('dispute', 'twice')); END IF;
-    SELECT m.n, q.* INTO _x FROM pg_temp.mc_src m JOIN (
+    FOR _k IN 1 .. 2 LOOP
+    SELECT m.n, m.s, q.* INTO _x FROM pg_temp.mc_src m JOIN (
       SELECT COALESCE(i.detail->>'source_id', i.detail->>'payment_id')::uuid AS source, i.id AS issue, i.kind AS what, i.amount FROM public.money_issues i WHERE i.status = 'open' AND i.kind IN ('refund_twice', 'payment_disputed', 'payment_refunded')
       UNION ALL SELECT g.id, NULL, g.status, NULL FROM public.guest_supports g JOIN jsonb_array_elements(pg_temp.as_user('plain', 'admin_guest_review_queue()')) x ON x->>'id' = g.id::text WHERE g.claimed_by IS NOT NULL AND g.status IN ('disputed', 'refunded')) q USING (source)
      ORDER BY q.what = 'refund_twice' DESC, hashtextextended(m.n || q.what, _r) LIMIT 1;
     IF _x.n IS NULL THEN RETURN COALESCE(_pre, '') || '-'; END IF;
+    -- وفي أكثرها يقع في دفعته شيءٌ بين ما رآه وضغطته: إن تغيّر ما على شاشته رُدّت، ثم يُغلق ما صار إليه.
+    EXIT WHEN _k = 2 OR _r % 4 = 0;
+    _t := pg_temp.view_of(_x.issue, _x.source); _log := pg_temp.face(_x.issue, _x.source);
+    PERFORM set_config('mc.first', _x.s::text, true);
+    _pre := concat(_pre, 'p', _x.n, ' ', _log, ' والورقة مفتوحة');
+    FOR _i IN 1 .. 3 LOOP
+      _pre := concat(_pre, ' ', pg_temp.act(pg_temp.one('twice', 'twice', 'bank_seen', 'refund_part', 'dispute', 'dispute_won', 'dispute_won')));
+      EXIT WHEN pg_temp.face(_x.issue, _x.source) IS DISTINCT FROM _log;
+    END LOOP;
+    _pre := _pre || ' ؛ ';
+    PERFORM set_config('mc.first', '', true), set_config('mc.did', '1', true); PERFORM pg_temp.check_all();
+    IF pg_temp.face(_x.issue, _x.source) IS DISTINCT FROM _log THEN
+      IF pg_temp.shut(_x.issue, _x.source, _t) = 'ok' THEN PERFORM pg_temp.broken('C9 أُغلق ما لم يُرَ', _pre || ' وصار ' || pg_temp.face(_x.issue, _x.source)); END IF;
+      PERFORM set_config('mc.unseen', (current_setting('mc.unseen')::int + 1)::text, true);
+    END IF;
+    END LOOP;
     INSERT INTO pg_temp.mc_lost SELECT _x.source FROM pg_temp.places_to_win() w WHERE w.source = _x.source AND w.issue IS NOT DISTINCT FROM _x.issue
        AND NOT (_x.what = 'refund_twice' AND (SELECT v.state = 'disputed' FROM public.paid_sums v WHERE v.source_id = _x.source)) ON CONFLICT DO NOTHING;
     IF _x.what = 'refund_twice' THEN INSERT INTO pg_temp.mc_closed VALUES (_x.source, _x.amount) ON CONFLICT (source) DO UPDATE SET amount = EXCLUDED.amount; END IF;
-    _j := pg_temp.as_user('plain', CASE WHEN _x.issue IS NULL THEN format('admin_guest_review_resolve(%L, %L, %L)', _x.source, 'acknowledge', 'نظرتُ في لوحة المزوّد') ELSE format('admin_resolve_money_issue(%L, %L)', _x.issue, 'نظرتُ في لوحة المزوّد') END);
-    RETURN concat(_pre, 'p', _x.n, ' ', _x.what, ' ', _x.amount);
+    _t := pg_temp.shut(_x.issue, _x.source, pg_temp.view_of(_x.issue, _x.source));
+    IF _t <> 'ok' THEN PERFORM pg_temp.broken('C9 رُدّ إغلاقُ ما على الشاشة', 'p' || _x.n || ' ' || _x.what || ' ' || _t); END IF;
+    _pre := concat(_pre, 'p', _x.n, ' ', _x.what, ' ', _x.amount);
+    -- وما خرج مرّتين قد يُنازَع بعد إغلاقه ثم تُحسم منازعته لنا: يعود، ثم يُغلق إن رجع إلى ما سُوّي.
+    IF _x.what = 'refund_twice' AND _r % 3 > 0 THEN
+      PERFORM set_config('mc.first', _x.s::text, true);
+      FOR _i IN 1 .. 2 LOOP PERFORM pg_temp.check_all(); _pre := concat(_pre, ' ثم ', pg_temp.act('twice')); END LOOP;
+      PERFORM set_config('mc.first', '', true), set_config('mc.did', '1', true);
+    END IF;
+    RETURN _pre;
   END CASE;
 -- خطأُ دالّةٍ في وجه نداءٍ لا محلّ له رفضٌ كغيره. وما عداه (قيدٌ فريد، أو قسمةٌ على صفر، أو مفتاحٌ غائب) فشل.
 EXCEPTION WHEN raise_exception OR invalid_parameter_value OR object_not_in_prerequisite_state OR no_data_found OR check_violation OR insufficient_privilege THEN
@@ -927,7 +965,7 @@ BEGIN
     SELECT v.n, v.refunded, LEAST(v.paid, v.bank_confirmed + COALESCE((SELECT sum(b.amount) FROM pg_temp.mc_told_back b WHERE b.source = v.source), 0)) AS told FROM pg_temp.mc_now v) q WHERE q.refunded <> q.told;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C1 المردود يخالف ما رُدّ', _bad); END IF;
   -- C9 وما خرج مرّتين بندٌ واحد لكلّ دفعة بمبلغه: ما زاد على المدفوع ممّا ردّه البنك والمزوّد، أو كلُّ ما خرج من البنك إن نوزعت بعده.
-  -- وما أُغلق باليد لا يعود إلا بزيادةٍ على ما أُغلق عنده.
+  -- وما أُغلق باليد لا يعود إلا بزيادةٍ على ما أُغلق عنده، أو بمنازعةٍ ما دامت لم تُحسم.
   DELETE FROM pg_temp.mc_twice;
   INSERT INTO pg_temp.mc_twice SELECT v.n, v.source, i.items, i.said,
            CASE WHEN v.state = 'disputed' OR EXISTS (SELECT 1 FROM pg_temp.mc_fought f WHERE f.source = v.source) THEN v.bank_confirmed
@@ -935,9 +973,10 @@ BEGIN
            COALESCE((SELECT c.amount FROM pg_temp.mc_closed c WHERE c.source = v.source), 0)
       FROM pg_temp.mc_now v CROSS JOIN LATERAL (SELECT count(*) AS items, COALESCE(sum(i.amount), 0) AS said FROM public.money_issues i WHERE i.kind = 'refund_twice' AND i.status = 'open' AND i.detail->>'source_id' = v.source::text) i;
   SELECT string_agg('p' || q.n || ' ' || q.items || ' بند ' || q.said || ' والصواب ' || q.want || ' وأُغلق عند ' || q.shut, ' ؛ ') INTO _bad FROM pg_temp.mc_twice q
-   WHERE q.items > 1 OR q.items = 1 AND q.said <> q.want OR q.items = 0 AND q.want > q.shut;
+   WHERE q.items > 1 OR q.items = 1 AND q.said <> q.want OR q.items = 0 AND q.want > q.shut
+      OR q.items = 1 AND q.want <= q.shut AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_fought f WHERE f.source = q.source) AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_now v WHERE v.source = q.source AND v.state = 'disputed');
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C9 ما خرج مرّتين', _bad); END IF;
-  DELETE FROM pg_temp.mc_closed c USING pg_temp.mc_twice q WHERE q.source = c.source AND q.items = 1; UPDATE pg_temp.mc_closed c SET amount = LEAST(c.amount, q.want) FROM pg_temp.mc_twice q WHERE q.source = c.source;
+  UPDATE pg_temp.mc_closed c SET amount = LEAST(c.amount, q.want) FROM pg_temp.mc_twice q WHERE q.source = c.source;
   -- ومنازعةٌ لم تُحسم لها موضعٌ واحد يُسجَّل فيه كسبُها، كفالةً كانت أو شهرَ ضيف، أوّلَ مرّةٍ نوزعت أو بعد أن كسبنا قبلها، ومهما أُغلق
   -- باليد من غيره: لا يضيع ولا يُسجَّل من موضعين. وما خسرناه لا يعود إلى أكثر من واحد، وما لم يُنازَع لا زرَّ كسبٍ له.
   IF EXISTS (SELECT 1 FROM pg_temp.mc_fought) OR EXISTS (SELECT 1 FROM pg_temp.mc_now WHERE state = 'disputed') OR EXISTS (SELECT 1 FROM public.money_issues WHERE status = 'open' AND kind IN ('payment_disputed', 'refund_twice')) THEN
@@ -1477,13 +1516,13 @@ DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := 
         -- بذورٌ كشفت خطأً من قبل خارج المئتين الأولى: تُعاد في كلّ تشغيلٍ كامل قبل غيرها.
         -- وتبقى خطواتُها كما كانت يوم كشفته: ما زيد من العمليات بعدها لا يُسحب فيها (`mc.old`).
         _old INTEGER[] := ARRAY[7080, 9511, 9583, 10031, 10279, 10655, 300537, 400152, 400187, 500122, 500175, 732037, 734075, 951006];
-        _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN _old || 640052 ELSE '{}'::int[] END; _k INTEGER := 0; _shared INTEGER := 0;
+        _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN _old || 640052 ELSE '{}'::int[] END; _k INTEGER := 0; _shared INTEGER := 0; _unseen INTEGER := 0;
 BEGIN
   LOOP
     _k := _k + 1; _seed := COALESCE(_known[_k], _from + _k - 1 - cardinality(_known));
     _log := '{}'; _err := NULL;
     BEGIN
-      PERFORM set_config('mc.seed', _seed::text, true); PERFORM set_config('mc.k', '0', true); PERFORM set_config('mc.stale', '0', true), set_config('mc.first', '', true);
+      PERFORM set_config('mc.seed', _seed::text, true); PERFORM set_config('mc.k', '0', true); PERFORM set_config('mc.stale', '0', true), set_config('mc.unseen', '0', true), set_config('mc.first', '', true);
       -- ما كُتب خطؤه من قبل يُعاد بخطواته كما كانت: لا يُزاد في صفوفه ما لم يكن فيها.
       PERFORM set_config('mc.known', (_seed = ANY ('{9511,9583,10031,10279,10655}'))::text, true), set_config('mc.old', (_seed = ANY (_old))::text, true), set_config('mc.shared', '0', true);
       _mode := _seed % 4; _mix := CASE _mode WHEN 1 THEN _all || _road || _road || _road WHEN 2 THEN _all || _back || _back || _back WHEN 3 THEN _all || _gap || _gap || _gap ELSE _all || _road || _back END;
@@ -1518,7 +1557,7 @@ BEGIN
       END IF;
       -- وآخرُ كلّ تتابعٍ دورُ الساعة: ما أُجّل إليه يجب أن يكون قد كُتب.
       PERFORM set_config('mc.op', 'month', true); PERFORM pg_temp.act('month'); PERFORM pg_temp.check_all();
-      _shared := _shared + current_setting('mc.shared')::int; _twice := _twice + (pg_temp.give_back() > 1)::int; _stale := _stale + current_setting('mc.stale')::int;
+      _shared := _shared + current_setting('mc.shared')::int; _unseen := _unseen + current_setting('mc.unseen')::int; _twice := _twice + (pg_temp.give_back() > 1)::int; _stale := _stale + current_setting('mc.stale')::int;
       RAISE EXCEPTION 'undo' USING ERRCODE = 'MC009';
     EXCEPTION WHEN SQLSTATE 'MC009' THEN _done := _done + 1;
         IF current_setting('mc.from') = current_setting('mc.to') THEN RAISE NOTICE E'البذرة %\n%', _seed, array_to_string(ARRAY(SELECT '  ' || o || '. ' || t FROM unnest(_log) WITH ORDINALITY q(t, o)), E'\n'); END IF;
@@ -1532,10 +1571,10 @@ BEGIN
     -- عمليةٌ مكتوبة هنا ولا تنجح أبداً تبدو فحصاً وليست فحصاً: يُزاد لها من البذور قبل أن يسقط الاختبار، فما ينجح يختلف
     -- بيوم الشهر. ومن يُعيد بذرةً أو بضعاً منها لا يُسأل عنها.
     SELECT string_agg(DISTINCT o, '، ') INTO _never FROM unnest(_all || _road || _back || _gap || _card || _hand || _part) o WHERE COALESCE((_used->>o)::int, 0) = 0;
-    EXIT WHEN _done < 200 OR _done >= 400 OR (_never IS NULL AND _gaps >= 60 AND _twice >= 5 AND _again >= 5 AND _stale >= 5 AND _shared >= 2);
+    EXIT WHEN _done < 200 OR _done >= 400 OR (_never IS NULL AND _gaps >= 60 AND _twice >= 5 AND _again >= 5 AND _stale >= 5 AND _shared >= 2 AND _unseen >= 5);
   END LOOP;
   IF NOT current_setting('mc.places')::boolean THEN RAISE EXCEPTION 'FAIL — لا `payment_places` في هذه القاعدة: لم يُفحص مكانُ سنتٍ واحد'; END IF;
-  IF _done >= 200 AND (_never IS NOT NULL OR _gaps < 60 OR _twice < 5 OR _again < 5 OR _stale < 5 OR _shared < 2) THEN RAISE EXCEPTION 'FAIL — لم ينجح من العمليات مرّةً واحدة: %. وخطواتٌ فيها شهرٌ لم يُقل فيه شيء: %. ودفعاتٌ رُدّت على مرّتين: %. ووعودٌ تغيّر قرارها: %. وقراراتٌ تغيّر مالُها والشاشة مفتوحة: %. وحوالاتٌ ردّت دفعتين: %', COALESCE(_never, 'لا شيء'), _gaps, _twice, _again, _stale, _shared; END IF;
-  RAISE NOTICE 'PASS — حفظ المال: % تتابعاً و% خطوة في % ثانية، منها % فيها شهرٌ لا يُعرف أسُوّي، و% دفعةٍ رُدّت على مرّتين، و% تغيّر فيه وعد، و% قرارٍ تغيّر مالُه والشاشة مفتوحة، و% حوالةٍ ردّت دفعتين. ما نجح من كلّ عملية: %', _done, _steps, round(extract(epoch FROM clock_timestamp() - _start), 1), _gaps, _twice, _again, _stale, _shared, _used;
+  IF _done >= 200 AND (_never IS NOT NULL OR _gaps < 60 OR _twice < 5 OR _again < 5 OR _stale < 5 OR _shared < 2 OR _unseen < 5) THEN RAISE EXCEPTION 'FAIL — لم ينجح من العمليات مرّةً واحدة: %. وخطواتٌ فيها شهرٌ لم يُقل فيه شيء: %. ودفعاتٌ رُدّت على مرّتين: %. ووعودٌ تغيّر قرارها: %. وقراراتٌ تغيّر مالُها والشاشة مفتوحة: %. وحوالاتٌ ردّت دفعتين: %. وبنودٌ تغيّرت والورقة مفتوحة: %', COALESCE(_never, 'لا شيء'), _gaps, _twice, _again, _stale, _shared, _unseen; END IF;
+  RAISE NOTICE 'PASS — حفظ المال: % تتابعاً و% خطوة في % ثانية، منها % فيها شهرٌ لا يُعرف أسُوّي، و% دفعةٍ رُدّت على مرّتين، و% تغيّر فيه وعد، و% قرارٍ تغيّر مالُه والشاشة مفتوحة، و% حوالةٍ ردّت دفعتين، و% بنداً تغيّر والورقة مفتوحة. ما نجح من كلّ عملية: %', _done, _steps, round(extract(epoch FROM clock_timestamp() - _start), 1), _gaps, _twice, _again, _stale, _shared, _unseen, _used;
 END $$;
 ROLLBACK;

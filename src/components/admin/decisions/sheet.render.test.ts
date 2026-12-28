@@ -111,7 +111,7 @@ it("ما يُغلقه خبرُ المزوّد وحده لا زرَّ يُغلق�
   const item = { kind: "money_issue", id: "m1", title: "", subtitle: "", created_at: "" } as const;
   const sheet = (kind: string) => {
     const qc = new QueryClient();
-    qc.setQueryData(["money-issue-kind", "m1"], kind);
+    qc.setQueryData(["money-issue-kind", "m1", ""], kind);
     return read(createElement(DecisionPanel, { item, onDone: () => {} }), qc);
   };
   for (const kind of ["second_subscription", "charge_stop_failed"]) {
@@ -133,4 +133,32 @@ it("ما يُغلقه خبرُ المزوّد وحده لا زرَّ يُغلق�
     expect(sheet(kind)).toContain("خسرنا المنازعة");
     expect(sheet(kind)).not.toContain("أُغلق: عولج");
   }
+});
+
+it("بندٌ أغلقه مديرٌ ثم عاد يعرض إغلاقه الأوّل: يومَه ومبلغَه وما كُتب", () => {
+  const closed = { note: "استردّ الكافل ما زاد", at: "2026-12-20T22:30:00Z" };
+  const sheet = (before?: { amount?: number; currency?: string } & typeof closed) => {
+    const item = {
+      kind: "money_issue",
+      id: "m1",
+      title: "",
+      subtitle: "",
+      created_at: "",
+    } as const;
+    const qc = new QueryClient();
+    qc.setQueryData(["money-issue-kind", "m1", ""], "refund_twice");
+    return read(
+      createElement(DecisionPanel, {
+        item: { ...item, ...(before && { closed: before }) },
+        onDone: () => {},
+      }),
+      qc,
+    );
+  };
+  expect(sheet({ ...closed, amount: 20, currency: "USD" })).toMatch(
+    /أغلقه مدير من قبل في 21[^،]*2026 وكان [^،]*20[^،]*، وكتب:\s+استردّ الكافل ما زاد/,
+  );
+  // عاد كلُّه إلينا بعد إغلاقه: يُقال ما كُتب، ولا يُقال مبلغٌ كأنه سُوّي.
+  expect(sheet(closed)).toMatch(/أغلقه مدير من قبل في 21[^،]*2026، وكتب:\s+استردّ الكافل ما زاد/);
+  expect(sheet()).not.toContain("أغلقه مدير من قبل");
 });
