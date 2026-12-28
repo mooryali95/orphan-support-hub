@@ -1,5 +1,5 @@
 import { codeFont, displayCode, isDemoCode } from "@/lib/demo-label";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   Award,
@@ -278,6 +278,19 @@ export function SponsorshipJourney({
   const s = ledger.sponsorship;
   const told = tellsTransfer(ledger);
   const [showOlder, setShowOlder] = useState(false);
+  // a link to a month («قصة الكفالة» above) opens the older months on phones, where they are
+  // folded, and then lands on that month: a link never points at something hidden
+  useEffect(() => {
+    const open = () => {
+      const id = window.location.hash.slice(1);
+      if (!/^m-\d{4}-\d{2}$/.test(id)) return;
+      setShowOlder(true);
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
 
   return (
     <section aria-labelledby="journey-h">
@@ -302,7 +315,7 @@ export function SponsorshipJourney({
             >
               <h3
                 id={`m-${g.month}`}
-                className="sticky top-0 z-10 -mx-1 flex flex-wrap items-baseline gap-x-2 bg-secondary/80 px-1 py-2 backdrop-blur-sm"
+                className="sticky top-0 z-10 -mx-1 flex scroll-mt-24 flex-wrap items-baseline gap-x-2 bg-secondary/80 px-1 py-2 backdrop-blur-sm"
               >
                 <span className="font-bold">{monthLabel(g.month, locale)}</span>
                 <span className="text-xs font-normal text-muted-foreground">
