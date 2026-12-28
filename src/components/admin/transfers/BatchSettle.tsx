@@ -96,6 +96,7 @@ export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: 
           : why === "short"
             ? a.short
             : `${x.why[why]} ${x.until}`}
+        {asks?.same && ` ${x.same}`}
       </p>
       {asks && (asks.over.length > 0 || asks.less > 0 || asks.empty > 0) && (
         <ul className="max-w-3xl space-y-1 text-body leading-8" data-asks>

@@ -158,6 +158,7 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
       late: "وصل الجهةَ مالٌ آخر بعد أن اكتمل التحويل، فتُحسب الأنصبة من جديد.",
     } as Record<Exclude<Waits, "short" | "rate">, string>,
     until: "ولا يُغلق التحويل حتى يُقبل المبلغ.",
+    same: "قُبل هذا المبلغ نفسه من قبل، ويُسأل عنه ثانيةً لما كُتب بعده.",
     before: "كان المكتوب قبله",
     over: (line: number, handed: string, share: string) =>
       `السطر ${line}: سُلّم له ${handed}، ونصيبه ${share}.`,
@@ -357,6 +358,7 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
       late: "More money reached the organization after the transfer was complete, so the shares are counted again.",
     } as Record<Exclude<Waits, "short" | "rate">, string>,
     until: "The transfer does not close until the amount is accepted.",
+    same: "This same amount was accepted before. It is asked again because of what was recorded after that.",
     before: "Recorded before it",
     over: (line: number, handed: string, share: string) =>
       `Line ${line}: ${handed} was handed over, and its share is ${share}.`,

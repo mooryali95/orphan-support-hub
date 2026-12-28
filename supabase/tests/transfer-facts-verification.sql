@@ -67,6 +67,7 @@ CREATE FUNCTION pg_temp.money(_d UUID) RETURNS text LANGUAGE sql AS $$
   SELECT concat_ws(' ', p.handed, p.waiting, p.lost, p.paid - p.handed - p.waiting - p.lost - p.fee, (SELECT came_back FROM public.sponsorship_balance() WHERE currency = 'USD'))
     FROM public.payment_places() p WHERE p.source_id = (SELECT payment_id FROM public.disbursements WHERE id = _d) $$;
 -- من TF-15: ما كُتب للأسرة وما سبقه، والمؤكِّد يفتح إيصالات ما سبق، ويردّ صورةً لا تُقرأ. ومن يُدعى الآن: من يقبل، ثم المؤكِّد، ثم المعتمِد.
+CREATE FUNCTION pg_temp.code(_who TEXT, _q TEXT) RETURNS text LANGUAGE sql AS $$ SELECT COALESCE(pg_temp.as_user(_who, _q)->>'code', 'ok') $$;
 CREATE FUNCTION pg_temp.fact(_d UUID) RETURNS text LANGUAGE sql AS $$
   SELECT concat_ws(' ', handed_amount, public.transfer_today() - handed_on, '[' || COALESCE((SELECT string_agg(p.amount || '@' || (public.transfer_today() - p.handed_on), ' ') FROM public.transfer_handover_parts p WHERE p.disbursement_id = _d), '') || ']', slip_refused_amount, handover_problem)
     FROM public.disbursements WHERE id = _d $$;
@@ -109,6 +110,7 @@ DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-02'); _d UUID[] := pg_temp.rows_of
 BEGIN
   PERFORM pg_temp.is('وصل كاملاً', pg_temp.got(_b, 100, 'USD', 5), 'ok');
   PERFORM pg_temp.is('سُلّمت ستّين', pg_temp.gave(_d[1], 60, 'USD', 4), 'ok over');
+  PERFORM public.delivery_overdue_alerts_tick();
   PERFORM pg_temp.is('قيل لمن يستطيع أن يقبل وحدهم', pg_temp.told(_b, 'transfer_accept_over'), 'approver2 decider officer plain proposer');
   PERFORM pg_temp.is('لا يُؤكَّد ولا يُغلق', pg_temp.confirms(_d[1]) || ' ' || pg_temp.closed(_b), 'received_unverified false');
   PERFORM pg_temp.is('كُتبت خطأً فصُحّحت', pg_temp.gave(_d[1], 50, 'USD', 4) || ' ' || pg_temp.state(_b), 'ok ok');
@@ -250,10 +252,10 @@ BEGIN
   SELECT count(*) INTO _n FROM public.notifications WHERE entity_id = _b AND entity = 'transfer_accept' AND user_id IN (SELECT id FROM pg_temp.tw_people); PERFORM pg_temp.is('مرّةً لكلّ واحد', _n::text, '5');
   PERFORM pg_temp.is('تنبيه اليوم الرابع عشر يقول ما ينتظره حقّاً', (SELECT string_agg(DISTINCT entity || ': ' || body, ' ') FROM public.notifications WHERE entity_id = _b AND entity LIKE 'transfer_batch_overdue%'),
     'transfer_batch_overdue_accept: التحويل ' || _no || ' مضى عليه 15 يوماً، وما وصل الجهة منه ينتظر مديراً يقبله. لا يُؤكَّد فيه تسليمٌ قبل ذلك (المهلة 14).');
-  UPDATE public.transfer_batches SET received_asked_at = now() - interval '2 days' WHERE id = _b; PERFORM public.delivery_overdue_alerts_tick();
+  UPDATE public.transfer_batches SET received_asked_at = now() - interval '2 days', received_told_at = now() - interval '2 days' WHERE id = _b; PERFORM public.delivery_overdue_alerts_tick();
   SELECT count(*) INTO _n FROM public.notifications WHERE entity_id = _b AND entity = 'transfer_accept' AND user_id IN (SELECT id FROM pg_temp.tw_people); PERFORM pg_temp.is('ويُذكَّر بعد يومين', _n::text, '10');
   -- كلّهم شارك: يلزم مديرٌ جديد.
-  UPDATE public.transfer_batches SET received_asked_at = NULL, editors = editors || ARRAY(SELECT user_id FROM public.user_roles WHERE role = 'admin' AND user_id <> authorised_by) WHERE id = _b;
+  UPDATE public.transfer_batches SET received_asked_at = NULL, received_told_at = NULL, editors = editors || ARRAY(SELECT user_id FROM public.user_roles WHERE role = 'admin' AND user_id <> authorised_by) WHERE id = _b;
   PERFORM public.delivery_overdue_alerts_tick();
   PERFORM pg_temp.is('لا أحد يستطيع', (SELECT count(DISTINCT n.user_id) = (SELECT count(DISTINCT user_id) FROM public.user_roles WHERE role = 'admin') AND bool_and(n.body LIKE '%يلزم مديرٌ جديد%') FROM public.notifications n
     WHERE n.entity_id = _b AND n.entity = 'transfer_accept_nobody')::text, 'true');
@@ -521,6 +523,47 @@ BEGIN
   PERFORM pg_temp.is('سُلّمت أسرة: يُدعى المؤكِّد', pg_temp.again(_d[1], 20) || ' ' || pg_temp.turns(_b), 'ok - confirm -');
   PERFORM pg_temp.is('وتُؤكَّد، ثم الثانية ويُغلق', concat_ws(' ', pg_temp.opened(_d[1]), pg_temp.confirms(_d[1]), pg_temp.again(_d[2], 20), pg_temp.opened(_d[2]), pg_temp.confirms(_d[2]), pg_temp.turns(_b)), '1 ok ok 1 ok closed - - -');
   RAISE NOTICE 'PASS TF-16 واحدٌ يُدعى في كلّ وقت: من يقبل، ثم الجهة، ثم من يؤكّد';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-17 خطأٌ في الكتابة صُحّح: يعود القبول الذي سبقه بصاحبه وسببه، ولا يُسأل أحدٌ ثانيةً عمّا قبله. وما زاد عمّا رآه من قبِل يُسأل عنه.
+DO $$
+DECLARE _b UUID := pg_temp.batch(3, 50, 'WIRE-17'); _d UUID[] := pg_temp.rows_of(_b); _ok TEXT;
+BEGIN
+  PERFORM pg_temp.is('قُبل 135', pg_temp.got(_b, 135, 'USD', 6) || ' ' || pg_temp.accepts(_b), 'ok short ok');
+  _ok := (SELECT concat_ws(' ', received_ok_by, received_ok_at, received_ok_reason) FROM public.transfer_batches WHERE id = _b);
+  PERFORM pg_temp.is('كُتبت 54 بدل 45، ثم صُحّحت', pg_temp.gave(_d[1], 54) || ' ' || pg_temp.gave(_d[1], 45), 'ok over ok');
+  PERFORM pg_temp.is('فالقبول هو نفسه، ولا يُدعى إليه أحد', (SELECT concat_ws(' ', received_ok_by, received_ok_at, received_ok_reason) FROM public.transfer_batches WHERE id = _b) || ' ' || pg_temp.turns(_b), _ok || ' - confirm -');
+  PERFORM pg_temp.is('ولا خبرَ بأن أسرةً أخذت أكثر من نصيبها', pg_temp.told(_b, 'transfer_accept_over'), '-');
+  PERFORM pg_temp.is('وكذلك إن سُحبت', concat_ws(' ', pg_temp.gave(_d[2], 54), pg_temp.code('owner', format('org_undo_handover(%L)', _d[2])), pg_temp.state(_b), pg_temp.shown(_b)), 'ok over ok accepted 45.00 | 45.00 | 45.00');
+  PERFORM pg_temp.is('وإن أُنقص ما وصل خطأً ثم عاد إلى ما قُبل', concat_ws(' ', pg_temp.got(_b, 131.5, 'USD', 6), pg_temp.got(_b, 135, 'USD', 6), pg_temp.state(_b)), 'ok lowered ok accepted');
+  -- كُتب أكثر ممّا قُبل ثم أُنقص إليه: قد يكون المال وصل، فيُسأل عنه من يقبل.
+  PERFORM pg_temp.is('زاد ثم نقص إلى ما قُبل', concat_ws(' ', pg_temp.got(_b, 150, 'USD', 6), pg_temp.got(_b, 135, 'USD', 6), pg_temp.state(_b), pg_temp.accepts(_b)), 'ok ok lowered short ok');
+  PERFORM pg_temp.is('والسجلّ يقول إنه عاد', (SELECT string_agg(e->>'action', ' ') FROM jsonb_array_elements(pg_temp.as_user('plain', format('transfer_batch_log(%L)', _b))->'rows') e WHERE e->>'action' LIKE 'received%'),
+    'received received_accept received_again received_accept_back received_again received_accept_back received received received_accept_back received received received_accept');
+  -- قُبل وقد أخذت الأولى خمسين: هي وحدها ما رآه من قبِل.
+  PERFORM pg_temp.is('أخذت الأولى خمسين، وقُبلت', concat_ws(' ', pg_temp.gave(_d[1], 50), pg_temp.accepts(_b), pg_temp.shown(_b)), 'ok over ok 50.00 | 42.50 | 42.50');
+  PERFORM pg_temp.is('زادت الثانية خطأً ثم صُحّحت: القبول قائم', concat_ws(' ', pg_temp.gave(_d[2], 48), pg_temp.gave(_d[2], 42.5), pg_temp.state(_b)), 'ok over ok accepted');
+  PERFORM pg_temp.is('وزيادةٌ لم يرها لا يغطّيها قبولُه', concat_ws(' ', pg_temp.gave(_d[2], 48), pg_temp.gave(_d[1], 52), pg_temp.gave(_d[2], 41), pg_temp.state(_b), pg_temp.admin_sees(_b)->'asks'->>'why', pg_temp.admin_sees(_b)->'asks'->>'same'), 'ok over ok over ok over short over true');
+  PERFORM public.delivery_overdue_alerts_tick();
+  PERFORM pg_temp.is('ويُقال لمن يقبل في الساعة التالية', pg_temp.told(_b, 'transfer_accept_over'), 'approver2 decider officer plain proposer');
+  RAISE NOTICE 'PASS TF-17 خطأٌ صُحّح لا يكلّف قبولاً ثانياً، ولا خبراً لم يعد صحيحاً';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-18 جهةٌ تعيد كتابة المبلغ: خبرٌ واحد في الساعة، والتالي بآخر مبلغٍ كُتب.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-18'); _to UUID := (SELECT id FROM pg_temp.tw_people WHERE name = 'plain'); _n INT;
+BEGIN
+  FOR _i IN 1..6 LOOP PERFORM pg_temp.got(_b, 90 + _i); END LOOP;
+  PERFORM public.delivery_overdue_alerts_tick();
+  SELECT count(*) INTO _n FROM public.notifications WHERE user_id = _to AND entity_id = _b;
+  PERFORM pg_temp.is('ستّة مبالغ في دقائق', _n || ' ' || (SELECT body LIKE '%وصل الجهة 91 $%' FROM public.notifications WHERE user_id = _to AND entity_id = _b LIMIT 1), '1 true');
+  UPDATE public.transfer_batches SET received_told_at = now() - interval '1 hour' WHERE id = _b;
+  FOR _i IN 1..2 LOOP PERFORM public.delivery_overdue_alerts_tick(); END LOOP;
+  SELECT count(*) INTO _n FROM public.notifications WHERE user_id = _to AND entity_id = _b;
+  PERFORM pg_temp.is('وبعد ساعةٍ خبرٌ واحد بالأخير', _n || ' ' || (SELECT count(*) FROM public.notifications WHERE user_id = _to AND entity_id = _b AND body LIKE '%وصل الجهة 96 $%'), '2 1');
+  RAISE NOTICE 'PASS TF-18 مبلغٌ يُعاد كتابته لا يملأ صندوق المديرين';
 END $$;
 ROLLBACK TO tf;
 
