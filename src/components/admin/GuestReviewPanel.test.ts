@@ -126,5 +126,11 @@ describe("طابور الدعم بلا حساب", () => {
       expect(COPY.en.reason[code], code).toBeTruthy();
     }
     for (const v of Object.values(COPY.ar.reason)) expect(v).not.toMatch(/[-–—]/);
+    // القائمة التي يقابلها فحص القاعدة بما تكتبه دوالّها الحاليّة: سببٌ جديد يسقط هناك أوّلاً، ثم هنا حتى يُكتب كلامه.
+    const suite = readFileSync("supabase/tests/guest-checkout-verification.sql", "utf8");
+    const known = /_known TEXT\[\] := ARRAY\[([^\]]+)\]/.exec(suite)![1]!;
+    const codes = [...known.matchAll(/'(\w+)'/g)].map((m) => m[1]!).sort();
+    expect(Object.keys(COPY.ar.reason).sort()).toEqual(codes);
+    expect(Object.keys(COPY.en.reason).sort()).toEqual(codes);
   });
 });

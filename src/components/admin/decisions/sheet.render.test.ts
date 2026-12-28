@@ -4,6 +4,8 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
+import { LocaleProvider } from "@/lib/locale";
+
 import type { QueueItem } from "../today/queue";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -53,6 +55,18 @@ it("اسمُ البند لا يمرّ تحت علامة الإغلاق: العل
     );
     expect(html.match(/^<div class="([^"]*)"/)![1]).toMatch(/\bpr-10\b/);
   }
+});
+
+it("ونوعُ البند في لوحه بلغة قارئه، كما في صفّه", () => {
+  const item = { kind: "money_issue", id: "m1", title: "", subtitle: "", created_at: "" } as const;
+  const text = read(
+    createElement(LocaleProvider, {
+      locale: "en",
+      children: createElement(DecisionPanel, { item, onDone: () => {} }),
+    }),
+  );
+  expect(text).toContain("Money issue");
+  expect(text).not.toContain("مال يحتاج قراراً");
 });
 
 it("لوح التعهّد لا يُظهر رمزاً من القاعدة ولا تاريخاً خاماً", () => {

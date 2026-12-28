@@ -3,6 +3,8 @@ import { formatMoneyPaid } from "@/lib/format";
 import type { InboxKind } from "@/lib/inbox.functions";
 import { copyOf, defineCopy, type Locale } from "@/lib/locale";
 
+import { moneyWords } from "./money-words";
+
 const COPY = defineCopy("components/admin/today/inbox-line", {
   ar: {
     donor: {
@@ -94,6 +96,14 @@ const MONTHS = /(?:شهر )?(?<![\w-])(\d{4}-\d{2})(?![\w-])/g;
 /** مرجع المزوّد: حروفٌ لاتينية متّصلة طويلة لا مسافة فيها. */
 const REFERENCE = /^[\w-]{20,}$/;
 
+/** بنود المال («اليوم»): سطرُها كلّه بلغة قارئه، وكلماته تُحمَّل لمن يحتاجها. */
+const isMoney = (kind: InboxKind | undefined, locale: Locale) =>
+  locale !== "ar" && (kind === "money_issue" || kind === "transfer" || kind === "pledge");
+
+/** عنوان البند: اسمٌ كما هو، إلا بند مالٍ لا طفل له («دفعة») فبلغة قارئه. */
+export const inboxTitle = (kind: InboxKind | undefined, title: string, locale: Locale) =>
+  isMoney(kind, locale) ? (moneyWords()?.moneyTitle(title, locale) ?? title) : title;
+
 /**
  * سطر البند كما يُقرأ: القاعدة تكتبه مرّةً بنصّ المبالغ والأشهر والرموز، وهنا تصير مبالغَ وأسماء شهورٍ
  * وكلمات. `brief` لصفّ القائمة: يسقط مرجع المزوّد، ويبقى في اللوح حيث يُعمل به.
@@ -125,7 +135,8 @@ export function inboxLine(
       if (votes) return c.approvals(votes[1]!, votes[2]!);
       if (kind === "discrepancy")
         return part.replace(/(?<= )[a-z_]+$/, (code) => c.source[code] ?? c.otherSource);
-      return part
+      const said = isMoney(kind, locale) ? (moneyWords()?.moneyPart(part, locale) ?? part) : part;
+      return said
         .replace(MONEY, (_, n: string, cur: string) => formatMoneyPaid(n, cur, locale))
         .replace(MONTHS, (_, ym: string) => monthLabel(ym, locale));
     })

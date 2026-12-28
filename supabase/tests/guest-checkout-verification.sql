@@ -541,5 +541,22 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS — التنظيف يقتصر على حساباتٍ غير مؤكَّدة أنشأها هذا المسار بلا أيّ أثر';
 END $$;
+-- كلُّ سببِ مراجعةٍ تكتبه دالّة رمزٌ بحروفه وفي هذه القائمة، ولكلّ رمزٍ فيها كلامٌ باللغتين (GuestReviewPanel.test.ts يقرؤها من هنا).
+DO $$
+DECLARE _known TEXT[] := ARRAY['amount_mismatch', 'charge_after_claim', 'charge_before_claim', 'checkout_mismatch', 'child_flagged', 'child_taken', 'currency_mismatch',
+          'email_reservation_limit', 'first_payment_disputed_after_claim', 'first_payment_refunded_after_claim', 'past_due_before_claim', 'provider_mismatch'];
+        _written TEXT[]; _built TEXT;
+BEGIN
+  CREATE TEMP TABLE written ON COMMIT DROP AS
+    SELECT p.proname, CASE WHEN x.part ~ '^CASE' THEN split_part(split_part(x.part, ';', 1), 'END', 1) WHEN x.part ~ '^COALESCE' THEN split_part(x.part, ')', 1)
+                           ELSE split_part(split_part(x.part, ';', 1), ',', 1) END AS expr
+      FROM pg_proc p CROSS JOIN LATERAL regexp_split_to_table(p.prosrc, '\mreview_reason\s*=\s*|\m_reason\s*:=\s*') WITH ORDINALITY x(part, n)
+     WHERE p.pronamespace = 'public'::regnamespace AND p.prosrc ~ 'review_reason' AND x.n > 1;
+  SELECT string_agg(proname || ': ' || expr, ' · ') INTO _built FROM written WHERE expr ~ '\|\|';
+  IF _built IS NOT NULL THEN RAISE EXCEPTION 'FAIL — سببُ مراجعةٍ يُركَّب فلا يُعرف كلامه: %', _built; END IF;
+  SELECT array_agg(DISTINCT c[1] ORDER BY c[1]) INTO _written FROM written, regexp_matches(expr, '(?:THEN|ELSE|,|^)\s*''(\w+)''', 'g') c;
+  IF _written IS DISTINCT FROM _known THEN RAISE EXCEPTION 'FAIL — أسبابُ المراجعة: تُكتب % والمعروف %', _written, _known; END IF;
+  RAISE NOTICE 'PASS — كلّ سبب مراجعةٍ رمزٌ معروف';
+END $$;
 DO $$ BEGIN RAISE NOTICE '── جميع فحوص الدعم بلا حساب اجتازت ──'; END $$;
 ROLLBACK;

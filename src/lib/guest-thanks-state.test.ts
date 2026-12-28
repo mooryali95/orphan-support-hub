@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { refundStateOf, thanksHeadline } from "./guest-thanks-state";
+import { refundSplit, refundStateOf, thanksHeadline } from "./guest-thanks-state";
 
 describe("thanksHeadline", () => {
   it("says no token only once the link was read and had none", () => {
@@ -43,5 +43,19 @@ describe("refundStateOf", () => {
     expect(refundStateOf({ status: "paid", refunded_amount: 0 })).toBe("none");
     expect(refundStateOf({ status: "paid", refunded_amount: 3 })).toBe("partial");
     expect(refundStateOf({ status: "refunded" })).toBe("full");
+  });
+});
+
+describe("refundSplit", () => {
+  const split = (over: object) =>
+    refundSplit({ status: "claimed", amount: 50, refunded_amount: 20, ...over });
+  it("never calls support what was promised back", () => {
+    expect(split({})).toEqual({ back: 20, returning: 0, kept: 30 });
+    expect(split({ returning_amount: 30 })).toEqual({ back: 20, returning: 30, kept: 0 });
+    expect(split({ returning_amount: 10 })).toEqual({ back: 20, returning: 10, kept: 20 });
+  });
+  it("says nothing of the rest beside a dispute, a review or a cancelled payment", () => {
+    for (const status of ["disputed", "needs_review", "cancelled"] as const)
+      expect(split({ status, returning_amount: 30 })).toEqual({ back: 20, returning: 0, kept: 0 });
   });
 });

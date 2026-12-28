@@ -442,6 +442,9 @@ export type HoldItem = {
    * القاعدة (`refund_ways`).
    */
   way?: "ask" | TransferCode | null;
+  /** ما وُعد بردّه الآن. */
+  amount?: number | null;
+  currency?: string | null;
 };
 /** أشهرٌ دُفعت لطفلٍ عند جهةٍ لم يُفتح تحويلها ثم انتقل. `decision` ما قيل فيها، أو `null` تنتظر قولاً. */
 export type MovedChild = {

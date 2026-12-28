@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { TODAY_COPY } from "./copy";
 
-import { inboxLine } from "./inbox-line";
+import { inboxLine, inboxTitle } from "./inbox-line";
 import { isOverdue, type QueueItem } from "./queue";
 
 /* صفّ «اليوم» ومرشّحه: مفصولان عن الطابور كي يبقى كلّ ملفٍّ مقروءاً. */
@@ -80,6 +80,7 @@ export function Row({
   const days = Math.max(0, Math.floor((now - Date.parse(it.created_at)) / DAY));
   const late = it.can_settle && isOverdue(it, now);
   const country = it.country_code ? countryName(it.country_code, locale) : null;
+  const title = inboxTitle(it.inbox?.kind, it.title, locale);
   const line = it.inbox
     ? inboxLine(it.inbox.kind, it.subtitle, locale, { brief: true })
     : it.subtitle;
@@ -93,7 +94,7 @@ export function Row({
         if ((e.target as HTMLElement).closest("button")) return;
         onOpen();
       }}
-      aria-label={`${t.kinds[it.kind]} · ${it.title}`}
+      aria-label={`${t.kinds[it.kind]} · ${title}`}
       className={cn(
         "border-border bg-card hover:bg-secondary/30 cursor-pointer rounded-2xl border p-4 transition-colors",
         ROW_FOCUS,
@@ -119,7 +120,7 @@ export function Row({
         {/* السطر كاملٌ لا يُقصّ: فيه المبلغ وما يُفعل به، وهما ما يُقرأ له الصفّ */}
         <span className="min-w-0 flex-1 basis-40 max-sm:basis-full">
           <span className="block font-bold break-words">
-            {it.title ? <DemoCode code={it.title} /> : t.countryWide}
+            {title ? <DemoCode code={title} /> : t.countryWide}
           </span>
           {line && (
             <span className="text-muted-foreground block text-xs leading-6 break-words">
@@ -155,7 +156,7 @@ export function Row({
             className="min-h-11 cursor-not-allowed opacity-60"
             aria-disabled="true"
             aria-describedby={`why-${it.key}`}
-            aria-label={`${it.source === "alert" ? t.reviewed : t.acceptProposed} · ${it.title || t.countryWide}`}
+            aria-label={`${it.source === "alert" ? t.reviewed : t.acceptProposed} · ${title || t.countryWide}`}
             onClick={(e) => e.preventDefault()}
           >
             <Lock className="size-3.5" aria-hidden="true" />
@@ -188,7 +189,7 @@ export function Row({
               disabled={busy}
               onClick={onSettle}
               // the same verb repeats on every row: its name carries the item it settles
-              aria-label={`${it.source === "alert" ? t.reviewed : t.acceptProposed} · ${it.title || t.countryWide}`}
+              aria-label={`${it.source === "alert" ? t.reviewed : t.acceptProposed} · ${title || t.countryWide}`}
             >
               {it.source === "alert" ? t.reviewed : t.acceptProposed}
             </Button>

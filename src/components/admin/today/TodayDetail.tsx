@@ -25,7 +25,7 @@ import { DemoCode } from "@/components/DemoCode";
 import { isDemoCode } from "@/lib/demo-label";
 
 import { TODAY_COPY } from "./copy";
-import { inboxLine } from "./inbox-line";
+import { inboxLine, inboxTitle } from "./inbox-line";
 
 import { type QueueItem } from "./queue";
 import { ChildUpdateReview } from "@/components/admin/data/sources/ChildUpdatesCard";
@@ -307,7 +307,11 @@ export function Head({ item }: { item: QueueItem }) {
         )}
       </SheetTitle>
       <SheetDescription>
-        {item.title ? <DemoCode code={item.title} /> : t.countryWide}
+        {item.title ? (
+          <DemoCode code={inboxTitle(item.inbox?.kind, item.title, locale)} />
+        ) : (
+          t.countryWide
+        )}
         {item.subtitle ? (
           <>
             {" · "}

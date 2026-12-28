@@ -18,9 +18,12 @@ BEGIN
     ('public.admin_resolve_money_issue(uuid,text)', '27e655714d6c9706b946985eea5c9197'),
     ('public.bank_refund_target(uuid)', 'bb775019842873b756afddb43b9fac63'),
     ('public.charge_hold_touch(uuid[])', '40df3663d8b4dc8c40e327befad534d9'),
+    ('public.charge_stop_mistake(uuid,uuid)', 'eb2cb952ae21848526f677690f73b66b'),
+    ('public.charge_stop_verdict(uuid,timestamp with time zone)', 'dba565cc5aa2e9940acf6ede7fdc20d0'),
     ('public.refund_being_recorded(uuid)', '5b07011e935fa210f572a5609ee33b58'),
     ('public.refund_due_amount_follows()', '8c6d3c3d5f0859734ccca493f1e8e550'),
-    ('public.refund_due_follows_dispute()', '7f9ddf71e260118fd8e295d6bc88530c')) v(f, was) LOOP
+    ('public.refund_due_follows_dispute()', '7f9ddf71e260118fd8e295d6bc88530c'),
+    ('public.refund_ways(uuid)', '03bacbf96ebfbf63063fe651d6ec83ae')) v(f, was) LOOP
     IF md5((SELECT p.prosrc FROM pg_proc p WHERE p.oid = _r.f::regprocedure)) <> _r.was THEN
       RAISE EXCEPTION 'refund_roads: % is not the definition this migration was written over', _r.f;
     END IF;
@@ -605,4 +608,112 @@ $n$)
     IF (length(_def) - length(replace(_def, _r.was, ''))) <> length(_r.was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in %: %', _r.f, left(_r.was, 60); END IF;
     EXECUTE replace(_def, _r.was, _r.new);
   END LOOP;
+END $patch$;
+
+-- ٧) بأيّ وقتٍ يُحكم على خصم -------------------------------------------------------------------------------------
+-- ما أُرّخ من دقيقتين قبل ضغطة صاحبه «تابع» فصاعداً خُصم بموافقته: ساعة المزوّد لا تطابق ساعتنا. وما سبقها وقد طلبنا الإيقاف
+-- خطأ، وصل خبرُه قبل الضغطة أو بعدها أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ. فراغ: لا إيقاف.
+CREATE OR REPLACE FUNCTION public.charge_stop_verdict(_sponsorship UUID, _at TIMESTAMPTZ) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN t.state IN ('released', 'ended') AND _at >= t.resume_asked_at - interval '2 minutes' THEN 'consented'
+              WHEN _at >= t.wrong_from THEN 'mistake'
+              WHEN t.state <> 'ended' THEN 'before' END
+    FROM public.transfer_charge_stops t JOIN public.sponsorships s ON s.id = t.sponsorship_id
+   WHERE t.sponsorship_id = _sponsorship AND t.state <> 'restarted'
+     AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
+   ORDER BY t.state = 'ended', t.created_at DESC LIMIT 1
+$$;
+-- خصمٌ بالخطأ سبق ضغطته ووصل خبرُه بعدها يُردّ، ولا يقول شيئاً عن طلب العودة الذي ينتظر جوابه.
+CREATE OR REPLACE FUNCTION public.charge_stop_mistake(_sponsorship UUID, _payment UUID) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _p public.sponsorship_payments;
+BEGIN
+  SELECT * INTO STRICT _p FROM public.sponsorship_payments WHERE id = _payment;
+  PERFORM public.refund_due_open(_sponsorship, 'payment', _payment, true);
+  IF public.sponsorship_charge_stopped(_sponsorship) THEN PERFORM public.charge_stop_resumed(_sponsorship); END IF;
+  PERFORM public.charge_mistake_notice(_sponsorship, _p.amount, _p.currency, _p.paid_at, _p.period_start);
+END $$;
+
+-- ٨) ما بقي من دفعةٍ رُدّ بعضُها ----------------------------------------------------------------------------------
+-- «دعمٌ قائم» ما لم نَعِد بردّه. والموعودُ بردّه قيد الردّ، بلا موعد. ولا يُقال شيءٌ عن باقي دفعةٍ منازَعة أو تنتظر المراجعة.
+CREATE FUNCTION public.guest_returning(_guest UUID, _sponsorship UUID) RETURNS numeric
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN _sponsorship IS NULL THEN 0 ELSE
+    COALESCE((SELECT x.promised FROM public.payment_places(NULL, NULL, ARRAY[_sponsorship]) x WHERE x.source_id = _guest), 0) END
+$fn$;
+CREATE FUNCTION public.guest_refund_rest(_g public.guest_supports, _lang TEXT) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN _g.status NOT IN ('paid', 'claimed') OR _g.refunded_amount >= COALESCE(_g.paid_amount, _g.amount) THEN ''
+              WHEN _lang = 'en' THEN
+                CASE WHEN q.owed > 0 THEN to_char(q.owed, 'FM999999990.00') || q.cur || ' is still being returned to you. ' ELSE '' END
+                || CASE WHEN q.kept > 0 THEN to_char(q.kept, 'FM999999990.00') || q.cur || ' stays as active support. ' ELSE '' END
+              ELSE
+                CASE WHEN q.owed > 0 THEN 'وما زال ' || to_char(q.owed, 'FM999999990.00') || q.cur || ' قيد الردّ إليك. ' ELSE '' END
+                || CASE WHEN q.kept > 0 THEN 'يبقى ' || to_char(q.kept, 'FM999999990.00') || q.cur || ' دعماً قائماً. ' ELSE '' END END
+    FROM (SELECT o.owed, COALESCE(_g.paid_amount, _g.amount) - _g.refunded_amount - o.owed AS kept, ' ' || COALESCE(_g.paid_currency, _g.currency) AS cur
+            FROM (SELECT public.guest_returning(_g.id, _g.sponsorship_id) AS owed) o) q
+$fn$;
+REVOKE ALL ON FUNCTION public.guest_refund_rest(public.guest_supports, TEXT), public.guest_returning(UUID, UUID) FROM PUBLIC, anon, authenticated;
+
+DO $patch$
+DECLARE _r RECORD; _def TEXT;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES
+    ('public.account_refund_notice(public.guest_supports, numeric)',
+     $o$              WHEN _g.status IN ('claimed', 'paid') THEN
+                'يبقى ' || to_char(COALESCE(_g.paid_amount, _g.amount) - _g.refunded_amount, 'FM999999990.00')
+                   || ' ' || _cur || ' دعماً قائماً. '
+              ELSE '' END$o$,
+     $n$              ELSE public.guest_refund_rest(_g, 'ar') END$n$),
+    ('public.guest_refund_notice()', $o$'). يبقى ' || _left || ' دعماً قائماً. يصل المبلغ حسابك$o$, $n$'). ' || public.guest_refund_rest(NEW, 'ar') || 'يصل المبلغ حسابك$n$),
+    ('public.guest_refund_notice()', $o$'). ' || _left || ' stays as active support. The money reaches$o$, $n$'). ' || public.guest_refund_rest(NEW, 'en') || 'The money reaches$n$),
+    ('public.guest_refund_notice()', $o$    _left := to_char(COALESCE(NEW.paid_amount, NEW.amount) - NEW.refunded_amount, 'FM999999990.00')
+             || ' ' || _cur;
+$o$, ''),
+    ('public.guest_refund_notice()', $o$_back TEXT; _left TEXT; _ar TEXT;$o$, $n$_back TEXT; _ar TEXT;$n$),
+    -- صفحة الإيصال تقول الجملة نفسها.
+    ('public.public_guest_receipt(uuid, text)', $o$    'refunded_amount', _g.refunded_amount,$o$,
+     $n$    'refunded_amount', _g.refunded_amount, 'returning_amount', public.guest_returning(_g.id, _g.sponsorship_id),$n$)
+  ) v(f, was, new) LOOP
+    _def := pg_get_functiondef(_r.f::regprocedure);
+    IF (length(_def) - length(replace(_def, _r.was, ''))) <> length(_r.was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in %: %', _r.f, left(_r.was, 60); END IF;
+    EXECUTE replace(_def, _r.was, _r.new);
+  END LOOP;
+END $patch$;
+
+-- ٩) سببُ المراجعة رمزٌ مكتوبٌ بحروفه ----------------------------------------------------------------------------
+-- لا يُركَّب من الحال: كان كسبُ منازعةٍ يكتب رمزاً لا كلام له، فتعرضه الشاشة كما هو. وكلُّ رمزٍ يُعدّه فحصُه
+-- (guest-checkout-verification) وله كلامُه في `GuestReviewPanel`.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.mark_guest_payment(uuid, text, numeric, text, text, text, text, timestamptz)'::regprocedure);
+        _was TEXT := $o$'first_payment_' || _status || '_after_claim'$o$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in mark_guest_payment: review reason'; END IF;
+  EXECUTE replace(_def, _was, $n$CASE _status WHEN 'refunded' THEN 'first_payment_refunded_after_claim' WHEN 'disputed' THEN 'first_payment_disputed_after_claim' END$n$);
+END $patch$;
+
+-- ١٠) المبلغُ على بطاقة وعد الردّ -------------------------------------------------------------------------------
+-- «المحجوز» يقول كم وُعد بردّه الآن، من المكان نفسه الذي يقول ما يُفعل به.
+DROP FUNCTION public.refund_ways(UUID);
+CREATE FUNCTION public.refund_ways(_exclusion UUID DEFAULT NULL)
+RETURNS TABLE (id UUID, way TEXT, amount NUMERIC, currency TEXT)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  WITH e AS MATERIALIZED (
+    SELECT e.id, e.mistake, v.source_id, v.sponsorship_id FROM public.transfer_exclusions e
+      JOIN public.paid_sums v ON v.source_id = COALESCE(e.payment_id, e.guest_support_id)
+     WHERE e.reason = 'refund_due' AND e.lifted_at IS NULL AND (_exclusion IS NULL OR e.id = _exclusion))
+  SELECT e.id, CASE WHEN x.state = 'disputed' THEN 'refund_disputed' WHEN e.mistake THEN 'refund_only'
+                    WHEN public.refund_being_recorded(e.sponsorship_id) THEN 'refund_recorded'
+                    WHEN e.sponsorship_id IN (SELECT a.sponsorship_id FROM public.refund_asked_again a) THEN 'already_asked'
+                    WHEN x.promised > 0 AND NOT x.outside THEN 'ask' ELSE 'refund_only' END,
+         NULLIF(x.promised, 0), x.currency
+    FROM e JOIN public.payment_places(NULL, NULL, ARRAY(SELECT e.sponsorship_id FROM e)) x ON x.source_id = e.source_id
+$fn$;
+REVOKE ALL ON FUNCTION public.refund_ways(UUID) FROM PUBLIC, anon, authenticated;
+
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.admin_transfer_exclusions(text)'::regprocedure); _was TEXT := $o$      'way', w.way)$o$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in admin_transfer_exclusions'; END IF;
+  EXECUTE replace(_def, _was, $n$      'way', w.way, 'amount', w.amount, 'currency', w.currency)$n$);
 END $patch$;

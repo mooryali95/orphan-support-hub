@@ -64,6 +64,14 @@ describe("المحجوز لأن صاحبه وُعد بالرد", () => {
     expect(words(out)).not.toMatch(/ارفع الحجز|يرفعه مسؤول الحماية/);
   });
 
+  it("والمبلغ الموعود على بطاقته، بسنتاته، ولا مبلغ حيث لا يُعرف", () => {
+    const card = words(one({ way: "ask", amount: 30.5, currency: "USD" }));
+    expect(card).toMatch(/وُعد صاحبها بردّها\s+·\s+[^·]*30\.50[^·]*·\s+منذ/);
+    expect(one({ way: "refund_disputed", amount: null, currency: "USD" })).not.toContain(
+      "data-hold-amount",
+    );
+  });
+
   it("والوعدُ يُقال مرّة: سطرُ النظام لا يعيد السبب، وسببُ غيره يُقرأ", () => {
     expect(words(one({ way: "ask", note: "يُردّ هذا المبلغ" }))).not.toContain("يُردّ هذا المبلغ");
     expect(words(one({ reason: "family", note: "سافرت الأسرة" }))).toContain("سافرت الأسرة");

@@ -17,7 +17,7 @@ import { useGivingCopy } from "@/config/giving-tracks";
 import { tokenFromHash } from "@/lib/claim-token";
 import { forgetClaim, keepClaim, readClaim } from "@/lib/kept-claim";
 import { countryName } from "@/lib/countries";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, formatMoneyPaid } from "@/lib/format";
 import { claimGuestSupport } from "@/lib/guest-claim.functions";
 import {
   cancelGuestMonthly,
@@ -26,7 +26,7 @@ import {
   verifyGuestClaimCode,
   type GuestReceipt,
 } from "@/lib/guest-checkout.functions";
-import { refundStateOf, thanksHeadline } from "@/lib/guest-thanks-state";
+import { refundSplit, refundStateOf, thanksHeadline } from "@/lib/guest-thanks-state";
 import { CLAIM_LINK_VALID_DAYS } from "@/lib/claim-validity";
 import { searchUuid } from "@/lib/search-params";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -48,9 +48,11 @@ const COPY = defineCopy("routes/support.thanks", {
     headReview: "دفعتك قيد المراجعة",
     headCancelled: "لم تكتمل الدفعة",
     refundedPart: "رُدّ منها",
+    returningPart: "قيد الردّ إليك",
     keptPart: "يبقى دعماً",
     refundedAll: "رُدّ إليك",
     partialNote: "رددنا جزءاً من دفعتك، وما بقي منها دعمٌ قائم.",
+    returningNote: "رددنا جزءاً من دفعتك، ولم يكتمل الردّ بعد.",
     confirming: "نؤكّد دفعتك…",
     once: "لا تدفع مرّةً أخرى. إن خُصم المبلغ فسيظهر هنا.",
     slow: "تأخّر التأكيد. تحقّق مجدّداً بعد قليل، وإن خُصم المبلغ ولم يظهر فراسلنا.",
@@ -124,9 +126,11 @@ const COPY = defineCopy("routes/support.thanks", {
     headReview: "Your payment is under review",
     headCancelled: "The payment wasn't completed",
     refundedPart: "Refunded",
+    returningPart: "Still being returned to you",
     keptPart: "Kept as support",
     refundedAll: "Refunded to you",
     partialNote: "We refunded part of your payment, and the rest stays as active support.",
+    returningNote: "We refunded part of your payment, and the refund is not complete yet.",
     confirming: "Confirming your payment…",
     once: "Do not pay again. If the amount was charged, it will show here.",
     slow: "The confirmation is late. Check again shortly, and if the amount was charged and does not show, write to us.",
@@ -385,6 +389,7 @@ function GuestThanks() {
   const headline = thanksHeadline(token, receipt);
   const refund = receipt ? refundStateOf(receipt) : "none";
   const refunded = Number(receipt?.refunded_amount ?? 0);
+  const split = receipt && refund === "partial" ? refundSplit(receipt) : null;
   // سطر الندوة يحمل الدعاء برقم الإيصال: حين يُكتب لا يسبقه العنوان إليه.
   const trust =
     headline === "paid" && receipt?.receipt_no
@@ -494,17 +499,22 @@ function GuestThanks() {
                 ? t.monthlyKind
                 : g.tracks[receipt.support_kind].name,
             ],
-            ...(refund === "partial"
-              ? [
-                  [t.refundedPart, formatMoney(refunded, receipt.currency, locale)] as [
-                    string,
-                    string,
-                  ],
+            ...(split
+              ? (
                   [
-                    t.keptPart,
-                    formatMoney(Math.max(receipt.amount - refunded, 0), receipt.currency, locale),
-                  ] as [string, string],
-                ]
+                    [t.refundedPart, split.back],
+                    [t.returningPart, split.returning],
+                    [t.keptPart, split.kept],
+                  ] as const
+                )
+                  .filter(([, amount]) => amount > 0)
+                  .map(
+                    ([label, amount]) =>
+                      [label, formatMoneyPaid(amount, receipt.currency, locale)] as [
+                        string,
+                        string,
+                      ],
+                  )
               : refund === "full"
                 ? [
                     [
@@ -538,7 +548,9 @@ function GuestThanks() {
         />
       )}
       {refund === "full" && <StatusLine text={t.refunded} />}
-      {refund === "partial" && <StatusLine text={t.partialNote} />}
+      {split && split.returning + split.kept > 0 && (
+        <StatusLine text={split.returning > 0 ? t.returningNote : t.partialNote} />
+      )}
       {receipt?.status === "cancelled" && <StatusLine text={t.cancelled} />}
       {receipt?.status === "disputed" && <StatusLine text={t.disputed} />}
       {receipt?.status === "needs_review" && (
