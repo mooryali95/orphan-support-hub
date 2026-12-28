@@ -88,6 +88,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/money-conservation-verification.sql \
               supabase/tests/one-funder-verification.sql \
               supabase/tests/child-places-verification.sql \
+              supabase/tests/child-places-perf-verification.sql \
               supabase/tests/owner-summary-verification.sql \
               supabase/tests/sponsorship-amounts-verification.sql \
               supabase/tests/impact-report-months-verification.sql \

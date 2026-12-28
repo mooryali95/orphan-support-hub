@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9166,
+ "count": 9232,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -756,6 +756,20 @@
    "hash": "29c80b4e45c7",
    "file": "src/components/OrphanCard.tsx"
   },
+  "components/OrphanCard.reserved": {
+   "en": "Reserved now",
+   "ar": "محجوزٌ الآن",
+   "kind": "text",
+   "hash": "d098391f0cf4",
+   "file": "src/components/OrphanCard.tsx"
+  },
+  "components/OrphanCard.reservedLine": {
+   "en": "A sponsor is completing a payment now",
+   "ar": "كافلٌ يُتمّ دفعه الآن",
+   "kind": "text",
+   "hash": "a5543ab0f180",
+   "file": "src/components/OrphanCard.tsx"
+  },
   "components/OrphanCard.surplus": {
    "en": "surplus",
    "ar": "فائض",
@@ -1288,6 +1302,27 @@
    "ar": "لا توجد كفالات عالقة بانتظار الدفع.",
    "kind": "text",
    "hash": "e170c57f8385",
+   "file": "src/components/admin/AwaitingTransfers.tsx"
+  },
+  "components/admin/AwaitingTransfers.mark.announced": {
+   "en": "The sponsor took the bank details",
+   "ar": "أخذ صاحبه بيانات التحويل",
+   "kind": "text",
+   "hash": "c7196f5396a6",
+   "file": "src/components/admin/AwaitingTransfers.tsx"
+  },
+  "components/admin/AwaitingTransfers.mark.asked": {
+   "en": "Bank details not taken yet",
+   "ar": "لم يأخذ بيانات التحويل بعد",
+   "kind": "text",
+   "hash": "ef5a5ec42f3d",
+   "file": "src/components/admin/AwaitingTransfers.tsx"
+  },
+  "components/admin/AwaitingTransfers.mark.recorded": {
+   "en": "Recorded from the bank statement, waits for a second admin",
+   "ar": "سُجّل من كشف البنك، وينتظر مديراً ثانياً",
+   "kind": "text",
+   "hash": "4b6932dd1608",
    "file": "src/components/admin/AwaitingTransfers.tsx"
   },
   "components/admin/AwaitingTransfers.monthly": {
@@ -2328,6 +2363,13 @@
    "ar": "رُدّ شهره الأوّل بعد ربطه بحساب",
    "kind": "text",
    "hash": "36d8db03064e",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.paid_twice": {
+   "en": "Paid twice for the same child, who is kept by the first payment",
+   "ar": "دفع للطفل نفسه مرّتين، ومكانه محفوظٌ بالأولى",
+   "kind": "text",
+   "hash": "a94148a81127",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.reason.past_due_before_claim": {
@@ -20279,6 +20321,13 @@
    "hash": "af5a3761b8f5",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
+  "components/admin/transfer-reconcile.back2": {
+   "en": "No sponsorship will start with this transfer: someone else reached the child first, or the request was closed. Record what arrived so it goes back to its sender.",
+   "ar": "لن تبدأ بهذا التحويل كفالة: سبق صاحبَه غيرُه إلى الطفل، أو أُغلق طلبه. سجّل ما وصل ليُردّ إليه.",
+   "kind": "text",
+   "hash": "23ae1bd951d9",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
   "components/admin/transfer-reconcile.bankRef": {
    "en": "Bank reference (from the statement)",
    "ar": "المرجع البنكي (من كشف الحساب)",
@@ -20300,6 +20349,13 @@
    "hash": "87b767a63826",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
+  "components/admin/transfer-reconcile.confirmBack": {
+   "en": "Confirm the receipt so it goes back to its sender",
+   "ar": "أكّد الاستلام ليُردّ إلى صاحبه",
+   "kind": "text",
+   "hash": "019867c20c1c",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
   "components/admin/transfer-reconcile.confirmText": {
    "en": "{0} dated {1} is entered with the reference {2} from {3}, the sponsorship starts and the sponsor is told. It can be undone only by a recorded refund.",
    "ar": "يُقيَّد {0} بتاريخ {1} بالمرجع {2} من {3}، وتبدأ الكفالة ويُبلَّغ الكافل. لا يُتراجع عن القيد إلا بردٍّ مسجَّل.",
@@ -20308,12 +20364,27 @@
    "hash": "1330e9e303eb",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
+  "components/admin/transfer-reconcile.confirmTextBack": {
+   "en": "{0} dated {1} is entered with the reference {2} from {3}, and no sponsorship starts with it. The sender is told it will be returned, and the refund appears in the decision inbox.",
+   "ar": "يُقيَّد {0} بتاريخ {1} بالمرجع {2} من {3}، ولا تبدأ به كفالة. يُبلَّغ صاحبه أنه سيُردّ إليه، ويظهر ردُّه في صندوق القرارات.",
+   "kind": "template",
+   "params": 4,
+   "hash": "338cd1965f83",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
   "components/admin/transfer-reconcile.confirmTitle": {
    "en": "Start the sponsorship of {0}?",
    "ar": "بدء كفالة {0}؟",
    "kind": "template",
    "params": 1,
    "hash": "9793d9d291e5",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.confirmTitleBack": {
+   "en": "Confirm a transfer that goes back to its sender?",
+   "ar": "تأكيد تحويلٍ يُردّ إلى صاحبه؟",
+   "kind": "text",
+   "hash": "dba7db4181dc",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.confirmed": {
@@ -20336,6 +20407,34 @@
    "ar": "بريده",
    "kind": "text",
    "hash": "684acb7cf953",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.end": {
+   "en": "Nothing arrived? Close the request",
+   "ar": "لم يصل منه شيء؟ أغلق الطلب",
+   "kind": "text",
+   "hash": "48b670b89c48",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.endLead": {
+   "en": "The request is closed and its sponsor is told that nothing is asked of them. If money arrives from them later, it is recorded and returned.",
+   "ar": "يُغلق الطلب ويُبلَّغ صاحبه أن لا شيء مطلوبٌ منه. وإن وصل منه مالٌ بعد ذلك يُسجَّل ويُردّ إليه.",
+   "kind": "text",
+   "hash": "a3d66b5dc8cf",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.endYes": {
+   "en": "Close the request",
+   "ar": "أغلق الطلب",
+   "kind": "text",
+   "hash": "f34e756b8514",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.ended": {
+   "en": "The request is closed and its sponsor was told",
+   "ar": "أُغلق الطلب وأُبلغ صاحبه",
+   "kind": "text",
+   "hash": "7dfe678887e7",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.errors.bad_values": {
@@ -20408,6 +20507,13 @@
    "hash": "c9e113b2695e",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
+  "components/admin/transfer-reconcile.mineBack": {
+   "en": "You recorded this transfer from the bank statement. Another admin now confirms it from the statement, then it goes back to its sender.",
+   "ar": "سجّلتَ هذا التحويل من كشف البنك. يؤكّده الآن مديرٌ آخر من كشفه، ثم يُردّ إلى صاحبه.",
+   "kind": "text",
+   "hash": "cb613c7da017",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
   "components/admin/transfer-reconcile.notWaiting": {
    "en": "This sponsorship is not waiting for a bank transfer.",
    "ar": "هذه الكفالة لا تنتظر تحويلاً بنكياً.",
@@ -20473,11 +20579,25 @@
    "hash": "0cd375fdd491",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
+  "components/admin/transfer-reconcile.returned": {
+   "en": "The transfer is matched, and its refund is in the decision inbox",
+   "ar": "طُوبق التحويل، وردُّه إلى صاحبه في صندوق القرارات",
+   "kind": "text",
+   "hash": "c2f951199178",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
   "components/admin/transfer-reconcile.second": {
    "en": "Another admin recorded this transfer from the bank statement. Read the statement yourself and write what it says: if it matches what they recorded, the sponsorship starts.",
    "ar": "سجّل مديرٌ آخر هذا التحويل من كشف البنك. اقرأ الكشف بنفسك واكتب ما فيه: إن طابق ما سجّله بدأت الكفالة.",
    "kind": "text",
    "hash": "da019fc2937c",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.secondBack": {
+   "en": "Another admin recorded this transfer from the bank statement. Read the statement yourself and write what it says: if it matches what they recorded, the amount is entered so it goes back to its sender.",
+   "ar": "سجّل مديرٌ آخر هذا التحويل من كشف البنك. اقرأ الكشف بنفسك واكتب ما فيه: إن طابق ما سجّله قُيّد المبلغ ليُردّ إلى صاحبه.",
+   "kind": "text",
+   "hash": "e3f28cb2c589",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.since": {
@@ -20499,6 +20619,34 @@
    "ar": "يطابقه مديران: الأوّل يُسجّل ما في كشف البنك، والثاني يقرأ الكشف بنفسه ويؤكّد.",
    "kind": "text",
    "hash": "ce94a23c2b11",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.withdraw": {
+   "en": "Not this sponsor's transfer? Withdraw the record",
+   "ar": "هذا التحويل ليس لصاحب هذا الطلب؟ اسحب التسجيل",
+   "kind": "text",
+   "hash": "ecd94ec43f53",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.withdrawLead": {
+   "en": "What was recorded from the bank statement is withdrawn and the request returns to what it was. Then record the transfer on its sender's request.",
+   "ar": "يُسحب ما سُجّل من كشف البنك، ويعود الطلب كما كان. ثم سجّله على طلب صاحبه.",
+   "kind": "text",
+   "hash": "73597509b5ef",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.withdrawYes": {
+   "en": "Withdraw the record",
+   "ar": "اسحب التسجيل",
+   "kind": "text",
+   "hash": "7de42fa4ab99",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.withdrawn": {
+   "en": "The record is withdrawn and the request is as it was",
+   "ar": "سُحب التسجيل، وعاد الطلب كما كان",
+   "kind": "text",
+   "hash": "89ea3c334695",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.yesConfirm": {
@@ -33400,6 +33548,34 @@
    "hash": "04688e5407e7",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
+  "components/payment/PaymentReturnView.states.arrived.label": {
+   "en": "Payment arrived",
+   "ar": "وصل المبلغ",
+   "kind": "text",
+   "hash": "32371249929e",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payment/PaymentReturnView.states.arrived.next": {
+   "en": "Go to my sponsorships",
+   "ar": "اذهب إلى كفالاتي",
+   "kind": "text",
+   "hash": "2395d4372e66",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payment/PaymentReturnView.states.arrived.text": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payment/PaymentReturnView.states.arrived.title": {
+   "en": "Your payment arrived, and the sponsorship did not start",
+   "ar": "وصل مبلغك ولم تبدأ الكفالة",
+   "kind": "text",
+   "hash": "3e84147df9cd",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
   "components/payment/PaymentReturnView.states.expired.label": {
    "en": "Ended",
    "ar": "منتهية",
@@ -35045,6 +35221,69 @@
    "hash": "9fd67adca695",
    "file": "src/components/sponsorship/ChildExitNote.tsx"
   },
+  "components/sponsorship/ChildOffer.account": {
+   "en": "Part of this child's need is another sponsor's, and what remains needs an account. Sign in to complete it.",
+   "ar": "جزءٌ من حاجة هذا الطفل لكافلٍ غيرك، وما بقي منها يحتاج حساباً. ادخل لتُكمله.",
+   "kind": "text",
+   "hash": "8d41b3d6ed95",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
+  "components/sponsorship/ChildOffer.full": {
+   "en": "This child is fully sponsored. Choose a child who is waiting for a sponsor.",
+   "ar": "اكتملت كفالة هذا الطفل. اختر طفلاً ينتظر كافلاً.",
+   "kind": "text",
+   "hash": "2f187bd7d129",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
+  "components/sponsorship/ChildOffer.gaveOnce": {
+   "en": "You gave this child a one-time gift before, and it is kept. What you start now is a new sponsorship, paid every month.",
+   "ar": "أعطيت هذا الطفل من قبل مرّةً واحدة، وعطاؤك محفوظ. ما تبدؤه الآن كفالةٌ جديدة تُدفع كلّ شهر.",
+   "kind": "text",
+   "hash": "dbe1f46af615",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
+  "components/sponsorship/ChildOffer.openMine": {
+   "en": "Open it in “My impact”",
+   "ar": "افتحه في «أثري»",
+   "kind": "text",
+   "hash": "4d935b9ca782",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
+  "components/sponsorship/ChildOffer.openSponsorship": {
+   "en": "Open your sponsorship",
+   "ar": "افتح كفالتك",
+   "kind": "text",
+   "hash": "f15c610c9f72",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
+  "components/sponsorship/ChildOffer.others": {
+   "en": "See the children waiting",
+   "ar": "شاهد الأطفال المنتظرين",
+   "kind": "text",
+   "hash": "b7a2126b9c97",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
+  "components/sponsorship/ChildOffer.request": {
+   "en": "You have a request for this child, and its sponsorship has not started yet.",
+   "ar": "لك طلبٌ لهذا الطفل لم تبدأ به الكفالة بعد.",
+   "kind": "text",
+   "hash": "cdbd945bb619",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
+  "components/sponsorship/ChildOffer.reserved": {
+   "en": "This child is reserved now: a sponsor is completing a payment. If it is not completed, the child waits for a sponsor again. Choose another child now.",
+   "ar": "هذا الطفل محجوزٌ الآن: كافلٌ يُتمّ دفعه له. إن لم يُتمّه عاد الطفل ينتظر كافلاً. واختر الآن طفلاً آخر.",
+   "kind": "text",
+   "hash": "45c47dea92ce",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
+  "components/sponsorship/ChildOffer.sponsorship": {
+   "en": "You sponsor this child.",
+   "ar": "أنت تكفل هذا الطفل.",
+   "kind": "text",
+   "hash": "83d55638c858",
+   "file": "src/components/sponsorship/ChildOffer.tsx"
+  },
   "components/sponsorship/ChildTimeline.label": {
    "en": "Latest in {0}'s journey",
    "ar": "آخر ما في رحلة {0}",
@@ -35368,6 +35607,13 @@
    "ar": "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي بلا أيّ تحصيلٍ بعدها.",
    "kind": "text",
    "hash": "c3f6264664ef",
+   "file": "src/components/sponsorship/ManageSponsorship.tsx"
+  },
+  "components/sponsorship/ManageSponsorship.cancel.whatArrived": {
+   "en": "The request is cancelled now, and what reached us from you for it is returned to you.",
+   "ar": "يُلغى الطلب فوراً، وما وصلنا منك له نردّه إليك.",
+   "kind": "text",
+   "hash": "578eb001ea29",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorship.cancel.whatOnly": {
@@ -36107,6 +36353,109 @@
    "hash": "ae733650c080",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
+  "components/sponsorship/RequestState.checking": {
+   "en": "{0} arrived in a different currency from your request and we are reviewing it, so do not pay again.",
+   "ar": "وصل {0} بغير عملة طلبك ونراجعه، فلا تدفع مرّةً أخرى.",
+   "kind": "template",
+   "params": 1,
+   "hash": "9f8956d85518",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.children": {
+   "en": "See the children waiting",
+   "ar": "شاهد الأطفال المنتظرين",
+   "kind": "text",
+   "hash": "b7a2126b9c97",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.ended": {
+   "en": "This request was closed before the sponsorship started.",
+   "ar": "أُغلق هذا الطلب قبل أن تبدأ الكفالة.",
+   "kind": "text",
+   "hash": "3f6d8e08af07",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.held": {
+   "en": "{0}, and your place is kept until {1}.",
+   "ar": "{0}، ومكانك محفوظٌ حتى {1}.",
+   "kind": "template",
+   "params": 2,
+   "hash": "bb9214c77b02",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.notOpen": {
+   "en": "Payments are not open for this country yet, so nothing is paid for this request now.",
+   "ar": "لم يُفتح التحصيل لهذا البلد بعد، فلا يُدفع لهذا الطلب الآن.",
+   "kind": "text",
+   "hash": "3e5676f2db5e",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.pay": {
+   "en": "Waiting for payment to start",
+   "ar": "ينتظر الدفع ليبدأ",
+   "kind": "text",
+   "hash": "79524ff68543",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.recorded": {
+   "en": "Your transfer arrived and we are reviewing it. Nothing is needed from you.",
+   "ar": "وصل تحويلك ونراجعه، ولا شيء مطلوب منك.",
+   "kind": "text",
+   "hash": "7c89776b2006",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.returned": {
+   "en": "{0} was returned to you, and this sponsorship did not start.",
+   "ar": "رُدّ إليك {0}، ولم تبدأ هذه الكفالة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "fff5c5126fee",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.returning": {
+   "en": "{0} arrived, and this sponsorship did not start with it. We will return it to you, and nothing is needed from you.",
+   "ar": "وصل {0} ولم تبدأ به هذه الكفالة. سنرده إليك، ولا شيء مطلوب منك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "b0282120d871",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.review": {
+   "en": "This child's file is being verified now, so nothing is paid for this request until the review is complete.",
+   "ar": "ملفّ الطفل قيد التحقّق الآن، فلا يُدفع لهذا الطلب حتى تكتمل مراجعته.",
+   "kind": "text",
+   "hash": "5518e37d926d",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.sent": {
+   "en": "If you already sent a transfer, we will return what arrives.",
+   "ar": "وإن كنت حوّلت فسنردّ إليك ما يصل.",
+   "kind": "text",
+   "hash": "fcbce8da930d",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.taken": {
+   "en": "Another sponsor reached this child first, so do not pay for this request. Cancel it and choose another child.",
+   "ar": "سبقك كافلٌ إلى هذا الطفل، فلا تدفع لهذا الطلب. ألغِه واختر طفلاً آخر.",
+   "kind": "text",
+   "hash": "ea8f7634d562",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.tooBig": {
+   "en": "What remains of this child's need now is {0} a month, and your request is larger. Lower its amount, or cancel it and start with a new one.",
+   "ar": "المتبقّي الآن من حاجة هذا الطفل {0} في الشهر، وطلبك أكبر منه. أنقص مبلغه، أو ألغِه وابدأ بمبلغٍ جديد.",
+   "kind": "template",
+   "params": 1,
+   "hash": "61f9de8d580a",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
+  "components/sponsorship/RequestState.transfer": {
+   "en": "Waiting for your transfer to arrive",
+   "ar": "ننتظر وصول تحويلك",
+   "kind": "text",
+   "hash": "2e11df4c77d2",
+   "file": "src/components/sponsorship/RequestState.tsx"
+  },
   "components/sponsorship/SponsorActions.completePayment": {
    "en": "Complete payment",
    "ar": "أكمل الدفع",
@@ -36576,6 +36925,13 @@
    "kind": "template",
    "params": 1,
    "hash": "9721f2232cb4",
+   "file": "src/components/sponsorship/SponsorshipControls.tsx"
+  },
+  "components/sponsorship/SponsorshipControls.cancel.leadArrived": {
+   "en": "The request is cancelled now, and what reached us from you for it is returned to you.",
+   "ar": "يُلغى الطلب الآن، وما وصلنا منك له نردّه إليك.",
+   "kind": "text",
+   "hash": "89793ff6f8d7",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.cancel.leadOnly": {
@@ -50478,6 +50834,13 @@
    "hash": "306725b18403",
    "file": "src/lib/start-refusals.ts"
   },
+  "lib/start-refusals.already_yours": {
+   "en": "You already have a sponsorship or a request for this child. Find it in “My impact”.",
+   "ar": "لك كفالةٌ أو طلبٌ لهذا الطفل. تجده في «أثري».",
+   "kind": "text",
+   "hash": "bb06a3c2d3ea",
+   "file": "src/lib/start-refusals.ts"
+  },
   "lib/start-refusals.amount_below": {
    "en": "The monthly sponsorship of this child is no less than the amount approved for their country. Choose the approved amount or more.",
    "ar": "مبلغ الكفالة الشهرية لهذا الطفل لا يقلّ عن المبلغ المعتمد لدولته. اختر المبلغ المعتمد أو أكثر.",
@@ -50823,6 +51186,14 @@
    "ar": "رُدّ مبلغ هذا الدعم كاملاً، فلا شيء يُربط بحسابك. شكراً لك.",
    "kind": "text",
    "hash": "831c239d8cd4",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.request_too_big": {
+   "en": "What remains of this child's need now is {0} {1} a month, and the amount is larger. Choose a smaller amount.",
+   "ar": "المتبقّي الآن من حاجة هذا الطفل {0} {1} في الشهر، والمبلغ أكبر منه. اختر مبلغاً أقلّ.",
+   "kind": "template",
+   "params": 2,
+   "hash": "5cc6a7f4d489",
    "file": "src/lib/start-refusals.ts"
   },
   "lib/start-refusals.same_email": {
@@ -52445,6 +52816,27 @@
    "hash": "173242020cf3",
    "file": "src/lib/notification-text.ts"
   },
+  "notifications/kinds.kinds.other:sponsorship_need_fell.bare": {
+   "en": "The child's monthly need fell before your payment arrived, so your sponsorship is above it. It is running as you started it, and you can end it from its page whenever you like.",
+   "ar": "",
+   "kind": "text",
+   "hash": "c727c29c5d20",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_need_fell.body": {
+   "en": "The child's monthly need fell before your payment arrived, so your sponsorship is {amount} a month above it. It is running as you started it, and you can end it from its page whenever you like.",
+   "ar": "",
+   "kind": "text",
+   "hash": "a0f8675f1001",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_need_fell.title": {
+   "en": "Your sponsorship is now more than the child needs",
+   "ar": "",
+   "kind": "text",
+   "hash": "4d3afafd0167",
+   "file": "src/lib/notification-text.ts"
+  },
   "notifications/kinds.kinds.other:sponsorship_not_resumed.body": {
    "en": "The monthly sponsorship was not resumed in time, so the child is open to other sponsors again. The first month you paid stays as support for the child.",
    "ar": "",
@@ -52520,6 +52912,62 @@
    "ar": "",
    "kind": "text",
    "hash": "5f7db0d39af5",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_request_ended.body": {
+   "en": "The admin team closed a sponsorship request whose payment did not reach us, and nothing is needed from you. If you did send the money, write to us and we will return it to you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "4ce06f9d9503",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_request_ended.title": {
+   "en": "Your sponsorship request was closed",
+   "ar": "",
+   "kind": "text",
+   "hash": "064bd4ca64e4",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_transfer_back.bare": {
+   "en": "Your transfer arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "3b57d8cb4556",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_transfer_back.body": {
+   "en": "{amount} arrived, and no open sponsorship request of yours was waiting for it. We will return it to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "b7fd0c4e42ae",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_transfer_back.title": {
+   "en": "Your bank transfer arrived, and we will return it",
+   "ar": "",
+   "kind": "text",
+   "hash": "bfbf3bb26e01",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_transfer_taken.bare": {
+   "en": "Your transfer arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "111ca1d2d65f",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_transfer_taken.body": {
+   "en": "{amount} arrived after someone else had already sponsored the child, so your sponsorship did not start. We will return it to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "f7f5fc4d3df8",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_transfer_taken.title": {
+   "en": "Your bank transfer arrived, and we will return it",
+   "ar": "",
+   "kind": "text",
+   "hash": "bfbf3bb26e01",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:transfer_moved.body": {
@@ -56571,6 +57019,13 @@
    "hash": "86df5d63ad43",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
+  "routes/orphans.orphanId.barReserved": {
+   "en": "Reserved now",
+   "ar": "محجوزٌ الآن",
+   "kind": "text",
+   "hash": "d098391f0cf4",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
   "routes/orphans.orphanId.barSimilar": {
    "en": "Children ready now",
    "ar": "أطفالٌ جاهزون",
@@ -56719,11 +57174,11 @@
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.impactFull": {
-   "en": "Covers {0}'s full monthly need",
+   "en": "Completes {0}'s monthly need",
    "ar": "يُكمل حاجة {0} الشهرية كاملةً",
    "kind": "template",
    "params": 1,
-   "hash": "c1b646c25e43",
+   "hash": "08c187ac46ab",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.impactOnce": {
@@ -56888,6 +57343,14 @@
    "kind": "template",
    "params": 1,
    "hash": "32a61481b65a",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
+  "routes/orphans.orphanId.paidNow": {
+   "en": "Part of the need is being paid now, {0} still needed",
+   "ar": "جزءٌ من الحاجة يُدفع الآن، والمتبقي {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "f26a4c554b79",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.payLater": {
@@ -58383,6 +58846,13 @@
    "ar": "لا تدفع مرّةً أخرى. إن خُصم المبلغ فسيظهر هنا.",
    "kind": "text",
    "hash": "b9be323c4684",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.paidTwice": {
+   "en": "You had already paid for this child with this email, and the child is still kept for you. Nothing was charged after this second payment. Our team is reviewing it by hand, and you can ask it for a full refund.",
+   "ar": "دفعت لهذا الطفل من قبل بهذا البريد، ومكانه محفوظٌ لك. لم نحصّل منك شيئاً بعد هذه الدفعة الثانية، وفريقنا يراجعها يدوياً، ويمكنك أن تطلب منه استردادها كاملة.",
+   "kind": "text",
+   "hash": "087d08f6a98f",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.partialNote": {
