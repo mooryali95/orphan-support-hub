@@ -89,4 +89,15 @@ describe("القرار يحمل ما رآه صاحبه", () => {
     );
     expect(sent.mock.calls[0]?.[1]).toMatchObject({ data: { batch: "b1", seen: 5 } });
   });
+
+  it("ومن قُبل عنده المبلغ نفسه من قبل يُقال له ذلك وسببُ السؤال", async () => {
+    const said = "قُبل هذا المبلغ نفسه من قبل، ويُسأل عنه ثانيةً لما كُتب بعده.";
+    const asks = { ...screen.asks, same: true } as BatchScreen["asks"];
+    const again = await press(
+      createElement(ArrivedCheck, { screen: { ...screen, asks } as BatchScreen, onDone }),
+    );
+    expect(again.text).toContain(said);
+    const first = await press(createElement(ArrivedCheck, { screen, onDone }));
+    expect(first.text).not.toContain(said);
+  });
 });

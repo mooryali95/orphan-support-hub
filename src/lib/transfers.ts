@@ -347,6 +347,7 @@ export const LOG_ACTIONS = [
   "received_again",
   "received_late",
   "received_accept",
+  "received_accept_back",
   "handover",
   "handover_problem",
   "handover_rest",
@@ -436,6 +437,8 @@ export type BatchScreen = {
     over: { line_no: number; handed: number; share: number }[];
     less: number;
     empty: number;
+    /** قُبل هذا المبلغ نفسه من قبل. */
+    same?: boolean;
     /** بصمةُ ذلك كلّه: تعود مع القبول. */
     view?: string;
   } | null;

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9437,
+ "count": 9439,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -21415,6 +21415,13 @@
    "hash": "dd3fd1a5547e",
    "file": "src/components/admin/transfers/BatchLog.copy.ts"
   },
+  "components/admin/transfers/BatchLog.action.received_accept_back": {
+   "en": "The organization corrected its entry, so the earlier acceptance stands",
+   "ar": "صحّحت الجهة ما كتبته، فبقي القبول السابق",
+   "kind": "text",
+   "hash": "1e893e306c0d",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
   "components/admin/transfers/BatchLog.action.received_again": {
    "en": "The organization corrected the amount that arrived",
    "ar": "صحّحت الجهة المبلغ الذي وصل",
@@ -25141,6 +25148,13 @@
    "ar": "افتح إيصاله",
    "kind": "text",
    "hash": "c546e8b75cca",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.same": {
+   "en": "This same amount was accepted before. It is asked again because of what was recorded after that.",
+   "ar": "قُبل هذا المبلغ نفسه من قبل، ويُسأل عنه ثانيةً لما كُتب بعده.",
+   "kind": "text",
+   "hash": "c439157e0b94",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/settle.shortfall.button": {

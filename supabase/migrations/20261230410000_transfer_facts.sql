@@ -12,10 +12,11 @@ BEGIN
 END $p$;
 
 -- `received_why`: لِمَ يُسأل ولو تساوى المبلغان. سلّمت الجهة أكثر من نصيب، أو أنقصت ما كتبته، أو وصل الباقي بعد الإغلاق.
--- `received_asked_at`: متى قيل للمديرين آخر مرّة. يُمحى كلّما تغيّر ما وصل أو سقط قبولُه، فيُقال لهم من جديد.
+-- `received_asked_at`: متى قيل للمديرين عن هذا المبلغ. يُمحى كلّما تغيّر ما وصل أو سقط قبولُه، فيُقال لهم من جديد. و`received_told_at` متى جاءهم آخر خبرٍ عن
+-- التحويل ولم يُجَب: لا يأتيهم خبران في ساعة، والتالي بآخر ما كُتب.
 ALTER TABLE public.transfer_batches
   ADD COLUMN received_why TEXT CONSTRAINT ck_transfer_batch_why CHECK (received_why IN ('over', 'lowered', 'late')),
-  ADD COLUMN received_asked_at TIMESTAMPTZ;
+  ADD COLUMN received_asked_at TIMESTAMPTZ, ADD COLUMN received_told_at TIMESTAMPTZ;
 -- النصيب الذي كان على الشاشة يوم كُتب التسليم: من سُلّم له كلُّه لا يصير ناقصاً لأن الأنصبة زادت بعده.
 -- `slip_refused_amount`: سُلّم المال ورُدّت صورة إيصاله. لا يعود إلى أنصبة غيرها حتى تُصوَّر من جديد أو تقول الجهة إنه لم يُسلَّم.
 -- `rest_state`: أسرةٌ أخذت بعض نصيبها ثم غابت. `stuck` قالت الجهة إن الباقي تعذّر، و`waiting` ينتظرها عند الجهة. وما أخذته يبقى كما كُتب.
@@ -141,11 +142,13 @@ CREATE FUNCTION public.transfer_can_accept(_batch UUID) RETURNS SETOF uuid LANGU
   SELECT DISTINCT u.user_id FROM public.user_roles u JOIN public.transfer_batches b ON b.id = _batch JOIN public.care_organizations c ON c.id = b.org_id
    WHERE u.role = 'admin' AND u.user_id IS DISTINCT FROM c.owner_id AND NOT public.transfer_had_hand(_batch, u.user_id)
 $$;
-CREATE FUNCTION public.transfer_accept_tell(_batch UUID) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+-- وتسليمٌ زاد عن النصيب أكثرُه خطأٌ يُصحَّح في لحظته: يُقال في الساعة التالية (`_hourly`) إن بقي.
+CREATE FUNCTION public.transfer_accept_tell(_batch UUID, _hourly BOOLEAN DEFAULT false) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _b public.transfer_batches; _why TEXT := public.transfer_waits(_batch); _who UUID[]; _admin UUID; _said TEXT;
 BEGIN
   SELECT * INTO _b FROM public.transfer_batches WHERE id = _batch;
-  IF _why IS NULL OR _b.closed_at IS NOT NULL OR _b.received_asked_at > now() - interval '2 days' THEN RETURN false; END IF;
+  IF _why IS NULL OR _b.closed_at IS NOT NULL OR _b.received_asked_at > now() - interval '2 days' OR _b.received_told_at > now() - interval '1 hour'
+     OR (_why = 'over' AND NOT _hourly) THEN RETURN false; END IF;
   _who := ARRAY(SELECT public.transfer_can_accept(_batch));
   _said := format('التحويل %s: أُرسل %s، ووصل الجهة %s. ', _b.batch_no, public.transfer_amount_text(public.transfer_effective_total(_batch), _b.currency),
                   public.transfer_amount_text(_b.received_amount, _b.received_currency));
@@ -164,7 +167,7 @@ BEGIN
         '/admin?tab=transfers', CASE _why WHEN 'short' THEN 'transfer_accept' ELSE 'transfer_accept_' || _why END, _batch);
     END LOOP;
   END IF;
-  UPDATE public.transfer_batches SET received_asked_at = now() WHERE id = _batch;
+  UPDATE public.transfer_batches SET received_asked_at = now(), received_told_at = now() WHERE id = _batch;
   RETURN true;
 END $$;
 -- يسقط قبولٌ سبق، ويُسأل من جديد.
@@ -173,12 +176,25 @@ CREATE FUNCTION public.transfer_ask_again(_batch UUID, _why TEXT) RETURNS void L
   SELECT public.transfer_log('received_again', 'batch', b.id, b.country_code, NULL, jsonb_build_object('why', _why, 'amount', b.received_amount, 'currency', b.received_currency))
     FROM public.transfer_batches b WHERE b.id = _batch;
 $$;
--- صُحّح التسليم الزائد أو سُحب قبل أن يُقبل: لا شيء يُسأل عنه بعده.
-CREATE FUNCTION public.transfer_over_gone(_batch UUID) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
-  UPDATE public.transfer_batches SET received_why = NULL, received_asked_at = NULL
-   WHERE id = _batch AND received_why = 'over' AND received_ok_at IS NULL
-     AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_shares(_batch, 'accepted') s WHERE s.took);
-$$;
+-- خطأٌ في الكتابة صُحّح أو سُحب. عاد المبلغ إلى ما قبله مدير، ولم تأخذ أسرةٌ أكثر ممّا رآه: يعود قبولُه بصاحبه ويومه وسببه، ولا يُسأل أحدٌ عمّا قُبل.
+-- إلا أن يُكتب بعد القبول أكثرُ منه أو بعملةٍ أخرى ثم يُنقص: فقد يكون المال وصل حقّاً، فيُسأل. وإن لم يسبقه قبولٌ فلا شيء يُسأل عنه بعد أن زال الزائد.
+CREATE FUNCTION public.transfer_over_gone(_batch UUID) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _b public.transfer_batches; _a public.transfer_audit; _took JSONB;
+BEGIN
+  IF public.transfer_waits(_batch) IS NULL THEN RETURN; END IF;
+  SELECT * INTO _b FROM public.transfer_batches WHERE id = _batch;
+  SELECT * INTO _a FROM public.transfer_audit a WHERE a.entity = 'batch' AND a.entity_id = _batch AND a.action = 'received_accept' ORDER BY a.id DESC LIMIT 1;
+  _took := COALESCE((SELECT jsonb_object_agg(s.id, s.gone) FROM public.transfer_batch_shares(_batch, 'accepted') s WHERE s.took), '{}');
+  IF (_a.detail->>'amount')::numeric = _b.received_amount AND _a.detail->>'currency' = _b.received_currency AND (_a.detail->>'platform_rate')::numeric IS NOT DISTINCT FROM _b.received_fx
+     AND NOT EXISTS (SELECT 1 FROM public.transfer_audit x WHERE x.entity = 'batch' AND x.entity_id = _batch AND x.id > _a.id AND (x.action = 'received_late'
+           OR x.action = 'received' AND (x.detail->>'currency' <> _b.received_currency OR (x.detail->>'amount')::numeric > _b.received_amount)))
+     AND NOT EXISTS (SELECT 1 FROM jsonb_each_text(_took) t WHERE t.value::numeric > COALESCE((_a.detail->'took'->>t.key)::numeric, 0)) THEN
+    UPDATE public.transfer_batches SET received_why = NULL, received_asked_at = NULL, received_ok_by = _a.actor, received_ok_at = _a.at, received_ok_reason = _a.reason WHERE id = _batch;
+    PERFORM public.transfer_log('received_accept_back', 'batch', _batch, _b.country_code, NULL, jsonb_build_object('amount', _b.received_amount, 'currency', _b.received_currency));
+  ELSIF _b.received_why = 'over' AND _took = '{}' THEN
+    UPDATE public.transfer_batches SET received_why = NULL, received_asked_at = NULL WHERE id = _batch;
+  END IF;
+END $$;
 -- صاحب الجهة: سطرٌ برقم التحويل، بلا اسم طفل ولا سبب المراجع: يقرؤه في صفحته.
 CREATE FUNCTION public.transfer_tell_owner(_batch UUID, _title TEXT, _body TEXT, _entity TEXT) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
   SELECT public.notify(c.owner_id, 'other', _title, _body, '/org', _entity, _batch)
@@ -232,6 +248,7 @@ BEGIN
   PERFORM public.transfer_log('received', 'batch', _batch, _b.country_code, NULL, jsonb_build_object('on', _received_on,
     'amount', _amount, 'currency', _currency, 'before', CASE WHEN _b.received_currency = _currency THEN _b.received_amount END, 'platform_rate', _fx, 'state', public.transfer_received_state(_batch),
     'doubt', public.transfer_rate_doubt(_batch)));
+  PERFORM public.transfer_over_gone(_batch);
   PERFORM public.transfer_close_check(_batch);
   PERFORM public.transfer_accept_tell(_batch);
   RETURN jsonb_build_object('ok', true, 'waits', public.transfer_waits(_batch));
@@ -268,6 +285,9 @@ CREATE FUNCTION public.transfer_asks(_batch UUID) RETURNS jsonb LANGUAGE sql STA
       SELECT jsonb_build_object('why', public.transfer_waits(b.id), 'before', (SELECT (a.detail->>'before')::numeric FROM public.transfer_audit a
                  WHERE a.entity = 'batch' AND a.entity_id = b.id AND a.action IN ('received', 'received_late') ORDER BY a.id DESC LIMIT 1),
                'over', COALESCE(jsonb_agg(jsonb_build_object('line_no', l.line_no, 'handed', s.gone, 'share', s.first) ORDER BY l.line_no) FILTER (WHERE s.gone > s.first), '[]'::jsonb),
+               -- قَبِل مديرٌ هذا المبلغ نفسه من قبل: يُقال لمن يُسأل ثانيةً، وبجانبه لِمَ.
+               'same', EXISTS (SELECT 1 FROM public.transfer_audit a WHERE a.entity = 'batch' AND a.entity_id = b.id AND a.action = 'received_accept'
+                         AND (a.detail->>'amount')::numeric = b.received_amount AND a.detail->>'currency' = b.received_currency),
                'less', count(*) FILTER (WHERE NOT s.took AND s.due < s.first AND s.due > 0), 'empty', count(*) FILTER (WHERE s.due = 0 AND s.gone = 0)) AS j
         FROM public.transfer_batch_shares(b.id, 'accepted') s JOIN public.transfer_batch_lines l ON l.disbursement_id = s.id) a
    WHERE b.id = _batch AND public.transfer_waits(b.id) IS NOT NULL
@@ -287,9 +307,11 @@ BEGIN
   IF public.transfer_took_part(_batch) THEN RETURN public.transfer_no('same_person'); END IF;
   IF _view IS NOT NULL AND _view IS DISTINCT FROM public.transfer_asks(_batch)->>'view' THEN RETURN public.transfer_no('stale_view'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
-  UPDATE public.transfer_batches SET received_ok_by = auth.uid(), received_ok_at = now(), received_ok_reason = btrim(_reason), received_asked_at = NULL WHERE id = _batch;
+  UPDATE public.transfer_batches SET received_ok_by = auth.uid(), received_ok_at = now(), received_ok_reason = btrim(_reason),
+         received_asked_at = NULL, received_told_at = NULL WHERE id = _batch;
   PERFORM public.transfer_log('received_accept', 'batch', _batch, _b.country_code, btrim(_reason), jsonb_build_object(
-    'amount', _b.received_amount, 'currency', _b.received_currency, 'platform_rate', _b.received_fx, 'why', _why));
+    'amount', _b.received_amount, 'currency', _b.received_currency, 'platform_rate', _b.received_fx, 'why', _why,
+    'took', (SELECT jsonb_object_agg(s.id, s.gone) FROM public.transfer_batch_shares(_batch, 'accepted') s WHERE s.took)));
   PERFORM public.transfer_tell_owner(_batch, 'قُبل المبلغ الذي وصلكم', format('التحويل %s: قبلت الإدارة %s. تجدون نصيب كلّ أسرةٍ في صفحتكم.', _b.batch_no,
     public.transfer_amount_text(_b.received_amount, _b.received_currency)), 'transfer_accepted');
   RETURN jsonb_build_object('ok', true, 'closed', public.transfer_close_check(_batch));
@@ -749,9 +771,10 @@ DECLARE _b RECORD; _admin UUID; _n INTEGER := 0; _most INTEGER := GREATEST(1, LE
 BEGIN
   -- مبلغٌ وصل الجهة ولم يُقبل: يُذكَّر به كلّ يومين.
   FOR _b IN SELECT b.id FROM public.transfer_batches b WHERE b.status = 'recorded' AND b.closed_at IS NULL AND b.received_on IS NOT NULL
-             AND (b.received_asked_at IS NULL OR b.received_asked_at <= now() - interval '2 days') AND public.transfer_waits(b.id) IS NOT NULL
+             AND (b.received_asked_at IS NULL OR b.received_asked_at <= now() - interval '2 days')
+             AND (b.received_told_at IS NULL OR b.received_told_at <= now() - interval '1 hour') AND public.transfer_waits(b.id) IS NOT NULL
            ORDER BY b.received_at LIMIT _most FOR UPDATE SKIP LOCKED LOOP
-    IF public.transfer_accept_tell(_b.id) THEN _n := _n + 1; END IF;
+    IF public.transfer_accept_tell(_b.id, true) THEN _n := _n + 1; END IF;
   END LOOP;
   -- تنبيهٌ لكلّ تحويلٍ لا لكلّ طفل، يُحسب من يوم خروجه من البنك، ويقول ما الذي ينتظره: تأكيد، أو قبول ما وصل، أو باقٍ لم يُحسب.
   FOR _b IN
@@ -911,7 +934,7 @@ SELECT pg_temp.patch('public.transfer_batch_cancel(uuid, text)', $a$  PERFORM pu
   PERFORM public.transfer_log('cancel'$b$);
 
 REVOKE ALL ON FUNCTION public.transfer_waits(UUID), public.transfer_batch_used(UUID, UUID), public.transfer_batch_shares(UUID, TEXT), public.transfer_amount_text(NUMERIC, TEXT),
-  public.transfer_can_accept(UUID), public.transfer_accept_tell(UUID), public.transfer_ask_again(UUID, TEXT), public.transfer_over_gone(UUID),
+  public.transfer_can_accept(UUID), public.transfer_accept_tell(UUID, BOOLEAN), public.transfer_ask_again(UUID, TEXT), public.transfer_over_gone(UUID),
   public.transfer_tell_owner(UUID, TEXT, TEXT, TEXT), public.transfer_handover_write(UUID, DATE, NUMERIC, TEXT, TEXT, BOOLEAN), public.transfer_handover_undo(UUID),
   public.transfer_batch_empty(UUID), public.transfer_row_empty(UUID), public.transfer_batch_more(UUID), public.transfer_handed_before(UUID), public.transfer_hold_touch(UUID),
   public.transfer_child_left(UUID), public.transfer_row_rest(UUID), public.transfer_row_split(UUID),

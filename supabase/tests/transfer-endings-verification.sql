@@ -98,8 +98,9 @@ BEGIN
     IF _x.received_amount IS DISTINCT FROM _got THEN PERFORM pg_temp.receives(_b, _got, _cur, _on);
     ELSIF _c = 'over_received' THEN
       _left := (current_setting('te.last')::jsonb->>'left')::numeric;
-      -- ما بقي ممّا وصل حقّاً: لا يُردّ تسليمٌ في حدوده.
-      IF _a <= _x.received_amount - COALESCE((SELECT sum(q.here) FROM pg_temp.te_real q), 0) THEN PERFORM pg_temp.broken('رُدّ تسليمٌ في حدود ما وصل', _a || ' وبقي ' || _left); END IF;
+      -- ما بقي ممّا وصل حقّاً: لا يُردّ تسليمٌ في حدوده. وما سُلّم لأسرةٍ أخرى ورُدّت صورته خرج من يد الجهة.
+      IF _a <= _x.received_amount - COALESCE((SELECT sum(q.here) FROM pg_temp.te_real q), 0)
+               - COALESCE((SELECT sum(d.slip_refused_amount - COALESCE(d.handed_amount, 0)) FROM public.disbursements d WHERE d.batch_id = _b AND d.id <> _r.row), 0) THEN PERFORM pg_temp.broken('رُدّ تسليمٌ في حدود ما وصل', _a || ' وبقي ' || _left); END IF;
       IF _left = 0 THEN UPDATE pg_temp.te_real SET here = 0 WHERE id = _id; RETURN; END IF; _a := _left;
     ELSIF _c = 'bad_amount' AND _cur = 'KWD' AND _a <> round(_a, 2) THEN _a := (current_setting('te.last')::jsonb->>'write')::numeric;
     ELSE PERFORM pg_temp.broken('رفضٌ لا يقول ما يُفعل', current_setting('te.last')); END IF;
@@ -278,7 +279,8 @@ BEGIN
   SELECT string_agg(right(d.orphan_id::text, 1) || ' ' || d.status || ' ' || concat_ws('/', p.sent, p.received, p.handed, p.waiting, p.returned_short, p.lost, p.free), '، ') INTO _bad
     FROM public.disbursements d JOIN public.payment_places('LK') p ON p.source_id = d.payment_id
    WHERE d.batch_id = _b AND NOT (p.refunded + p.promised + p.disputed + p.in_fund + p.fee + p.in_batch + p.sent + p.received + p.handed + p.waiting + p.returned_short + p.lost + p.free = p.paid
-     AND CASE d.status::text WHEN 'delivered' THEN p.handed + p.waiting + p.lost = d.amount AND (p.waiting > 0) = (d.rest_state IS NOT NULL)
+     AND CASE d.status::text WHEN 'delivered' THEN p.handed + p.waiting + p.lost = d.amount -- وباقٍ يُنتظر ولا يبلغ سنتاً يُقرأ صفراً بعملة الدفعة.
+            AND ((p.waiting > 0) = (d.rest_state IS NOT NULL) OR (_cur <> 'USD' AND p.waiting = 0 AND public.transfer_row_rest(d.id) * d.amount < 0.01 * public.transfer_row_due(d.id)))
             AND (_cur <> 'USD' OR abs(p.handed - LEAST(d.handed_amount, d.amount)) < _kids * _coin AND p.waiting = CASE WHEN d.rest_state IS NULL THEN 0 ELSE public.transfer_row_rest(d.id) END) WHEN 'waiting_family' THEN p.waiting + p.lost = d.amount ELSE p.free = p.paid END);
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('E4 مكانُ المال غيرُ ما في الجداول', _bad); END IF;
   SELECT x.received || ' ' || x.sent || ' ' || x.came_back || ' ' || x.undisbursed INTO _bad FROM public.sponsorship_balance() x WHERE x.currency = 'USD'
@@ -300,6 +302,8 @@ BEGIN
   FOR _seed IN _from .. _to LOOP
     BEGIN
       PERFORM set_config('te.seed', _seed::text, true), set_config('te.k', '0', true), set_config('te.log', '', true), set_config('te.last', '{}', true);
+      -- الترتيب من البذرة وحدها، لا ممّا سبقها في المدى: فالبذرة التي تسقط تسقط وحدها أيضاً.
+      PERFORM setval(pg_get_serial_sequence('pg_temp.te_real', 'id'), 1, false);
       PERFORM pg_temp.run(); RAISE EXCEPTION '%', current_setting('te.log') USING ERRCODE = 'TE009';
     EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS _err = MESSAGE_TEXT, _state = RETURNED_SQLSTATE, _ctx = PG_EXCEPTION_CONTEXT;
     END;
