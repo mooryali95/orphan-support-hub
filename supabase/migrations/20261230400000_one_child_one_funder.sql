@@ -414,6 +414,20 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
          (SELECT min(p.created_at) FROM public.sponsorship_payments p WHERE p.sponsorship_id = _s.id AND COALESCE(p.provider, 'manual') = 'manual')), now()));
 $$;
 
+-- دفع من صفحةٍ فتحها ثم غيّر مبلغ طلبه: ما رآه عليها ودفعه، وما يُخصم كلّ شهر، هو مبلغه، لا رقمٌ يخالفه ويكمّله غيره. وما زاد
+-- عن حاجة الطفل يومها رآه. وإن أخذ غيره ما ترك عاد ماله كلّه.
+CREATE FUNCTION public.request_as_paid(_s public.sponsorships, _amount numeric, _currency text) RETURNS public.sponsorships
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE _need NUMERIC;
+BEGIN
+  IF _s.status <> 'pending_payment' OR _s.charge_amount IS NOT NULL OR _amount = _s.amount THEN RETURN _s; END IF;
+  SELECT p.need_seen INTO _need FROM public.sponsorship_payments p
+   WHERE p.sponsorship_id = _s.id AND p.failure_reason = 'amount_changed' AND p.amount = _amount AND p.currency = _currency ORDER BY p.created_at DESC LIMIT 1;
+  IF NOT FOUND THEN RETURN _s; END IF;
+  UPDATE public.sponsorships SET amount = _amount, excess_at_creation = GREATEST(_amount - _need, 0), exceeds_gap = _amount > _need WHERE id = _s.id RETURNING * INTO _s;
+  RETURN _s;
+END $$;
+
 -- مالٌ وصل لطلبٍ لم يبدأ ويعود، ببطاقةٍ أو بتحويل: دفعه صاحبه بيده، فيُقال له لماذا يعود لا «خُصم بالخطأ».
 CREATE FUNCTION public.request_money_back(_s public.sponsorships, _amount numeric, _currency text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
@@ -461,6 +475,9 @@ BEGIN
 BEGIN$a$, $b$  _paid    TIMESTAMPTZ;
   _taken   BOOLEAN := false;
 BEGIN$b$),
+    ('public.record_provider_charge(uuid, text, text, text, text, text, numeric, text, timestamp with time zone, timestamp with time zone, numeric, text)',
+     $a$  -- التحصيل على كفالةٍ منتهية أو بعملةٍ مخالفة لا يُقيَّد: يُرفع للإدارة.$a$, $b$  _s := public.request_as_paid(_s, _amt, _cur); _exp_amt := COALESCE(_s.charge_amount, _s.amount);
+  -- التحصيل على كفالةٍ منتهية أو بعملةٍ مخالفة لا يُقيَّد: يُرفع للإدارة.$b$),
     ('public.record_provider_charge(uuid, text, text, text, text, text, numeric, text, timestamp with time zone, timestamp with time zone, numeric, text)',
      $a$    _kind := 'currency_mismatch';
   END IF;$a$, $b$    _kind := 'currency_mismatch';
@@ -812,7 +829,7 @@ END $backfill$;
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
   public.left_of(numeric, numeric, numeric), public.child_left(uuid, numeric, numeric), public.children_room(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.request_closed(public.sponsorships), public.hold_child_place(),
-  public.guest_overtaken(public.guest_supports), public.guest_paid_twice(public.guest_supports), public.request_started(uuid), public.request_money_back(public.sponsorships, numeric, text), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships), public.transfer_overtaken(public.sponsorships, date),
+  public.guest_overtaken(public.guest_supports), public.guest_paid_twice(public.guest_supports), public.request_started(uuid), public.request_money_back(public.sponsorships, numeric, text), public.request_as_paid(public.sponsorships, numeric, text), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships), public.transfer_overtaken(public.sponsorships, date),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
   public.request_door(uuid), public.refused_money(uuid), public.request_state(public.sponsorships), public.my_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_offer(uuid, text) TO anon, authenticated, service_role;

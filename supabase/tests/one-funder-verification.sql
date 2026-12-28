@@ -361,7 +361,7 @@ END $$;
 
 -- ١٢) ما رآه صاحب الطلب لا يكتبه متصفّحه بعد ذلك، ومن يزيد كفالته لا يأخذ ما يكفله غيره.
 DO $$
-DECLARE _c UUID := pg_temp.child('12'); _a UUID; _b UUID; _r JSONB; _ok BOOLEAN := false;
+DECLARE _k INTEGER; _c UUID := pg_temp.child('12'); _a UUID; _b UUID; _r JSONB; _ok BOOLEAN := false;
 BEGIN
   _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 60)::uuid; _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 40)::uuid;
   PERFORM pg_temp.fo_open(_b, 'bank');
@@ -378,6 +378,20 @@ BEGIN
   PERFORM pg_temp.need((_r->>'changed')::boolean AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments WHERE sponsorship_id = _a AND status = 'pending'), 'صفحتُه بالمبلغ القديم', _r::text);
   PERFORM pg_temp.need(pg_temp.fo_open(_a, 'card', 'old') = 'ok', 'لا تُفتح له صفحةٌ بمبلغه الجديد');
   PERFORM pg_temp.need((SELECT amount FROM public.sponsorship_payments WHERE sponsorship_id = _a AND status = 'pending') = 50, 'الصفحة الجديدة بالمبلغ القديم');
+
+  -- ومن دفع من صفحته القديمة: ما رآه ودفعه ويُخصم كلّ شهر هو مبلغ كفالته، لا رقمٌ دونه يكمّله غيره. فإن أخذ غيره الباقي عاد ماله كلّه.
+  FOR _k IN 1..3 LOOP
+    _c := pg_temp.child('12.' || _k, CASE _k WHEN 3 THEN 60 ELSE 100 END);
+    _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100, CASE _k WHEN 3 THEN 40 ELSE 0 END)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
+    PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_change_amount(%L, 60)', _a));
+    IF _k = 2 THEN _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 40)::uuid; PERFORM pg_temp.fo_card(_b, 'p12b'); END IF;
+    _r := pg_temp.fo_card(_a, 'p12.' || _k, now(), 100);
+    PERFORM pg_temp.need(_r->>'outcome' = CASE _k WHEN 2 THEN 'refused' ELSE 'recorded' END, 'دفع من صفحته القديمة', _k || _r::text);
+    IF _k = 2 THEN PERFORM pg_temp.need(pg_temp.told(_a, 'sponsorship_transfer_taken') = 1 AND (SELECT funded_monthly FROM public.orphans WHERE id = _c) = 40, 'سبقه غيره إلى ما ترك'); CONTINUE; END IF;
+    PERFORM pg_temp.fo_card(_a, 'p12.' || _k || 'n', now() + interval '1 month', 100);
+    PERFORM pg_temp.need((SELECT amount = 100 AND excess_at_creation = CASE _k WHEN 3 THEN 40 ELSE 0 END FROM public.sponsorships WHERE id = _a) AND (SELECT funded_monthly FROM public.orphans WHERE id = _c) = 100
+      AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _a) AND pg_temp.told(_a, 'sponsorship_need_fell') = 0, 'كفالتُه تقرأ أقلّ ممّا يُخصم منه', _k || (SELECT row_to_json(s)::text FROM public.sponsorships s WHERE id = _a));
+  END LOOP;
 
   -- ومن اختار زيادةً على طفلٍ مكفول لا يدفع لطفلٍ صار كلُّه لضيف: زيادتُه ليست مكاناً.
   _c := pg_temp.child('13');
