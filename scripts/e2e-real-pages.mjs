@@ -545,16 +545,23 @@ const CHILD = {
 
 /**
  * someone else reached the child between opening the page and pressing the act: the page then says so,
- * and whoever works by keyboard stands on what is left to do, not at the top of the page
+ * and whoever works by keyboard stands on what is left to do, not at the top of the page. The other one
+ * holds all of the need ("held"), or a part of it: the sheet then offers what is left ("over"), or the
+ * server refuses the larger request and the amount becomes what is left ("big")
  */
-async function overtaken(browser, { lang, signedIn }) {
-  const where = `${lang} 360 a child's page, ${signedIn ? "a member" : "a guest"} is refused`;
+async function overtaken(browser, { lang, signedIn, how = "held" }) {
+  const where = `${lang} 360 a child's page, ${signedIn ? "a member" : "a guest"} is refused (${how})`;
   const fail = failer(where);
   const before = failures.length;
   const { ctx, page } = await open(browser, { lang, width: 360, height: 780, calm: true });
   let names = new Map();
   let taken = false;
-  const refusal = { ok: false, code: "child_taken", error: "لم يبق لكفالتك مكانٌ عند هذا الطفل." };
+  const left = how === "held" ? 0 : 40;
+  const refusal = {
+    held: { ok: false, code: "child_taken", error: "لم يبق لكفالتك مكانٌ عند هذا الطفل." },
+    over: { ok: false, needsExcessConfirmation: true, gap: 40, excess: 60, suggestions: [] },
+    big: { ok: false, code: "request_too_big", args: ["40", "USD"], error: "بقي 40 $." },
+  }[how];
   const said = {
     getPublicOrphan: () => ({ orphan: CHILD, failed: false }),
     getOrphanViewAuthed: () => ({ orphan: CHILD }),
@@ -562,8 +569,8 @@ async function overtaken(browser, { lang, signedIn }) {
     getChildOffer: () => ({
       need: 100,
       currency: "USD",
-      room: taken ? 0 : 100,
-      state: taken ? "reserved" : "open",
+      room: taken ? left : 100,
+      state: !taken ? "open" : left ? "part" : "reserved",
       guest: !taken,
       mine: null,
       gave_once: false,
@@ -593,21 +600,34 @@ async function overtaken(browser, { lang, signedIn }) {
       Object.keys(document.querySelector("main h1") ?? {}).some((k) => k.startsWith("__react")),
     );
     await page.evaluate((id) => history.pushState({}, "", `/orphans/${id}`), CHILD.id);
+    // her own act, once it is hers to press: before the session is read a member meets the guest's
     const act = page.locator(
-      signedIn ? "button[data-start]" : "[data-guest-child-monthly] button[data-start]",
+      signedIn
+        ? "button[data-start]:not([data-sponsor-sign-in], [disabled])"
+        : "[data-guest-child-monthly] button[data-start]:not([disabled])",
     );
-    await page.locator("main button:not([disabled])[data-start]").waitFor({ state: "visible" });
+    await act.waitFor({ state: "visible" });
     await act.focus();
     await page.keyboard.press("Enter");
-    const note = page.locator('[data-child-offer="reserved"]');
-    await note.waitFor({ state: "visible" });
-    await page
-      .waitForFunction(
-        () => document.activeElement?.matches('[data-child-offer] a[href^="/orphans"]'),
-        null,
-        { timeout: 3000 },
-      )
-      .catch(async () => fail(`the focus is on ${await focused(page)}`));
+    const standsOn = (what) =>
+      page
+        .waitForFunction((sel) => document.activeElement?.matches(sel), what, { timeout: 3000 })
+        .catch(async () => fail(`the focus is on ${await focused(page)}, not on ${what}`));
+    const form = "#amount, button[data-start]";
+    if (how === "held") {
+      await page.locator('[data-child-offer="reserved"]').waitFor({ state: "visible" });
+      await standsOn('[data-child-offer] a[href^="/orphans"]');
+    } else if (how === "over") {
+      await standsOn("[data-excess-offer]");
+      // the first of its two acts takes what is left and closes the offer: he goes on from the form
+      await page.locator("[data-excess-offer] button").first().press("Enter");
+      await page.locator("[data-excess-offer]").waitFor({ state: "detached" });
+      await standsOn(form);
+    } else await standsOn(form);
+    if (how !== "held")
+      await page
+        .waitForFunction(() => document.querySelector("#amount")?.value === "40")
+        .catch(() => fail("the amount is not the 40 that is left"));
     if ((await sideways(page)) > 0) fail("the page scrolls sideways");
   } catch (e) {
     fail(String(e).split("\n")[0]);
@@ -635,7 +655,12 @@ export const realPages = (browser) =>
     () => account(browser),
     () => reader(browser),
     ...["ar", "en"].flatMap((lang) =>
-      [false, true].map((signedIn) => () => overtaken(browser, { lang, signedIn })),
+      [
+        { signedIn: false },
+        { signedIn: true },
+        { signedIn: true, how: "over" },
+        { signedIn: true, how: "big" },
+      ].map((who) => () => overtaken(browser, { lang, ...who })),
     ),
     ...["ar", "en"].flatMap((lang) =>
       [false, true].map((signedIn) => () => {
