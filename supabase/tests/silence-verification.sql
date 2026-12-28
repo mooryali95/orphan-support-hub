@@ -7,6 +7,7 @@
 -- SL-4 مفتاحٌ خارجي لا يعرف أن ملفّاً مجمَّد، وما أرسله يُقيَّم بعد رفع التجميد.
 -- SL-5 لا أحد يقدّر عدد البلاغات ولا الملفّات المجمَّدة.
 -- SL-6 مواعيد التذاكر لوقتٍ لا يُحسب، والدولة برمزها في المقاييس والتحليلات.
+-- SL-7 قائمةٌ تُقرأ مرّتين بترتيبٍ واحد.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/transfer-fixture.sql
@@ -402,6 +403,19 @@ BEGIN
        'suggest_orphans_for_amount', 'suggest_orphans_for_sponsor']);
   IF _more IS NOT NULL THEN RAISE EXCEPTION 'FAIL — تقرأ اسم الدولة، والمقصود رمزها أو لم تُصنَّف: %', _more; END IF;
   RAISE NOTICE 'PASS — SL-6: موعدٌ بلا وقتٍ فارغٌ في الحال، والدولة رمزٌ في المقاييس والتحليلات';
+END $$;
+ROLLBACK TO sl;
+
+-- ---------------------------------------------------------------- SL-7
+-- قائمةٌ لا تتبدّل بين قراءتين: مديرون بلا اسمٍ وبريدٍ يُقنَّع سواءً كانوا يأتون بترتيبٍ مختلف كلّ مرّة، فيبدو
+-- لمن يقارن قراءتين (ولمجموعة quiet-holds) أنّ شيئاً تغيّر.
+DO $$
+DECLARE _ids TEXT; _n INTEGER;
+BEGIN
+  SELECT string_agg(x->>'user_id', ' ' ORDER BY i), count(*) INTO _ids, _n FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_safeguarding_candidates()')->'people') WITH ORDINALITY e(x, i);
+  IF _n < 5 THEN RAISE EXCEPTION 'FAIL — لا مرشّحين يكفون للمقارنة: %', _n; END IF;
+  PERFORM pg_temp.is('ترتيب المرشّحين', _ids, (SELECT string_agg(v, ' ' ORDER BY v) FROM regexp_split_to_table(_ids, ' ') v));
+  RAISE NOTICE 'PASS — SL-7: قائمة مرشّحي الحماية بترتيبٍ واحد في كلّ قراءة';
 END $$;
 ROLLBACK TO sl;
 

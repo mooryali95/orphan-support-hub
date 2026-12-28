@@ -906,3 +906,11 @@ BEGIN
   END LOOP;
 END $patch$;
 
+
+-- §7) قائمةٌ تُقرأ مرّتين بترتيبٍ واحد: مرشّحون بلا اسمٍ وبريدٍ يُقنَّع سواءً يُرتَّبون بمعرّفهم.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.admin_safeguarding_candidates()'::regprocedure); _old TEXT := 'ORDER BY q.name NULLS LAST, q.mail)';
+BEGIN
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: admin_safeguarding_candidates'; END IF;
+  EXECUTE replace(_def, _old, 'ORDER BY q.name NULLS LAST, q.mail, q.id)');
+END $patch$;
