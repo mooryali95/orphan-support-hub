@@ -904,4 +904,39 @@ BEGIN
   RAISE NOTICE 'PASS — CS-33: سطر «اليوم» وورقته رقمٌ واحد من لحظة الردّ والنزاع';
 END $$;
 ROLLBACK TO t;
+
+-- CS-34 وعدٌ بالردّ أُعيد السؤال عنه: «رُدّ هذا المبلغ» لا يقف بجانب سؤاله في الصندوق، ويعود حين يُجاب «يُردّ». ويبقى ما لا يُسأل
+-- عنه: خصمٌ أخذناه بالخطأ، وما خرج من البنك وينتظر من يؤكّده.
+CREATE FUNCTION pg_temp.inbox_has(_issue UUID) RETURNS boolean LANGUAGE sql AS $$
+  SELECT EXISTS (SELECT 1 FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_decision_inbox()')) x WHERE x->>'kind' = 'money_issue' AND x->>'id' = _issue::text) $$;
+DO $$
+DECLARE _bank UUID := pg_temp.month_held(1, true); _s UUID := pg_temp.sp(2, interval '45 days'); _x UUID := pg_temp.child(3); _g UUID; _gs UUID; _due UUID; _wrong UUID; _gdue UUID; _i UUID;
+BEGIN
+  PERFORM public.record_provider_charge(_s, 'fake', 'ev-w', 'pay-w', NULL, 'sub-2', 50, 'USD', now() - interval '15 days');
+  _g := pg_temp.tf_claimed_guest(_x, 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+  SELECT sponsorship_id INTO _gs FROM public.guest_supports WHERE id = _g;
+  PERFORM pg_temp.freeze(2); PERFORM pg_temp.freeze(3);
+  UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+  FOR _i IN SELECT id FROM public.money_issues WHERE kind = 'charge_held_month' AND status = 'open' LOOP
+    PERFORM pg_temp.want('نردّ وننهي', 'plain', pg_temp.tf_decide(_i, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  END LOOP;
+  SELECT id INTO _due FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'refund_due' AND provider_payment_id = 'pay-1-2';
+  SELECT id INTO _wrong FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'refund_due' AND provider_payment_id = 'pay-w';
+  _gdue := pg_temp.issue(_gs, 'refund_due');
+  SET LOCAL session_replication_role = replica;
+  UPDATE public.transfer_exclusions SET mistake = true WHERE payment_id = (SELECT id FROM public.sponsorship_payments WHERE provider_payment_id = 'pay-w');
+  SET LOCAL session_replication_role = origin;
+  PERFORM pg_temp.must(pg_temp.inbox_has(_due) AND pg_temp.inbox_has(_wrong) AND pg_temp.inbox_has(_gdue), 'العتاد: وعدٌ لا يُرى');
+  PERFORM pg_temp.want('يُعاد السؤال', 'finance', format('admin_refund_ask_again(%L, %L)', e.id, 'زال السبب'), 'ok') FROM public.transfer_exclusions e
+    WHERE e.reason = 'refund_due' AND NOT e.mistake;
+  PERFORM pg_temp.must(pg_temp.inbox_has(pg_temp.issue(_s, 'charge_held_month')) AND pg_temp.inbox_has(pg_temp.issue(_gs, 'charge_held_month')), 'السؤال المُعاد لا يُرى');
+  PERFORM pg_temp.must(NOT pg_temp.inbox_has(_due) AND NOT pg_temp.inbox_has(_gdue) AND NOT pg_temp.inbox_has(pg_temp.issue(_bank, 'refund_due')), 'يُطلب الردّ وسؤالُه مفتوحٌ بجانبه');
+  PERFORM pg_temp.must(pg_temp.inbox_has(_wrong), 'اختفى ردُّ خصمٍ أخذناه بالخطأ');
+  PERFORM pg_temp.want('خرج من البنك قبل أن يُجاب', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, 50)', pg_temp.issue(_bank, 'refund_due'), public.transfer_today() - 1, 'OUT-34', 'رُدّ من حساب الندوة'), 'ok');
+  PERFORM pg_temp.must(pg_temp.inbox_has(pg_temp.issue(_bank, 'refund_due')), 'اختفى ردٌّ خرج وينتظر من يؤكّده');
+  PERFORM pg_temp.want('يُردّ كما وُعد', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'نردّه كما وعدنا'), 'ok');
+  PERFORM pg_temp.must(pg_temp.inbox_has(_due) AND pg_temp.issues(_s, 'charge_held_month') = 0, 'أُجيب السؤال ولم يعد طلبُ الردّ');
+  RAISE NOTICE 'PASS — CS-34: لا أمران متعاكسان في وعدٍ أُعيد السؤال عنه';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;
