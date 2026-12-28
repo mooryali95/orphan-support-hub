@@ -53912,10 +53912,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّ جزءٌ من دفعتك.body": {
-   "en": "{amount}[ of your payment for {month}] was refunded to you.{remains}{road}",
+   "en": "{amount}[ of your payment for {month}] was refunded to you.{road}{remains}",
    "ar": "",
    "kind": "text",
-   "hash": "68f076367c2d",
+   "hash": "866f0621d79d",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّ جزءٌ من دفعتك.title": {
@@ -53933,10 +53933,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّت دفعتك كاملة.body": {
-   "en": "{amount}[ of your payment for {month}] was refunded to you. This support has ended{promise}.{road}",
+   "en": "{amount}[ of your payment for {month}] was refunded to you.{road} This support has ended{promise}.",
    "ar": "",
    "kind": "text",
-   "hash": "793a79c081a3",
+   "hash": "ebcfccb11ea7",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_support:رُدّت دفعتك كاملة.title": {
@@ -53989,10 +53989,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_first_refunded.body": {
-   "en": "{amount}[ of your payment for {month}] was refunded to you. Only this month was returned, and your sponsorship continues as it is.{road}",
+   "en": "{amount}[ of your payment for {month}] was refunded to you.{road} Only this month was returned, and your sponsorship continues as it is.",
    "ar": "",
    "kind": "text",
-   "hash": "aacf816cfe49",
+   "hash": "34cc544900ca",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_first_refunded.title": {
@@ -54752,10 +54752,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.road.both": {
-   "en": " Part of it was sent to you by bank transfer. When the rest arrives depends on the payment provider and the bank.",
-   "ar": " بعضه أرسلناه إليك بتحويلٍ بنكي، وبعضه يعود إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.",
+   "en": " We sent you {amount} by bank transfer. What the payment provider returned goes back to the way you paid, and when it arrives depends on the provider and the bank.",
+   "ar": " أرسلنا إليك {amount} بتحويلٍ بنكي، وما ردّه مزوّد الدفع يعود إلى الوسيلة التي دُفع بها، بحسب المزوّد والمصرف.",
    "kind": "text",
-   "hash": "8d791fef482f",
+   "hash": "0645a58e2a50",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.road.provider": {

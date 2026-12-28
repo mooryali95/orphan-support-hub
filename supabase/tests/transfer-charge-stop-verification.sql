@@ -1268,13 +1268,18 @@ ROLLBACK TO t;
 -- CS-42 خبرُ الردّ يسمّي الطريق الذي خرج به: ما أرسلناه من بنكنا لا يُقال إنه يعود إلى بطاقته، وما ردّه المزوّد لا يُقال إننا حوّلناه،
 -- وما خرج بعضُه من هنا وبعضُه من هناك يُقال كذلك. لشهر البطاقة، ولشهر الضيف، ولمن حُذف حسابُه فيصله بالبريد.
 CREATE FUNCTION pg_temp.road(_body TEXT) RETURNS text LANGUAGE sql AS $$
-  SELECT CASE WHEN _body ~ 'بعضه أرسلناه إليك بتحويلٍ بنكي، وبعضه يعود إلى الوسيلة' THEN 'both' WHEN _body LIKE '%أرسلناه إليك بتحويلٍ بنكي%' AND _body !~ 'الوسيلة|مزوّد' THEN 'bank'
+  SELECT CASE WHEN _body ~ 'أرسلنا إليك [0-9.]+ USD بتحويلٍ بنكي، وما ردّه مزوّد الدفع يعود إلى الوسيلة' THEN 'both' WHEN _body LIKE '%أرسلناه إليك بتحويلٍ بنكي%' AND _body !~ 'الوسيلة|مزوّد' THEN 'bank'
               WHEN _body ~ 'مزوّد الدفع و' AND _body NOT LIKE '%تحويل%' THEN 'provider' ELSE '' END $$;
 CREATE FUNCTION pg_temp.said(_src UUID, _amount TEXT) RETURNS text LANGUAGE sql AS $$
   SELECT string_agg(pg_temp.road(body) || CASE WHEN recipient_email IS NULL THEN '' ELSE '+' || (body LIKE '%by bank transfer%')::text END, ',') FROM public.notifications
    WHERE entity_id = _src AND body ~ ('(المردود: |\()' || _amount || ' USD') $$;
+-- والطريق يلي المبلغَ الذي يصفه، قبل ما بقي وما صارت إليه، بلغتي البريد: «أرسلناه إليك» بعد «وما زال 30» يقول إن الثلاثين أُرسلت.
+CREATE FUNCTION pg_temp.road_late(_src UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(body, E'\n') FROM public.notifications WHERE entity_id = _src AND pg_temp.road(body) <> ''
+     AND (body !~ 'من دفعة شهر [^.]+\. (أرسلنا|يعود المبلغ)|USD، إيصال [^)]+\)\. (أرسلنا|يعود المبلغ)'
+          OR (recipient_email IS NOT NULL AND body !~ 'receipt [^)]+\)\. (We sent|When the money)')) $$;
 DO $$
-DECLARE _n INTEGER; _s UUID; _src UUID; _ref TEXT; _i UUID;
+DECLARE _n INTEGER; _s UUID; _src UUID; _ref TEXT; _i UUID; _b TEXT;
 BEGIN
   UPDATE public.platform_settings SET email_on_hold = false;
   FOR _n IN 1..4 LOOP
@@ -1299,6 +1304,7 @@ BEGIN
     -- خبرُ شهر البطاقة يسمّي ما رُدّ الآن، وخبرُ شهر الضيف يسمّي مجموعه.
     PERFORM pg_temp.must(pg_temp.said(_src, CASE _n WHEN 1 THEN '25.00' ELSE '50.00' END) = (ARRAY['bank', 'both', 'both', 'both+true'])[_n], _n || ': اكتمل ردُّه وقيل: '
       || COALESCE(pg_temp.said(_src, CASE _n WHEN 1 THEN '25.00' ELSE '50.00' END), 'لا شيء'));
+    PERFORM pg_temp.must(pg_temp.road_late(_src) IS NULL, _n || ': الطريق ليس بعد مبلغه: ' || pg_temp.road_late(_src));
   END LOOP;
   -- وما خرج كلُّه من بنكنا، على مرّتين.
   UPDATE auth.users SET deleted_at = NULL WHERE id = pg_temp.who('sponsor');
@@ -1308,6 +1314,22 @@ BEGIN
   PERFORM pg_temp.want('5 نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
   _i := pg_temp.issue(_s, 'refund_due'); PERFORM pg_temp.bank_out(_i, 48); PERFORM pg_temp.bank_out(_i, 2);
   PERFORM pg_temp.must(pg_temp.said(_src, '48.00') = 'bank' AND pg_temp.said(_src, '50.00') = 'bank', '5: خرج كلُّه من بنكنا وقيل: ' || COALESCE(pg_temp.said(_src, '50.00'), 'لا شيء'));
+  -- وردّ المزوّد بعضَها بين التسجيل والتأكيد: قُيّد منها أقلُّ ممّا خرج، ويُسمّى ما خرج كما يراه في كشفه، لا أقلُّ منه.
+  FOR _n IN 6..7 LOOP
+    IF _n = 6 THEN _s := pg_temp.month_held(6); _src := pg_temp.paid_of(_s); ELSE
+      _src := pg_temp.tf_claimed_guest(pg_temp.child(7), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+      SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _src;
+      PERFORM pg_temp.freeze(7); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+    END IF;
+    PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    _i := pg_temp.issue(_s, 'refund_due'); PERFORM pg_temp.bank_out(_i, 45, false);
+    IF _n = 6 THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-6', NULL, 'refunded', 43.79, 'evt-42-6', 'ref-42-6', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_src, 'refunded', 43.79, _ref, 'evt-42-7', 'ref-42-7', 'USD'); END IF;
+    PERFORM pg_temp.want(_n || ' رآه آخر', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
+    SELECT body INTO _b FROM public.notifications WHERE entity_id = _src AND body LIKE '%بتحويلٍ بنكي%';
+    PERFORM pg_temp.must(_b LIKE '%45.00 USD%' AND _b NOT LIKE '%6.21%' AND pg_temp.road(_b) = CASE _n WHEN 6 THEN 'bank' ELSE 'both' END
+      AND pg_temp.road_late(_src) IS NULL AND pg_temp.twice(_src) = 38.79, _n || ': خرج من بنكنا 45 وقيل: ' || COALESCE(_b, 'لا شيء'));
+  END LOOP;
   RAISE NOTICE 'PASS — CS-42: خبرُ الردّ يسمّي طريقه';
 END $$;
 ROLLBACK TO t;

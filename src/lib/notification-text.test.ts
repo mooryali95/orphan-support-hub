@@ -185,21 +185,11 @@ describe("notification text per recipient locale", () => {
     ];
     for (const [kind, entity, said, title] of ends) {
       const more = title ? " ولن نحصّل عنه شيئاً" : "، ولن يُخصم منك شيء بعدها";
-      expect(
-        en(
-          kind,
-          entity,
-          `${said}${more}. يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.`,
-          title,
-        ),
-      ).toContain("ended, and nothing more will be charged. ");
-      const quiet = en(
-        kind,
-        entity,
-        `${said}. يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.`,
-        title,
+      expect(en(kind, entity, `${said}${more}.`, title)).toMatch(
+        /ended, and nothing more will be charged\.( |$)/,
       );
-      expect(quiet).toContain("ended. ");
+      const quiet = en(kind, entity, `${said}.`, title);
+      expect(quiet).toMatch(/ended\.( |$)/);
       expect(quiet).not.toMatch(/nothing more|[{}]/);
     }
     // and it is said in one place, so no text can promise it on its own
@@ -222,7 +212,7 @@ describe("notification text per recipient locale", () => {
   it("a partial refund names what remains as the Arabic names it", () => {
     const sql = readFileSync("supabase/migrations/20261230420000_refund_roads.sql", "utf8");
     const rest = /FUNCTION public\.guest_refund_rest\([\s\S]*?\$fn\$;/.exec(sql)![0];
-    for (const said of ["'وما زال '", "' قيد الردّ إليك. '", "'يبقى '", "' دعماً قائماً. '"])
+    for (const said of ["' وما زال '", "' قيد الردّ إليك.'", "' يبقى '", "' دعماً قائماً.'"])
       expect(rest).toContain(said);
     const en = (remains: string, title = "رُدّ جزءٌ من دفعتك") =>
       localizeNotification(
@@ -230,50 +220,57 @@ describe("notification text per recipient locale", () => {
           kind: "other",
           entity: "guest_support",
           title,
-          body: `المبلغ المردود: 20.00 USD من دفعة شهر ديسمبر 2026، إيصال G-1. ${remains}يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.`,
+          body: `المبلغ المردود: 20.00 USD من دفعة شهر ديسمبر 2026، إيصال G-1. يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.${remains}`,
         },
         "en",
       );
-    const back = "20.00 USD of your payment for December 2026 was refunded to you.";
-    const when = "When the money arrives depends on the payment provider and the bank.";
-    expect(en("وما زال 30.00 USD قيد الردّ إليك. ").title).toBe(
+    // the road stands beside the amount it speaks of: after "30.00 USD is still being returned" it would speak of the 30
+    const back =
+      "20.00 USD of your payment for December 2026 was refunded to you. When the money arrives depends on the payment provider and the bank.";
+    expect(en(" وما زال 30.00 USD قيد الردّ إليك.").title).toBe(
       "Part of your payment was refunded",
     );
-    expect(en("وما زال 30.00 USD قيد الردّ إليك. ").body).toBe(
-      `${back} 30.00 USD is still being returned to you. ${when}`,
+    expect(en(" وما زال 30.00 USD قيد الردّ إليك.").body).toBe(
+      `${back} 30.00 USD is still being returned to you.`,
     );
-    expect(en("يبقى 30.00 USD دعماً قائماً. ").body).toBe(
-      `${back} 30.00 USD stays as active support. ${when}`,
+    expect(en(" يبقى 30.00 USD دعماً قائماً.").body).toBe(
+      `${back} 30.00 USD stays as active support.`,
     );
-    expect(en("وما زال 10.00 USD قيد الردّ إليك. يبقى 20.00 USD دعماً قائماً. ").body).toBe(
-      `${back} 10.00 USD is still being returned to you. 20.00 USD stays as active support. ${when}`,
+    expect(en(" وما زال 10.00 USD قيد الردّ إليك. يبقى 20.00 USD دعماً قائماً.").body).toBe(
+      `${back} 10.00 USD is still being returned to you. 20.00 USD stays as active support.`,
     );
-    expect(en("").body).toBe(`${back} ${when}`);
+    expect(en("").body).toBe(back);
     // two events of one entity are told apart by the title the database writes
     const notice = readFileSync("supabase/migrations/20261230100000_payment_truth.sql", "utf8");
     for (const title of ["رُدّت دفعتك كاملة", "رُدّ جزءٌ من دفعتك"])
       expect(notice).toContain(`'${title}'`);
-    expect(en("انتهى هذا الدعم. ", "رُدّت دفعتك كاملة").title).toBe(
+    const full = en(" انتهى هذا الدعم.", "رُدّت دفعتك كاملة");
+    expect([full.title, full.body]).toEqual([
       "Your payment was refunded in full",
-    );
+      `${back} This support has ended.`,
+    ]);
   });
 
   // money we sent from our own bank never "returns to the card": the English names the road the Arabic names
   it("a refund notice names the road the money took, as the Arabic names it", () => {
     const sql = readFileSync("supabase/migrations/20261230420000_refund_roads.sql", "utf8");
     const road = /FUNCTION public\.refund_road\([\s\S]*?\$fn\$;/.exec(sql)![0];
-    const said = [...road.matchAll(/WHEN 'en' THEN '([^']+)'\s*ELSE '([^']+)'/g)].map((m) => [
-      m[2]!,
-      m[1]!,
-    ]);
+    // what we sent from our bank is named when the provider returned a part too
+    const said = [...road.matchAll(/WHEN 'en' THEN '([^']+)'\s*ELSE '([^']+)'/g)].map((m) =>
+      [m[2]!, m[1]!].map((text) => text.replace("{amount}", "15.00 USD")),
+    );
     expect(said).toHaveLength(3);
     const en = (entity: string, title: string, body: string) =>
       localizeNotification({ kind: "other", entity, title, body }, "en").body;
     const of = "المبلغ المردود: 20.00 USD من دفعة شهر ديسمبر 2026";
     for (const [ar, text] of said) {
       for (const title of ["رُدّت دفعتك كاملة", "رُدّ جزءٌ من دفعتك"])
-        expect(en("guest_support", title, `${of}، إيصال G-1. ${ar}`)).toMatch(text!);
-      expect(en("sponsorship_first_refunded", "رُدّت دفعتك كاملة", `${of}. ${ar}`)).toMatch(text!);
+        expect(en("guest_support", title, `${of}، إيصال G-1. ${ar}`)).toContain(
+          `was refunded to you. ${text}`,
+        );
+      expect(en("sponsorship_first_refunded", "رُدّت دفعتك كاملة", `${of}. ${ar}`)).toBe(
+        `20.00 USD of your payment for December 2026 was refunded to you. ${text} Only this month was returned, and your sponsorship continues as it is.`,
+      );
     }
     const [bank] = said[0]!;
     const month = "رُدّ جزءٌ من دفعتك";
