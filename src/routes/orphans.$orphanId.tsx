@@ -276,7 +276,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
   },
 });
 
-const NEXT_STEP = "[data-child-offer] a, [data-start], [data-sponsor-sign-in]";
+const NEXT_STEP = "[data-child-offer] a, [data-start]";
 
 const orphanQuery = (orphanId: string) =>
   queryOptions({
@@ -1154,6 +1154,7 @@ function OrphanDetail() {
                             // guest first: paying never waits for an account, so signing in is the
                             // secondary choice for a monthly guest, and the main one only for once
                             variant={guestMonthly ? "outline" : "default"}
+                            data-start
                             data-sponsor-sign-in
                             disabled={pending}
                             onClick={() => {
