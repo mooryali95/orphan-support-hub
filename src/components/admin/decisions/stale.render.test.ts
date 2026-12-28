@@ -99,8 +99,11 @@ describe("ما يُغلق باليد يحمل ما رآه صاحبه", () => {
     await page.show(issue("seen-50"));
     expect(page.off()).toEqual([true]);
     answer("refund_twice_disputed");
-    await page.settle();
-    expect(page.off()).toEqual([false, false]);
+    // الجواب يصل الشاشة بعد دورةٍ أو أكثر من دورات المتصفّح: يُنتظر أثرُه لا زمنٌ بعينه.
+    await vi.waitFor(async () => {
+      await page.settle();
+      expect(page.off()).toEqual([false, false]);
+    });
     expect(page.text()).toContain("كسبنا المنازعة");
     expect(page.note()).toBe("نظرتُ في لوحة المزوّد");
     sent.mockResolvedValue({ ok: true });
