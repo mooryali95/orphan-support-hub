@@ -18,7 +18,7 @@ import { acceptTransferReceived } from "@/lib/transfers.functions";
 
 /** الفرق عن سعر المنصّة بالعملتين ونسبته: يراه من يؤكّد ومن يقبل، قريباً كان أو بعيداً. */
 export function RateGap({ screen }: { screen: BatchScreen }) {
-  const a = useCopy(TRANSFERS_COPY).arrived;
+  const a = useCopy(SETTLE_COPY).arrived;
   const locale = useLocale();
   const g = rateGap(screen);
   if (!g) return null;
@@ -44,7 +44,7 @@ export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: 
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const b = screen.batch;
-  const a = c.arrived;
+  const a = x.arrived;
   const asks = screen.asks;
   const cur = b.received_currency ?? b.currency;
   const sent = screen.expected ?? b.total ?? 0;

@@ -32,7 +32,7 @@ export function ShortfallStep({
   if (!r || (missing <= 0 && !r.empty)) return null;
   const propose = async (reason: string) => {
     const done = await send(() => proposeTransferShortfall({ data: { row: r.id, reason } }));
-    if (done) await onDone(c.shortfall.saved);
+    if (done) await onDone(x.shortfall.saved);
     return done !== null;
   };
   // لم يصل من نصيبه شيء: لا يُنتظر له تسليم، ويُحسم كما يُحسم النقص.
@@ -45,7 +45,7 @@ export function ShortfallStep({
             quiet={quiet}
             button={x.noneButton}
             lead={x.noneLead}
-            yes={c.shortfall.yes}
+            yes={x.shortfall.yes}
             label={x.noneWhy}
             busy={busy}
             refused={refused}
@@ -71,16 +71,16 @@ export function ShortfallStep({
       {gap && screen.can.propose_return && !r.return_pending && known && (
         <ReasonStep
           quiet={quiet}
-          button={c.shortfall.button}
+          button={x.shortfall.button}
           lead={[
-            c.shortfall.lead(money(Math.min(missing, gap.amount))),
+            x.shortfall.lead(money(Math.min(missing, gap.amount))),
             missing > gap.amount &&
-              c.shortfall.part(money((missing * 100 - gap.amount * 100) / 100)),
+              x.shortfall.part(money((missing * 100 - gap.amount * 100) / 100)),
           ]
             .filter(Boolean)
             .join(" ")}
-          yes={c.shortfall.yes}
-          label={c.shortfall.reason}
+          yes={x.shortfall.yes}
+          label={x.shortfall.reason}
           busy={busy}
           refused={refused}
           hook="shortfall"

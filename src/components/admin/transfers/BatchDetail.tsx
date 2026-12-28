@@ -153,6 +153,7 @@ function PrintList({ screen, note = false }: { screen: BatchScreen; note?: boole
 /** بعد التحويل: ما خرج، وما وصل حساب الجهة، وما بقي عندها. */
 function AtOrg({ screen }: { screen: BatchScreen }) {
   const c = useCopy(TRANSFERS_COPY);
+  const x = useCopy(SETTLE_COPY);
   const locale = useLocale();
   const { batch: b, account, expected, accepted } = screen;
   const cur = b.received_currency ?? b.currency;
@@ -181,18 +182,18 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
   const gap = rateGap(screen);
   if (gap) {
     const rate = (n: number) => formatRate({ from: b.currency, to: cur, rate: n }, locale);
-    facts.push([c.arrived.would, <Cash amount={gap.should} currency={cur} />]);
+    facts.push([x.arrived.would, <Cash amount={gap.should} currency={cur} />]);
     facts.push([
-      c.arrived.rate,
+      x.arrived.rate,
       <>
         {rate(gap.rate)}
         <span className="block font-normal text-muted-foreground">
-          {c.arrived.platform} {rate(gap.platform)}
+          {x.arrived.platform} {rate(gap.platform)}
         </span>
       </>,
     ]);
-    facts.push([c.arrived.gap, <RateGap screen={screen} />]);
-    if (screen.rate_by) facts.push([c.arrived.rateBy, <Signature value={screen.rate_by} />]);
+    facts.push([x.arrived.gap, <RateGap screen={screen} />]);
+    if (screen.rate_by) facts.push([x.arrived.rateBy, <Signature value={screen.rate_by} />]);
   }
   const bounced = expected === null ? 0 : ((b.total ?? 0) * 100 - expected * 100) / 100;
   if (bounced > 0) facts.push([c.after.bounced, <Cash amount={bounced} currency={b.currency} />]);
@@ -222,7 +223,7 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
       </dl>
       {accepted && (
         <p className="mt-4 leading-7" data-accepted>
-          {c.arrived.by}{" "}
+          {x.arrived.by}{" "}
           {accepted.mine || !accepted.who ? c.by.you : <Signature value={accepted.who} />} ·{" "}
           {formatDate(accepted.at, locale)}
           {accepted.reason && (
@@ -263,6 +264,7 @@ function RecordForm({
   onDone: Settled;
 }) {
   const c = useCopy(TRANSFERS_COPY);
+  const x = useCopy(SETTLE_COPY);
   const locale = useLocale();
   const { busy, refused, send, setRefused } = useSend();
   const today = riyadhToday();
@@ -307,7 +309,7 @@ function RecordForm({
             recordTransfer({
               data: { id: b.id, bankRef: ref, amount, on: day, ...(asks ? { reason: why } : {}) },
             }),
-          ).then((done) => done && onDone(c.next.record.done));
+          ).then((done) => done && onDone(x.next.record.done));
         }}
       >
         <div className="grid gap-4 md:grid-cols-3">
@@ -370,7 +372,7 @@ function RecordForm({
         )}
         <RefusalNote refused={refused} />
         <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
-          {busy ? c.wait : c.next.record.button}
+          {busy ? c.wait : x.next.record.button}
         </Button>
       </form>
     </div>
@@ -605,7 +607,7 @@ function NextCard({
   const [ask, setAsk] = useState(false);
   const b = screen.batch;
   const next = nextAction(screen);
-  const text: { title: string; text: string } = c.next[next.action];
+  const text: { title: string; text: string } = x.next[next.action];
   const hash = b.hash ?? "";
   const total = formatMoneyExact(b.total ?? 0, b.currency, locale);
   const waits = WAITS[next.action];
@@ -667,7 +669,7 @@ function NextCard({
       )}
       {act === "confirm" && rateGap(screen) && (
         <p className="mt-1 max-w-3xl text-small leading-7" data-rate-gap>
-          {c.arrived.gap}: <RateGap screen={screen} />
+          {x.arrived.gap}: <RateGap screen={screen} />
         </p>
       )}
       {gap && (
@@ -716,12 +718,12 @@ function NextCard({
               ).then((done) => {
                 if (!done) return;
                 return done.batch && done.batch !== b.id
-                  ? onOpen(done.batch, c.next.refresh.done)
-                  : onDone(c.next.refresh.done);
+                  ? onOpen(done.batch, x.next.refresh.done)
+                  : onDone(x.next.refresh.done);
               })
             }
           >
-            {busy ? c.wait : c.next.refresh.button}
+            {busy ? c.wait : x.next.refresh.button}
           </Button>
         )}
         {act === "submit" && (
@@ -731,16 +733,16 @@ function NextCard({
             className="w-full sm:w-auto"
             onClick={() =>
               void send(() => submitTransfer({ data: { id: b.id, hash } })).then(
-                (done) => done && onDone(c.next.submit.done),
+                (done) => done && onDone(x.next.submit.done),
               )
             }
           >
-            {busy ? c.wait : c.next.submit.button}
+            {busy ? c.wait : x.next.submit.button}
           </Button>
         )}
         {act === "authorise" && (
           <Button size="lg" className="w-full sm:w-auto" onClick={() => setAsk(true)}>
-            {c.next.authorise.button}
+            {x.next.authorise.button}
           </Button>
         )}
       </div>
@@ -816,7 +818,7 @@ function NextCard({
                 void send(() => authoriseTransfer({ data: { id: b.id, hash } })).then((done) => {
                   if (!done) return;
                   setAsk(false);
-                  return onDone(c.next.authorise.done);
+                  return onDone(x.next.authorise.done);
                 });
               }}
             >
