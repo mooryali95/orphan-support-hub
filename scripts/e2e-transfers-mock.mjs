@@ -599,7 +599,9 @@ export class World {
         ...(money?.open_rows === 0 &&
         !pending &&
         !far &&
-        money.leftover > sum(b.lines.map((l) => this.rowFacts(l.row).more ?? 0))
+        count === 0 &&
+        money.leftover > 0 &&
+        !b.lines.some((l) => this.rowFacts(l.row).more > 0)
           ? { approver: "gap" }
           : {}),
       },

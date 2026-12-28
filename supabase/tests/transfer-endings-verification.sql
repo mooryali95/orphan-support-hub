@@ -65,6 +65,19 @@ CREATE FUNCTION pg_temp.gap(_j JSONB) RETURNS numeric LANGUAGE sql IMMUTABLE AS 
   SELECT CASE WHEN (_j->'account'->>'leftover')::numeric > 0 THEN (_j->'account'->>'leftover')::numeric ELSE (_j->'account'->>'before_gap')::numeric END $$;
 CREATE FUNCTION pg_temp.accepts(_b UUID) RETURNS void LANGUAGE sql AS $$
   SELECT pg_temp.does('plain', 'قُبل', format('transfer_received_accept(%L, %L, %L)', _b, 'رأيت إشعار البنك', pg_temp.sees('plain', _b)->'asks'->>'view')) $$;
+-- E5 يُدعى المعتمِد حين لا ينتظر التحويل غيرَه: قُبل ما وصل، ولا شيء عند المؤكِّد، ولا أسرةَ يُسلَّم لها. إلا من لم يصل من نصيبه شيء: لا تنتظره بقيّةُ الأسر.
+CREATE FUNCTION pg_temp.called(_b UUID) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _j JSONB;
+BEGIN
+  IF pg_temp.turn('approver', _b) IS DISTINCT FROM 'gap' THEN RETURN; END IF;
+  _j := pg_temp.sees('approver', _b);
+  IF _j->'batch'->>'received_state' IN ('short', 'unverified') THEN PERFORM pg_temp.broken('E5 دُعي المعتمِد وما وصل ينتظر من يقبله', _j->'asks'->>'why'); END IF;
+  IF pg_temp.turn('confirmer', _b) = 'confirm' THEN PERFORM pg_temp.broken('E5 دُعي المعتمِد والمؤكِّد معاً'); END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(_j->'lines') q WHERE (q->'row'->>'empty')::boolean) THEN RETURN; END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(_j->'lines') q CROSS JOIN LATERAL (SELECT q->'row' AS r) z
+              WHERE ((r->>'more')::numeric > 0 AND r->>'rest' IS NULL) OR (r->>'status' = 'transferred' AND r->>'handed_on' IS NULL AND r->>'problem' IS NULL)) THEN
+    PERFORM pg_temp.broken('E5 دُعي المعتمِد وأسرةٌ يُسلَّم لها', _j->>'account'); END IF;
+END $$;
 -- الجهة تكتب ما وصلها حقّاً حتى الآن.
 CREATE FUNCTION pg_temp.receives(_b UUID, _amount NUMERIC, _cur TEXT, _on DATE) RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.does('owner', 'وصل ' || _amount, format('org_batch_received(%L, %L, %L, %L)', _b, _on, _amount, _cur)) $$;
@@ -177,7 +190,8 @@ BEGIN
     END IF;
     IF _bt.received_amount IS DISTINCT FROM _got THEN PERFORM pg_temp.receives(_b, _got, _cur, _on); _did := true; END IF;
     FOR _x IN SELECT id FROM pg_temp.te_real WHERE here IS NULL ORDER BY id LOOP PERFORM pg_temp.writes(_b, _x.id, _got, _cur, _on); _did := true; END LOOP;
-    IF pg_temp.turn('plain', _b) = 'accept' THEN PERFORM pg_temp.accepts(_b); _did := true; END IF;
+    PERFORM pg_temp.called(_b);
+    IF pg_temp.turn('plain', _b) = 'accept' THEN PERFORM pg_temp.accepts(_b); _did := true; PERFORM pg_temp.called(_b); END IF;
     -- شاشةُ الجهة: ما لم يُسلَّم وله نصيب، وما زاد لأسرةٍ سُلّم لها، وما نقص عن نصيبها.
     _s := pg_temp.screen(_b);
     IF _s->>'waits' IS NOT NULL THEN PERFORM pg_temp.broken('قُبل وما زال ينتظر', _s->>'waits'); END IF;
@@ -208,6 +222,7 @@ BEGIN
       PERFORM pg_temp.writes(_b, _n, _got, _cur, _on); _did := true;
       IF (SELECT here FROM pg_temp.te_real WHERE id = _n) IS DISTINCT FROM _a THEN PERFORM pg_temp.broken('سُلّم ما على الشاشة ولم يُكتب كما هو', _x.child || ' ' || _a); END IF;
     END LOOP;
+    PERFORM pg_temp.called(_b);
     IF pg_temp.turn('confirmer', _b) = 'confirm' THEN
       FOR _x IN SELECT d.id FROM public.disbursements d WHERE d.batch_id = _b AND d.status IN ('transferred', 'waiting_family') AND d.handed_on IS NOT NULL ORDER BY d.orphan_id LOOP
         _c := pg_temp.checks(_x.id, pg_temp.rnd(8) = 0); IF _c <> 'ok' THEN PERFORM pg_temp.broken('سُلّم كلُّ نصيبه ولا يُؤكَّد', _c); END IF; _did := true; END LOOP; END IF;
@@ -215,7 +230,7 @@ BEGIN
     FOR _x IN SELECT d.id, right(d.orphan_id::text, 1)::int AS child, public.transfer_row_rest(d.id) AS rest FROM public.disbursements d WHERE d.batch_id = _b AND d.status = 'delivered' AND d.rest_state = 'stuck' AND d.slip_refused_amount IS NULL ORDER BY 2 LOOP
       IF pg_temp.turn('confirmer', _b) <> 'confirm' THEN PERFORM pg_temp.broken('باقٍ لا يُدعى إليه أحد', _x.child::text); END IF;
       -- وما دام باقي المال لم يصل تُنتظر: فيُغلق التحويل، ثم يصل الباقي وهي تُنتظر.
-      _n := CASE WHEN _got <> _all THEN 0 ELSE pg_temp.rnd(3) END; _did := true;
+      _n := CASE WHEN _got <> _all THEN 0 ELSE pg_temp.rnd(3) END; _did := true; PERFORM pg_temp.called(_b);
       IF _n = 0 THEN PERFORM pg_temp.does('confirmer', 'باقيها يُنتظر', format('transfer_family_wait(%L, %L)', _x.id, 'سافرت الأسرة'));
       ELSE
         IF _n = 1 THEN PERFORM pg_temp.does('approver', 'باقيها عاد', format('transfer_return_propose(%L, %L, %L, %L, %L)', _x.id, pg_temp.day(0), 'PART-' || _i || '-' || _x.child || '-' || current_setting('te.seed'), GREATEST(_x.rest - pg_temp.rnd(2) * _coin * 100, _coin), 'غابت الأسرة'));

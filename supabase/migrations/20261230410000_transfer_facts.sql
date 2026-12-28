@@ -697,6 +697,10 @@ BEGIN
 END $$;
 SELECT pg_temp.patch('public.transfer_remainder_propose(uuid, date, text, text)', $a$_reason text)$a$, $b$_reason text, _amount numeric DEFAULT NULL::numeric)$b$);
 DROP FUNCTION public.transfer_remainder_propose(UUID, DATE, TEXT, TEXT);
+-- وما وصل ينتظر من يقبله: لا يُعرف بعدُ ما الباقي.
+SELECT pg_temp.patch('public.transfer_remainder_propose(uuid, date, text, text, numeric)', $a$  SELECT * INTO _x FROM public.transfer_batch_balance(_batch);$a$,
+  $b$  IF public.transfer_waits(_batch) IS NOT NULL THEN RETURN public.transfer_no('received_unverified'); END IF;
+  SELECT * INTO _x FROM public.transfer_batch_balance(_batch);$b$);
 SELECT pg_temp.patch('public.transfer_remainder_propose(uuid, date, text, text, numeric)', $a$RETURN public.transfer_no('nothing_left'); END IF;$a$,
   $b$RETURN public.transfer_no('nothing_left'); END IF;
   IF _amount <> _n THEN RETURN public.transfer_no('stale_view'); END IF;$b$);
@@ -729,12 +733,15 @@ SELECT pg_temp.patch('public.transfer_turns()', $a$LEFT JOIN public.transfer_bat
   $b$LEFT JOIN public.transfer_batch_dues(b.id) u ON u.id = d.id LEFT JOIN public.transfer_batch_more(b.id) m ON m.id = d.id WHERE d.batch_id = b.id AND$b$);
 SELECT pg_temp.patch('public.transfer_turns()', $a$AND (x.before_receipt OR s.state <> 'unverified')) AS n) r$a$,
   $b$AND (x.before_receipt OR s.state <> 'unverified') AND NOT (x.kind = 'shortfall' AND s.state = 'short')) AS n) r$b$);
--- ويُدعى المعتمِد إلى نصيبٍ لم يصل منه شيء، ولا يُدعى إلى مالٍ زاد لأسرٍ تسلّمه الجهة لها ثانيةً.
+-- ويُدعى المعتمِد حين لا ينتظر التحويل غيرَه: قُبل ما وصل، ولا شيء عند المؤكِّد، ولا مالَ لأسرةٍ تسلّمه الجهة. إلا من لم يصل من نصيبه شيء: لا ينتظر بقيّة الأسر.
 SELECT pg_temp.patch('public.transfer_turns()', $a$SELECT s.state, NOT s.pending AND s.state IS DISTINCT FROM 'unverified' AND x.open_rows = 0
-                   AND (x.leftover > 0 OR x.before_gap > 0)$a$, $b$SELECT s.state, NOT s.pending AND s.state IS DISTINCT FROM 'unverified'
-                   AND (EXISTS (SELECT 1 FROM public.transfer_batch_empty(b.id)) OR x.open_rows = 0
-                   AND (x.leftover > COALESCE((SELECT sum(m.more) FROM public.transfer_batch_more(b.id) m JOIN public.disbursements d ON d.id = m.id AND d.rest_state IS NULL), 0)
-                        OR x.before_gap > 0))$b$);
+                   AND (x.leftover > 0 OR x.before_gap > 0)
+                   -- وصل ناقصاً ولم يُقبل، ونصيبُ طفلٍ عاد ناقصاً: لا يُعرف نقصُه حتى يُقبل، فلا يُدعى المعتمِد إلى رفض.
+                   AND NOT (s.state = 'short' AND EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = b.id AND d.status = 'returned'
+                              AND public.transfer_row_due(d.id) IS NOT NULL AND public.transfer_row_missing(d.id) > 0)) AS gap$a$, $b$SELECT s.state, NOT s.pending AND public.transfer_waits(b.id) IS NULL
+                   AND (EXISTS (SELECT 1 FROM public.transfer_batch_empty(b.id)) OR x.open_rows = 0 AND (x.leftover > 0 OR x.before_gap > 0)
+                        AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_more(b.id) m JOIN public.disbursements d ON d.id = m.id AND d.rest_state IS NULL WHERE m.more > 0)) AS gap$b$);
+SELECT pg_temp.patch('public.transfer_turns()', $a$WHEN g.gap AND$a$, $b$WHEN g.gap AND r.n = 0 AND$b$);
 
 CREATE OR REPLACE FUNCTION public.delivery_overdue_alerts_tick(_limit INTEGER DEFAULT 200)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
