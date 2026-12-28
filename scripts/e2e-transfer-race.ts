@@ -759,6 +759,40 @@ async function main() {
       if (won !== 1) throw new Error(`FAIL — ${won} على طفلٍ واحد: ${JSON.stringify(both)}`);
     }
     check(true, "أربع جولاتٍ بلا ترتيب: واحدٌ لكلّ طفل");
+
+    console.log("▸ منازعةُ شهر ضيف: زرُّ المدير وخبرُ المزوّد معاً");
+    /** شهرٌ أوّل رُبط بحساب ونازعه صاحبه. والخبرُ يمسك الطفل ثم يقف عند كفالته، فمن بدأ بصفّ الضيف عانقه. */
+    const contested = async () => {
+      const [g] = await setup`select pg_temp.tf_claimed_guest(${await fresh()}, 40, 'USD',
+        public.transfer_today() - 10, ${people.get("sponsor")!}) as id`;
+      const id = g!["id"] as string;
+      await setup`select public.mark_guest_payment(${id}, 'disputed', null, null, ${`evt-d-${id}`}, ${`dp-${id}`}, 'USD')`;
+      return id;
+    };
+    const news = (id: string) => (tx: Tx) =>
+      told(
+        (t) =>
+          t`select public.mark_guest_payment(${id}, 'refunded', 5, null, ${`evt-r-${id}`}, ${`ref-${id}`}, 'USD')`,
+      )(tx);
+    for (const action of ["dispute_won", "acknowledge"]) {
+      const g = await contested();
+      const [, pressed] = await midway(
+        (tx) =>
+          tx`select 1 from public.sponsorships where id = (select sponsorship_id from public.guest_supports where id = ${g}) for update`,
+        news(g),
+        (tx) => as(tx, "plain", "admin_guest_review_resolve", [g, action, "حُسمت لدى المزوّد"]),
+      );
+      const [now] =
+        await setup`select status, refunded_amount::float8 as back, reviewed_at is not null as seen from public.guest_supports where id = ${g}`;
+      check(
+        pressed!.ok &&
+          now!["back"] === 5 &&
+          now!["seen"] &&
+          now!["status"] === (action === "dispute_won" ? "claimed" : "disputed"),
+        action === "dispute_won" ? "كسبُها وردٌّ معاً: كلاهما يمضي" : "وإقرارُها وردٌّ معاً كذلك",
+        [pressed, now],
+      );
+    }
   } finally {
     await Promise.all([setup, left, right, gate].map((c) => c.end({ timeout: 2 })));
   }

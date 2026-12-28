@@ -14,6 +14,7 @@ BEGIN
     ('public.admin_bank_refund_decide(uuid,boolean,text,uuid)', 'd35aa89ae67ce0dd560bd8c6c94106d0'),
     ('public.admin_bank_refund_record(uuid,date,text,text,numeric)', '0801873e81e873facf0d8a67292f5c68'),
     ('public.admin_decision_inbox()', 'bb2a8bfe10f229b6ea12040dc155430e'),
+    ('public.admin_guest_review_resolve(uuid,text,text)', '927485712fb518bfc57fe10f302560b1'),
     ('public.admin_money_issue_dispute_won(uuid,text)', '7a4b8350779b86e04ab3ea249cd5a665'),
     ('public.admin_resolve_money_issue(uuid,text)', '27e655714d6c9706b946985eea5c9197'),
     ('public.bank_refund_target(uuid)', 'bb775019842873b756afddb43b9fac63'),
@@ -534,6 +535,32 @@ BEGIN
      ORDER BY created_at LIMIT 1;
   END IF;
   RETURN public.admin_sponsorship_dispute_won(_pay, _note);
+END $fn$;
+
+-- قرارُ المدير في صفّ الضيف يمسك الطفل ثم كفالته ثم الصفّ، كخبر المزوّد عنه: من بدأ بالصفّ عانقه.
+CREATE OR REPLACE FUNCTION public.admin_guest_review_resolve(_guest UUID, _action TEXT, _note TEXT)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _n TEXT := btrim(COALESCE(_note, '')); _status TEXT;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  IF _action NOT IN ('acknowledge', 'dispute_won') THEN RAISE EXCEPTION 'invalid_action' USING ERRCODE = '22023'; END IF;
+  IF length(_n) < 3 OR length(_n) > 1000 THEN
+    RAISE EXCEPTION 'admin_guest_review_resolve: a note says what was done' USING ERRCODE = '22023';
+  END IF;
+  PERFORM public.guest_support_lock(_guest);
+  SELECT status INTO _status FROM public.guest_supports WHERE id = _guest;
+  IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found' USING ERRCODE = 'P0002'; END IF;
+  IF _action = 'dispute_won' THEN
+    IF _status <> 'disputed' THEN RAISE EXCEPTION 'not_disputed' USING ERRCODE = '22023'; END IF;
+    PERFORM public.mark_guest_payment(_guest, 'dispute_won');
+  END IF;
+  UPDATE public.guest_supports
+     SET reviewed_at = now(), reviewed_by = auth.uid(), review_note = _n
+   WHERE id = _guest
+  RETURNING status INTO _status;
+  PERFORM public.write_audit('guest_support.reviewed', 'guest_support', _guest,
+    jsonb_build_object('action', _action, 'status', _status, 'note', _n));
+  RETURN jsonb_build_object('ok', true, 'status', _status);
 END $fn$;
 
 -- مقاطعُ في دوالَّ طويلة: كلُّ مقطعٍ يُوجد مرّةً واحدة في تعريفها الحاليّ، وإلا تسقط الهجرة.
