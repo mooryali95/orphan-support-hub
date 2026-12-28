@@ -1941,7 +1941,7 @@ export const STEPS = [
         await form.locator('input[type="number"]').fill("188");
         await form.locator('input[type="date"]').fill(came.on);
         await form.locator('input[dir="ltr"]').fill(came.ref);
-        await form.getByRole("button").last().click();
+        await form.locator("[data-record-transfer]").click();
         await page.getByRole("alertdialog").getByRole("button").last().click();
         await form.waitFor({ state: "detached" });
         return { page, row, ...seen, focus: await focusedOn(page) };

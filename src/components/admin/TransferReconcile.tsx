@@ -267,6 +267,7 @@ export function TransferReconcile({
       </div>
       <Button
         ref={button}
+        data-record-transfer
         className="min-h-11"
         disabled={!ready || busy}
         onClick={() => setAsking(true)}
