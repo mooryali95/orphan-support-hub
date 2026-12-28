@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9392,
+ "count": 9394,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -764,10 +764,10 @@
    "file": "src/components/OrphanCard.tsx"
   },
   "components/OrphanCard.reservedLine": {
-   "en": "A sponsor is completing a payment now",
-   "ar": "كافلٌ يُتمّ دفعه الآن",
+   "en": "Held for a sponsor",
+   "ar": "محفوظٌ لكافل",
    "kind": "text",
-   "hash": "a5543ab0f180",
+   "hash": "43c33f2d92a0",
    "file": "src/components/OrphanCard.tsx"
   },
   "components/OrphanCard.surplus": {
@@ -36108,10 +36108,10 @@
    "file": "src/components/sponsorship/ChildOffer.tsx"
   },
   "components/sponsorship/ChildOffer.reserved": {
-   "en": "This child is reserved now: a sponsor is completing a payment. If it is not completed, the child waits for a sponsor again. Choose another child now.",
-   "ar": "هذا الطفل محجوزٌ الآن: كافلٌ يُتمّ دفعه له. إن لم يُتمّه عاد الطفل ينتظر كافلاً. واختر الآن طفلاً آخر.",
+   "en": "This child is held for another sponsor now. If that sponsorship does not go through, the child will wait for a sponsor again. Choose another child now.",
+   "ar": "هذا الطفل محجوزٌ الآن لكافلٍ غيرك. إن لم تتمّ كفالته عاد ينتظر كافلاً. اختر الآن طفلاً آخر.",
    "kind": "text",
-   "hash": "45c47dea92ce",
+   "hash": "d4aa0fa4d06c",
    "file": "src/components/sponsorship/ChildOffer.tsx"
   },
   "components/sponsorship/ChildOffer.sponsorship": {
@@ -45826,6 +45826,13 @@
    "hash": "7863782b7126",
    "file": "src/lib/activity-words.ts"
   },
+  "lib/activity-words.actions.payment.manual_withdrawn": {
+   "en": "withdrew a recorded bank transfer",
+   "ar": "سحب تسجيل تحويلٍ بنكيّ",
+   "kind": "text",
+   "hash": "8323a5789468",
+   "file": "src/lib/activity-words.ts"
+  },
   "lib/activity-words.actions.payment.refused": {
    "en": "recorded a sponsorship payment the bank refused",
    "ar": "رفض البنك دفعة كفالة",
@@ -45936,6 +45943,13 @@
    "ar": "انتهى اشتراك كفالةٍ عند مزوّد الدفع",
    "kind": "text",
    "hash": "9cd99623b8b2",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.sponsorship.request_ended": {
+   "en": "closed a sponsorship request that was not paid",
+   "ar": "أغلق طلب كفالةٍ لم يُدفع",
+   "kind": "text",
+   "hash": "a92093409ee9",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.actions.sponsorship.resumed": {

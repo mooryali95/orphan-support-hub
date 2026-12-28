@@ -829,7 +829,9 @@ function OrphanDetail() {
                     ? t.covered
                     : remaining > 0 && remaining < gap
                       ? t.paidNow(formatMoney(remaining, orphan.currency, locale))
-                      : t.coveredPct(percent, formatMoney(gap, orphan.currency, locale))}
+                      : offer?.state === "reserved"
+                        ? t.barReserved
+                        : t.coveredPct(percent, formatMoney(gap, orphan.currency, locale))}
                 </p>
 
                 {surplus > 0 && (

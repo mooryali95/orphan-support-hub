@@ -422,7 +422,7 @@ export const listMySponsorships = createServerFn({ method: "GET" })
     // ما تعذّرت قراءته يُعامَل كأن الثاني حيّ: لا يُوعد صاحبها بما لا نعرفه.
     const second = giving.ok ? new Set(giving.data?.second) : null;
     // حالُ ما لم يبدأ من قرار القاعدة. وما تعذّرت قراءته يبقى كما كان، والخادم يرفض عند بدء الدفع.
-    const asked = (data ?? []).some((s) => !s.started_at)
+    const asked = (data ?? []).some((s) => !s.started_at && s.status !== "active")
       ? await callRpc<MyRequest[]>(context.supabase, "my_requests")
       : null;
     const requests = new Map(asked?.ok ? asked.data.map((r) => [r.id, r]) : []);

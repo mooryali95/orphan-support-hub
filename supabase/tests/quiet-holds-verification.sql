@@ -417,30 +417,34 @@ INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, st
 VALUES ('c1a30000-0000-4000-8000-000000000005', 'c1a00000-0000-4000-8000-000000000012', 'c1a20000-0000-4000-8000-000000000001', 120, 'EUR', 'pending_payment');
 INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_checkout_id)
 VALUES ('c1a30000-0000-4000-8000-000000000005', 'c1a00000-0000-4000-8000-000000000012', 120, 'EUR', 'pending', 'creem', 'ch_spv_5');
+-- وطفلٌ لا أحد عليه: بابه مفتوحٌ لكافلٍ جديد ولضيف.
+INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, org_id, created_by, country, country_code, status, approved_at)
+VALUES ('c1a20000-0000-4000-8000-000000000006', 'SPV-6', 'سلمى', 200, 'EUR', 'c1a10000-0000-4000-8000-000000000001',
+        'c1a00000-0000-4000-8000-000000000003', 'السودان', 'SD', 'approved', now());
 DO $$
-DECLARE _o UUID := 'c1a20000-0000-4000-8000-000000000001'; _me UUID := 'c1a00000-0000-4000-8000-000000000012'; _kind TEXT; _in JSONB; _all JSONB := '{}';
+DECLARE _o UUID := 'c1a20000-0000-4000-8000-000000000001'; _free UUID := 'c1a20000-0000-4000-8000-000000000006'; _me UUID := 'c1a00000-0000-4000-8000-000000000012'; _kind TEXT; _in JSONB; _all JSONB := '{}';
         _diff TEXT; _said TEXT;
 BEGIN
   FOREACH _kind IN ARRAY ARRAY['plain', 'documents', 'documents again', 'review', 'safeguarding', 'child'] LOOP
     BEGIN
       IF _kind LIKE 'documents%' OR _kind IN ('review', 'safeguarding') THEN
-        INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by) VALUES (_o, 'سببٌ لا يُعرض', split_part(_kind, ' ', 1), pg_temp.u(1));
+        INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by) SELECT x, 'سببٌ لا يُعرض', split_part(_kind, ' ', 1), pg_temp.u(1) FROM unnest(ARRAY[_o, _free]) x;
       ELSIF _kind <> 'plain' THEN
-        INSERT INTO public.transfer_exclusions (orphan_id, reason, note, created_by) VALUES (_o, 'amount', 'سببٌ لا يُعرض', pg_temp.u(1));
+        INSERT INTO public.transfer_exclusions (orphan_id, reason, note, created_by) SELECT x, 'amount', 'سببٌ لا يُعرض', pg_temp.u(1) FROM unnest(ARRAY[_o, _free]) x;
       END IF;
       _in := pg_temp.reads(_me, 'aal1');
       -- الزائر: صفحة الطفل، والقائمتان، والخارطة، والاقتراح.
       PERFORM set_config('request.jwt.claims', '{"role":"anon"}', true); PERFORM set_config('role', 'anon', true);
-      _in := _in || jsonb_build_object('visitor page', public.child_offer(_o), 'visitor list', public.list_orphan_cards(_country => 'السودان'),
+      _in := _in || jsonb_build_object('visitor page', public.child_offer(_o), 'visitor free page', public.child_offer(_free), 'visitor list', public.list_orphan_cards(_country => 'السودان'),
         'visitor open', public.list_orphan_cards(_country => 'السودان', _funding => 'open')->'total', 'visitor map', public.geo_stats());
       _in := _in || jsonb_build_object('visitor suggestions', (SELECT jsonb_agg(to_jsonb(x)) FROM public.suggest_orphans_for_amount(50, NULL, 48) x));
       PERFORM set_config('role', 'postgres', true);
       -- وباب الدفع: طلبُه المفتوح، وطلبٌ جديد من غيره، وضيف.
       _in := _in || jsonb_build_object('door', public.request_door('c1a30000-0000-4000-8000-000000000005'));
-      BEGIN INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency) VALUES ('c1a00000-0000-4000-8000-000000000013', _o, 200, 'EUR'); _said := 'ok';
+      BEGIN INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency) VALUES ('c1a00000-0000-4000-8000-000000000013', _free, 200, 'EUR'); _said := 'ok';
       EXCEPTION WHEN OTHERS THEN _said := SQLERRM; END;
       _in := _in || jsonb_build_object('new request', _said);
-      BEGIN PERFORM public.create_guest_child_support(_o, 200, 'EUR', 'creem', repeat('a', 64), repeat('b', 64), NULL); _said := 'ok';
+      BEGIN PERFORM public.create_guest_child_support(_free, 200, 'EUR', repeat('a', 64), repeat('b', 64)); _said := 'ok';
       EXCEPTION WHEN OTHERS THEN _said := SQLERRM; END;
       _in := _in || jsonb_build_object('guest', _said);
       RAISE EXCEPTION USING ERRCODE = 'ZZ006', MESSAGE = 'undo';
@@ -454,8 +458,10 @@ BEGIN
      OR (_all->'plain'->>'my_requests() <- ') LIKE '%"review"%' THEN
     RAISE EXCEPTION 'FAIL — المقارنة لم تقرأ حال الطلب: % ثم %', _all->'plain'->>'my_requests() <- ', _all->'documents'->>'my_requests() <- ';
   END IF;
+  IF (_all->'plain'->>'new request', _all->'plain'->>'guest', _all->'plain'->'visitor free page'->>'guest') IS DISTINCT FROM ('ok', 'ok', 'true') THEN
+    RAISE EXCEPTION 'FAIL — باب الطفل الخالي ليس مفتوحاً قبل التجميد: % و%', _all->'plain'->>'new request', _all->'plain'->>'guest'; END IF;
   -- صفحة الطفل قبل المبلغ والقائمة والخارطة لا تقول شيئاً عن التجميد: كما كانت قبله.
-  FOREACH _said IN ARRAY ARRAY['visitor page', 'visitor open', 'visitor map', 'door', 'child_offer(uuid,text) <- ''c1a20000-0000-4000-8000-000000000001''::uuid'] LOOP
+  FOREACH _said IN ARRAY ARRAY['visitor page', 'visitor free page', 'visitor open', 'visitor map', 'door', 'child_offer(uuid,text) <- ''c1a20000-0000-4000-8000-000000000001''::uuid'] LOOP
     IF _all->'plain'->_said IS NULL OR _all->'plain'->_said IS DISTINCT FROM _all->'safeguarding'->_said THEN
       RAISE EXCEPTION 'FAIL — «%» يقول ما لا يُقال: % ثم %', _said, _all->'plain'->_said, _all->'safeguarding'->_said; END IF;
   END LOOP;
