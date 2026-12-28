@@ -88,15 +88,20 @@ LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $$
 $$;
 
 -- كم بقي من حاجته وعليه `_others`؟ وما دون وحدةٍ ممّا يُدفع عليه صفر: اكتمل. منه الباب والصفحة والقوائم والخارطة
--- وحالُ الملفّ، ولا دالّة تقارن المموَّل بالحاجة وحدها.
+-- وحالُ الملفّ، ولا دالّة تقارن المموَّل بالحاجة وحدها. و`child_units`: أكبرُ وحدةٍ يُدفع بها عليه، حيث تختلف العملتان.
+CREATE FUNCTION public.left_of(_need numeric, _others numeric, _unit numeric) RETURNS numeric
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN _others <= 0 THEN _need WHEN _need - _others < GREATEST(1, _unit) THEN 0 ELSE _need - _others END;
+$$;
+CREATE VIEW public.child_units AS
+  SELECT s.orphan_id, s.currency, max(public.pay_unit(s)) AS unit FROM public.sponsorships s
+   WHERE s.charge_amount IS NOT NULL AND s.type IN ('monthly', 'partial') AND s.status IN ('pending_payment', 'active', 'paused') GROUP BY 1, 2;
+REVOKE ALL ON public.child_units FROM PUBLIC, anon, authenticated;
 CREATE FUNCTION public.child_left(_orphan uuid, _others numeric, _need numeric DEFAULT NULL) RETURNS numeric
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-DECLARE _left NUMERIC; _cur TEXT;
 BEGIN
-  SELECT GREATEST(o.monthly_need, _need) - GREATEST(_others, 0), o.currency INTO _left, _cur FROM public.orphans o WHERE o.id = _orphan;
-  IF _others > 0 AND (_left < 1 OR _left < (SELECT max(public.pay_unit(s)) FROM public.sponsorships s WHERE s.orphan_id = _orphan AND s.currency = _cur
-       AND s.type IN ('monthly', 'partial') AND s.status IN ('pending_payment', 'active', 'paused'))) THEN RETURN 0; END IF;
-  RETURN _left;
+  RETURN (SELECT public.left_of(GREATEST(o.monthly_need, _need), _others, (SELECT u.unit FROM public.child_units u WHERE u.orphan_id = o.id AND u.currency = o.currency))
+            FROM public.orphans o WHERE o.id = _orphan);
 END $$;
 -- وكم بقي منها لمن هو `_mine`.
 CREATE FUNCTION public.child_room(_orphan uuid, _mine text[] DEFAULT '{}', _paid_only boolean DEFAULT false)
@@ -107,9 +112,10 @@ $$;
 -- للقوائم مرّةً واحدة: كم بقي من كلّ طفلٍ عليه شيء، وهل اكتمل أم يحجزه من لم يصل ماله بعد. ومن ليس فيها فحاجتُه كلّها.
 CREATE FUNCTION public.children_room() RETURNS TABLE(orphan_id uuid, room numeric, reserved boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT o.id, r.room, r.room <= 0 AND h.held IS NOT NULL AND public.child_left(o.id, o.funded_monthly) > 0
+  SELECT o.id, public.left_of(o.monthly_need, o.funded_monthly + COALESCE(h.held, 0), u.unit),
+         public.left_of(o.monthly_need, o.funded_monthly + COALESCE(h.held, 0), u.unit) <= 0 AND public.left_of(o.monthly_need, o.funded_monthly, u.unit) > 0
     FROM public.orphans o LEFT JOIN (SELECT p.orphan_id, sum(p.amount) AS held FROM public.child_held_places p GROUP BY 1) h ON h.orphan_id = o.id
-   CROSS JOIN LATERAL (SELECT public.child_left(o.id, o.funded_monthly + COALESCE(h.held, 0)) AS room) r
+    LEFT JOIN public.child_units u ON u.orphan_id = o.id AND u.currency = o.currency
    WHERE o.status IN ('approved', 'fully_sponsored') AND (o.funded_monthly > 0 OR h.held IS NOT NULL);
 $$;
 
@@ -772,7 +778,7 @@ END $backfill$;
 -- ═══ ٨. الصلاحيات ═══
 
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
-  public.child_left(uuid, numeric, numeric), public.children_room(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
+  public.left_of(numeric, numeric, numeric), public.child_left(uuid, numeric, numeric), public.children_room(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
   public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
