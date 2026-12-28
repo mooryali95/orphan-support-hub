@@ -645,11 +645,22 @@ export const markHandover = createServerFn({ method: "POST" })
           // تسليمٌ ثانٍ للأسرة نفسها: يُضاف بيومه وإيصاله، ولا يُبدَّل به الأوّل.
           again: z.boolean().optional(),
         }),
-        z.object({ row: id, problem: z.enum(HANDOVER_PROBLEMS) }),
+        // `rest`: سُلّم بعضُ النصيب وتعذّر باقيه، فيبقى ما سُلّم كما كُتب.
+        z.object({
+          row: id,
+          problem: z.enum(HANDOVER_PROBLEMS),
+          rest: z.boolean().optional(),
+        }),
       ]),
     ),
   )
   .handler(({ data, context }) => {
+    if ("problem" in data && data.rest)
+      return callTransfer<Done & { short?: boolean; problem?: string }>(
+        context.supabase,
+        "org_rest_problem",
+        { _disbursement: data.row, _problem: data.problem },
+      );
     const given = "problem" in data ? null : data;
     if (given?.again)
       return callTransfer<Done & { short?: boolean; problem?: string }>(

@@ -44,6 +44,28 @@ CREATE FUNCTION pg_temp.told(_b UUID, _entity TEXT) RETURNS text LANGUAGE sql AS
   SELECT COALESCE(string_agg(w.name, ' ' ORDER BY w.name), '-') FROM public.notifications n JOIN pg_temp.tw_people w ON w.id = n.user_id WHERE n.entity_id = _b AND n.entity = _entity $$;
 CREATE FUNCTION pg_temp.state(_b UUID) RETURNS text LANGUAGE plpgsql AS $$ BEGIN RETURN public.transfer_received_state(_b); END $$;
 CREATE FUNCTION pg_temp.closed(_b UUID) RETURNS boolean LANGUAGE sql AS $$ SELECT closed_at IS NOT NULL FROM public.transfer_batches WHERE id = _b $$;
+-- من TF-13: ثلاث أسر، أخذت الثالثة عشرين من خمسةٍ وأربعين ثم غابت.
+CREATE FUNCTION pg_temp.left_us(_ref TEXT, _child INT) RETURNS uuid[] LANGUAGE plpgsql AS $$
+DECLARE _b UUID := pg_temp.batch(3, 50, _ref); _d UUID[] := pg_temp.rows_of(_b);
+BEGIN
+  PERFORM pg_temp.is('وصلت تسعة أعشاره', pg_temp.got(_b, 135, 'USD', 6) || ' ' || pg_temp.accepts(_b), 'ok short ok');
+  PERFORM pg_temp.is('سُلّم نصيبان، وعشرون من الثالث', concat_ws(' ', pg_temp.gave(_d[1], 45, 'USD', 5), pg_temp.gave(_d[2], 45, 'USD', 5), pg_temp.gave(_d[3], 20, 'USD', 5), pg_temp.confirms(_d[1]), pg_temp.confirms(_d[2])), 'ok ok ok ok ok');
+  PERFORM pg_temp.is('ناقصٌ لا يُؤكَّد قبل أن يُقال لماذا', pg_temp.confirms(_d[3]) || ' ' || pg_temp.shown(_b), 'short_handover 45.00 | 45.00 | 45.00+25.00 ناقص');
+  PERFORM pg_temp.want('غيرُ الجهة', 'plain', format('org_rest_problem(%L, %L)', _d[3], 'family_unreachable'), 'not_found');
+  PERFORM pg_temp.want('سببٌ من القائمة', 'owner', format('org_rest_problem(%L, %L)', _d[3], 'gone'), 'bad_problem');
+  PERFORM pg_temp.want('من أخذ نصيبه كلّه', 'owner', format('org_rest_problem(%L, %L)', _d[1], 'other'), 'nothing_left');
+  PERFORM pg_temp.want('تعذّر الباقي', 'owner', format('org_rest_problem(%L, %L)', _d[3], 'family_unreachable'), 'ok');
+  PERFORM pg_temp.is('ما أخذته باقٍ بيومه وإيصاله', (SELECT concat_ws(' ', status, handed_amount, public.transfer_today() - handed_on, slip_path IS NOT NULL, rest_state, handover_problem) FROM public.disbursements WHERE id = _d[3]), 'transferred 20.00 5 t stuck family_unreachable');
+  PERFORM pg_temp.is('يُدعى المؤكِّد، ولا يُطلب ردّ شيءٍ قبله', COALESCE(pg_temp.turn('confirmer', _b), '-') || ' ' || COALESCE(pg_temp.turn('approver', _b), '-'), 'confirm -');
+  PERFORM pg_temp.is('ولا يعود شيءٌ قبل أن يُؤكَّد ما أخذته', (pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 25, %L)', _d[3], public.transfer_today(), _ref || '-B', 'لم تُوجد الأسرة')))->>'code', 'handover_marked');
+  PERFORM pg_temp.is('يُؤكَّد ما أخذته ولا يُغلق', pg_temp.confirms(_d[3]) || ' ' || pg_temp.closed(_b), 'ok false');
+  PERFORM pg_temp.is('وبقي للمؤكِّد أن يقول: تُنتظر', pg_temp.turn('confirmer', _b), 'confirm');
+  RETURN _d;
+END $$;
+-- أين المال كما تقوله الدفعات، وما يقوله الرصيد: عند الأسرة، وينتظر، وخرج من نصيبها، وعاد إلى حسابنا.
+CREATE FUNCTION pg_temp.money(_d UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws(' ', p.handed, p.waiting, p.lost, p.paid - p.handed - p.waiting - p.lost - p.fee, (SELECT came_back FROM public.sponsorship_balance() WHERE currency = 'USD'))
+    FROM public.payment_places() p WHERE p.source_id = (SELECT payment_id FROM public.disbursements WHERE id = _d) $$;
 SELECT pg_temp.open_a() IS NOT NULL AS ready;
 SAVEPOINT tf;
 
@@ -352,6 +374,74 @@ BEGIN
   PERFORM pg_temp.want('أُكّد', 'confirmer', (SELECT format('transfer_return_decide(%L, true, %L)', id, 'رأيته في الحساب') FROM public.transfer_returns WHERE batch_id = _b), 'ok');
   PERFORM pg_temp.is('عشرةٌ من ثلاثين هي ثلث المئة', (SELECT came_back::text FROM public.sponsorship_balance() WHERE currency = 'USD'), '33.33');
   RAISE NOTICE 'PASS TF-11 ما عاد يُحسب بقدره';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-13 أخذت أسرةٌ بعض نصيبها ثم غابت: ما أخذته يبقى بيومه وإيصاله ويُؤكَّد، وباقيه يعود أو يُسجَّل نقصه أو يُنتظر، كلٌّ بمن يقرّره اليوم. ثم يُغلق التحويل.
+DO $$
+DECLARE _d UUID[] := pg_temp.left_us('WIRE-13A', 3); _b UUID := (SELECT batch_id FROM public.disbursements WHERE id = _d[1]); _r UUID;
+BEGIN
+  -- الباقي يعود: ما أخذته يبقى مُسلَّماً، ولا يُردّ أكثرُ من الباقي.
+  PERFORM pg_temp.is('قبل أن يعود شيء', pg_temp.money(_d[3]), '20.00 25.00 5.00 0.00 0');
+  PERFORM pg_temp.want('أكثر من الباقي', 'approver', format('transfer_return_propose(%L, %L, %L, 25.01, %L)', _d[3], public.transfer_today(), 'REST-A', 'لم تُوجد الأسرة'), 'bad_amount');
+  PERFORM pg_temp.want('عاد بعضُه', 'approver', format('transfer_return_propose(%L, %L, %L, 24, %L)', _d[3], public.transfer_today(), 'REST-A', 'لم تُوجد الأسرة'), 'ok');
+  PERFORM pg_temp.want('ولا يُنتظر ما يُقرَّر', 'confirmer', format('transfer_family_wait(%L, %L)', _d[3], 'سافرت الأسرة'), 'return_pending');
+  SELECT id INTO _r FROM public.transfer_returns WHERE disbursement_id = _d[3] AND state = 'proposed';
+  PERFORM pg_temp.want('شخصٌ آخر يقرّر', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'رأيته في الحساب'), 'ok');
+  PERFORM pg_temp.is('الصفّ مُسلَّمٌ بما أخذته، وبقي دولار', (SELECT concat_ws(' ', status, handed_amount, rest_state, released_at IS NULL) FROM public.disbursements d JOIN public.transfer_batch_lines l ON l.disbursement_id = d.id WHERE d.id = _d[3]) || ' ' || pg_temp.closed(_b) || ' ' || pg_temp.money(_d[3]), 'delivered 20.00 stuck t false 20.00 1.00 29.00 0.00 24.00');
+  PERFORM pg_temp.want('وتحمّلت الندوة الدولار', 'approver', format('transfer_shortfall_propose(%L, %L)', _d[3], 'رسم البنك'), 'ok');
+  SELECT id INTO _r FROM public.transfer_returns WHERE disbursement_id = _d[3] AND state = 'proposed';
+  PERFORM pg_temp.is('بدولار', (SELECT kind || ' ' || amount::numeric(9,2) FROM public.transfer_returns WHERE id = _r), 'shortfall 1.00');
+  PERFORM pg_temp.want('يقرّره آخر', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'اتفقنا'), 'ok');
+  PERFORM pg_temp.is('أُغلق، وما أخذته مُسلَّم', pg_temp.closed(_b) || ' ' || (SELECT concat_ws(' ', status, handed_amount, COALESCE(rest_state, '-')) FROM public.disbursements WHERE id = _d[3]) || ' ' || pg_temp.money(_d[3]), 'true delivered 20.00 - 20.00 0.00 30.00 0.00 24.00');
+  RAISE NOTICE 'PASS TF-13أ أخذت بعض نصيبها: ما أخذته مُسلَّم، وباقيه عاد ونقص منه دولار';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-13ب والباقي يُنتظر: يُغلق التحويل ويبقى عند الجهة، ويُذكَّر به، ثم تُوجد الأسرة فيُسلَّم، أو يعود.
+DO $$
+DECLARE _d UUID[] := pg_temp.left_us('WIRE-13B', 3); _b UUID := (SELECT batch_id FROM public.disbursements WHERE id = _d[1]); _r UUID;
+BEGIN
+  PERFORM pg_temp.is('تُنتظر فيُغلق', (SELECT concat_ws(' ', COALESCE(j->>'code', 'ok'), j->>'closed') FROM pg_temp.as_user('confirmer', format('transfer_family_wait(%L, %L)', _d[3], 'سافرت الأسرة شهراً')) j), 'ok true');
+  PERFORM pg_temp.is('ما أخذته عندها وباقيه ينتظرها', pg_temp.money(_d[3]) || ' ' || (SELECT concat_ws(' ', status, rest_state, waiting_reason) FROM public.disbursements WHERE id = _d[3]), '20.00 25.00 5.00 0.00 0 delivered waiting سافرت الأسرة شهراً');
+  PERFORM pg_temp.is('والجهة تراها منتظَرةً في تحويلٍ أُغلق', (SELECT concat_ws(' ', r->>'rest', r->>'more', r->>'short') FROM jsonb_array_elements(pg_temp.screen(_b)->'rows') r WHERE r->>'id' = _d[3]::text), 'waiting 25.00 false');
+  PERFORM pg_temp.is('ولا دور لأحد', COALESCE(pg_temp.turn('confirmer', _b), '-') || ' ' || COALESCE(pg_temp.turn('approver', _b), '-'), '- -');
+  UPDATE public.disbursements SET waiting_at = now() - make_interval(days => public.family_wait_days() + 1) WHERE id = _d[3];
+  PERFORM public.delivery_overdue_alerts_tick();
+  PERFORM pg_temp.is('ويُذكَّر بها كمن يُنتظر', (pg_temp.told(_b, 'transfer_family_waiting') <> '-')::text || ' ' || (SELECT x->>'waiting_family' FROM jsonb_array_elements(pg_temp.as_user('plain', 'transfer_batches_list(''LK'')')->'batches') x WHERE x->>'id' = _b::text), 'true 1');
+  -- عادت الأسرة، فأخذت بعض الباقي بإيصاله ورُدّت صورته ثم صُوّرت من جديد: تبقى منتظَرةً بما بقي.
+  PERFORM pg_temp.is('أخذت عشرين من الباقي', pg_temp.again(_d[3], 20, 'USD', 1), 'ok'); PERFORM pg_temp.seen(_d[3]);
+  PERFORM pg_temp.want('رُدّ إيصالها', 'confirmer', format('transfer_slip_refuse(%L, %L)', _d[3], 'الصورة لا تُقرأ'), 'ok');
+  PERFORM pg_temp.is('وعادت كما كانت', (SELECT concat_ws(' ', status, handed_amount, rest_state) FROM public.disbursements WHERE id = _d[3]) || ' ' || pg_temp.closed(_b), 'delivered 20.00 waiting false');
+  PERFORM pg_temp.is('صُوّرت وأُكّدت', pg_temp.again(_d[3], 20, 'USD', 1) || ' ' || pg_temp.confirms(_d[3]), 'ok ok closed');
+  PERFORM pg_temp.is('بقيت خمسةٌ تُنتظر', pg_temp.money(_d[3]) || ' ' || (SELECT concat_ws(' ', handed_amount, rest_state) FROM public.disbursements WHERE id = _d[3]), '40.00 5.00 5.00 0.00 0 40.00 waiting');
+  -- ثم يئست الجهة وأعادت الخمسة: التحويل مغلقٌ ويعود مغلقاً.
+  PERFORM pg_temp.want('أعادتها الجهة', 'approver', format('transfer_return_propose(%L, %L, %L, 5, %L)', _d[3], public.transfer_today(), 'REST-B', 'لم تعد الأسرة'), 'ok');
+  SELECT id INTO _r FROM public.transfer_returns WHERE disbursement_id = _d[3] AND state = 'proposed';
+  PERFORM pg_temp.want('رآها غيرُه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'رأيته في الحساب'), 'ok');
+  PERFORM pg_temp.is('انتهت', pg_temp.closed(_b) || ' ' || pg_temp.money(_d[3]) || ' ' || (SELECT concat_ws(' ', status, handed_amount, COALESCE(rest_state, '-')) FROM public.disbursements WHERE id = _d[3]), 'true 40.00 0.00 10.00 0.00 5.00 delivered 40.00 -');
+  RAISE NOTICE 'PASS TF-13ب الباقي يُنتظر ويُغلق التحويل، ثم يُسلَّم أو يعود';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-13ج ووصل باقي المال وأسرةٌ تُنتظر بباقيها: زاد نصيبها معها، وعُرف بعد القبول. ثم وُجدت: لم يتعذّر شيء. وطفلٌ غادر: لمسؤول الحماية وحده، مرّةً واحدة.
+DO $$
+DECLARE _d UUID[] := pg_temp.left_us('WIRE-13C', 3); _b UUID := (SELECT batch_id FROM public.disbursements WHERE id = _d[1]); _n INT;
+BEGIN
+  PERFORM pg_temp.want('وتبيّن أنه غادر', 'owner', format('org_rest_problem(%L, %L)', _d[3], 'child_left'), 'ok');
+  PERFORM pg_temp.want('وأعادها', 'owner', format('org_rest_problem(%L, %L)', _d[3], 'child_left'), 'ok');
+  SELECT count(*) INTO _n FROM public.transfer_audit WHERE action = 'child_left_ticket' AND entity_id = (SELECT id FROM public.transfer_batch_lines WHERE disbursement_id = _d[3]);
+  PERFORM pg_temp.is('بلاغٌ واحد', _n::text, '1');
+  PERFORM pg_temp.is('والسجلّ يقول تعذّر الباقي', (SELECT string_agg(DISTINCT concat_ws(' ', e->>'problem', e->>'amount'), ' | ') FROM jsonb_array_elements(pg_temp.as_user('plain', format('transfer_batch_log(%L)', _b))->'rows') e WHERE e->>'action' = 'handover_rest'), 'child_left 25.00 | family_unreachable 25.00');
+  PERFORM pg_temp.want('يُنتظر', 'confirmer', format('transfer_family_wait(%L, %L)', _d[3], 'يُسأل عنه عند قريبه'), 'ok');
+  PERFORM pg_temp.is('أُغلق ثم وصل الباقي', pg_temp.closed(_b) || ' ' || COALESCE((pg_temp.as_user('owner', format('org_batch_late(%L, %L, 15)', _b, public.transfer_today())))->>'code', 'ok') || ' ' || pg_temp.closed(_b), 'true ok false');
+  PERFORM pg_temp.is('ولا يُقال عن الباقي شيءٌ حتى يُقبل', (pg_temp.as_user('owner', format('org_rest_problem(%L, %L)', _d[3], 'other')))->>'code', 'received_unverified');
+  PERFORM pg_temp.is('قُبل، وزاد للثلاثة', pg_temp.accepts(_b) || ' ' || pg_temp.shown(_b) || ' ' || pg_temp.closed(_b), 'ok 50.00+5.00 | 50.00+5.00 | 50.00+30.00 false');
+  PERFORM pg_temp.is('أخذ الأوّلان ما زاد', concat_ws(' ', pg_temp.again(_d[1], 5), pg_temp.confirms(_d[1]), pg_temp.again(_d[2], 5), pg_temp.confirms(_d[2])), 'ok ok ok ok closed');
+  PERFORM pg_temp.is('والثالث ينتظر بثلاثين', pg_temp.money(_d[3]), '20.00 30.00 0.00 0.00 0');
+  PERFORM pg_temp.is('وُجدت الأسرة فأخذتها كلّها', pg_temp.again(_d[3], 30) || ' ' || pg_temp.confirms(_d[3]), 'ok ok closed');
+  PERFORM pg_temp.is('ولا شيء ينتظر', pg_temp.money(_d[3]) || ' ' || (SELECT concat_ws(' ', handed_amount, COALESCE(rest_state, '-')) FROM public.disbursements WHERE id = _d[3]), '50.00 0 0.00 0.00 0 50.00 -');
+  RAISE NOTICE 'PASS TF-13ج مالٌ وصل وأسرةٌ تُنتظر بباقيها: يزيد نصيبها ويُسلَّم';
 END $$;
 ROLLBACK TO tf;
 

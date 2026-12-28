@@ -68,6 +68,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       refused: "أُعيد الإيصال إليكم، سجّلوه من جديد",
       short: "سُجّل أقلّ من المستحقّ",
       more: "بقي للأسرة مبلغٌ لم يُسلَّم",
+      rest: "سُلّم بعضه، وتعذّر الباقي",
       empty: "لم يصل لهذه الأسرة شيء، والإدارة تحسمه",
       sent: "سُجّل",
       problem: "تعذّر التسليم",
@@ -99,6 +100,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     savedShort: (child: string) => `سُجّل ${child}، والمبلغ أقلّ من المستحقّ.`,
 
     cannot: "تعذّر التسليم",
+    cannotRest: "تعذّر تسليم الباقي",
     cannotTitle: "لماذا تعذّر؟",
     problems: {
       family_unreachable: "لم نصل إلى الأسرة",
@@ -113,6 +115,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     safeguarding: "لأيّ خوفٍ على طفلٍ استعملوا صفحة الحماية",
     saveProblem: "سجّل أنه تعذّر",
     savedProblem: (child: string) => `سُجّل أنّ تسليم ${child} تعذّر.`,
+    savedRest: (child: string) => `سُجّل أنّ باقي نصيب ${child} تعذّر، وما سُلّم باقٍ كما كُتب.`,
 
     leftover: (amount: string) =>
       `بقي عندكم ${amount} من هذا التحويل. تواصلوا مع الإدارة لإعادته إلى حساب الندوة.`,
@@ -200,6 +203,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       refused: "The slip came back to you. Record it again",
       short: "Recorded below the amount due",
       more: "The family has an amount left to receive",
+      rest: "Part handed over, the rest was not possible",
       empty: "Nothing arrived for this family, and the administration settles it",
       sent: "Recorded",
       problem: "Not handed over",
@@ -232,6 +236,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     savedShort: (child: string) => `${child} is recorded, with less than the amount due.`,
 
     cannot: "Could not hand it over",
+    cannotRest: "Could not hand over the rest",
     cannotTitle: "Why not?",
     problems: {
       family_unreachable: "We could not reach the family",
@@ -248,6 +253,8 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     safeguarding: "For any concern about a child, use the safeguarding page",
     saveProblem: "Record that it was not possible",
     savedProblem: (child: string) => `Recorded: the handover to ${child} was not possible.`,
+    savedRest: (child: string) =>
+      `Recorded: the rest for ${child} could not be handed over. What was handed over stays as recorded.`,
 
     leftover: (amount: string) =>
       `${amount} of this transfer is left with you. Contact the administration to return it to WAMY's account.`,

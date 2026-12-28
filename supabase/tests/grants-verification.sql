@@ -720,6 +720,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'org_mark_handover(uuid,date,numeric,text,text,text)',
     'org_add_handover(uuid,date,numeric,text,text)', -- أسرةٌ سُلّم لها ثانيةً بإيصالٍ ثانٍ
     'org_undo_handover(uuid)', -- تسليمٌ كُتب خطأً ولم يُؤكَّد
+    'org_rest_problem(uuid,text)', -- أسرةٌ أخذت بعض نصيبها وتعذّر الباقي
     'org_batch_late(uuid,date,numeric)', -- وصل الباقي بعد الإغلاق
     'transfer_slip_open_part(uuid)', -- إيصال تسليمٍ سبق، بفحص transfer_slip_open نفسه
     'transfer_slip_open(uuid)',
