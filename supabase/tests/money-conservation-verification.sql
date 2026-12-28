@@ -1344,7 +1344,10 @@ BEGIN
         IF _d.status = 'transferred' THEN _log := _log || ' انتظار:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_family_wait(%L, %L)', _d.id, 'لم يُوصل إليهم'))); END IF;
         CONTINUE;
       END IF;
+      -- تُسلّم الجهة ما تقوله شاشتُها: نصيبَه، أو ما بقي عندها إن كان أقلّ (نقصٌ قُرّر لغيره ثم خُفض ما وصل: 965473).
       _d.due := public.transfer_row_due(_d.id);
+      SELECT LEAST(_d.due, COALESCE(_d.handed_amount, 0) + q.more) INTO _d.due FROM public.transfer_rows(_batch) q WHERE q.id = _d.id AND q.step = 'hand' AND q.more > 0 AND COALESCE(_d.handed_amount, 0) < _d.due;
+      _d.due := COALESCE(_d.due, public.transfer_row_due(_d.id));
       -- أخذ غيرُه ما وصل كلَّه: نقصٌ يقترحه واحدٌ ويقرّره غيرُه، ولا يُنتظر.
       IF _d.due = 0 AND _d.handed_on IS NULL THEN
         _j := pg_temp.as_user('approver', format('transfer_shortfall_propose(%L, %L)', _d.id, 'أخذت الأسر ما وصل')); _log := _log || ' بلا نصيب:' || pg_temp.code(_j);
@@ -1516,7 +1519,7 @@ DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := 
         -- بذورٌ كشفت خطأً من قبل خارج المئتين الأولى: تُعاد في كلّ تشغيلٍ كامل قبل غيرها.
         -- وتبقى خطواتُها كما كانت يوم كشفته: ما زيد من العمليات بعدها لا يُسحب فيها (`mc.old`).
         _old INTEGER[] := ARRAY[7080, 9511, 9583, 10031, 10279, 10655, 300537, 400152, 400187, 500122, 500175, 732037, 734075, 951006];
-        _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN _old || 640052 ELSE '{}'::int[] END; _k INTEGER := 0; _shared INTEGER := 0; _unseen INTEGER := 0;
+        _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN _old || ARRAY[640052, 965473] ELSE '{}'::int[] END; _k INTEGER := 0; _shared INTEGER := 0; _unseen INTEGER := 0;
 BEGIN
   LOOP
     _k := _k + 1; _seed := COALESCE(_known[_k], _from + _k - 1 - cardinality(_known));
