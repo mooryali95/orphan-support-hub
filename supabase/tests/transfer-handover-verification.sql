@@ -358,7 +358,7 @@ END $$;
 DO $$
 DECLARE _b UUID; _d UUID[]; _j JSONB; _t DATE := public.transfer_today(); _x RECORD; _i INT; _rest TEXT := 'transfer_remainder_propose(%L, %L, %L, %L)';
 BEGIN
-  -- ١) بعملته وبغيرها: سُلّم الأوّل على ما قيل أوّلاً، ثم زيد. يُطلب ما زاد لمن سُلّم له مرّةً، ثم يُغلق.
+  -- ١) بعملته وبغيرها: سُلّم الأوّل على ما قيل أوّلاً، ثم زيد. ثم يُغلق.
   FOR _x IN SELECT * FROM (VALUES ('AUD', 'AUD', 2, 96, 48, 100, 50, 2), ('SGD', 'LKR', 3, 45000, 15000, 45600, 15200, 200)) v(cur, got, n, first, due1, later, due2, rest) LOOP
     FOR _i IN 1.._x.n LOOP PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(_i), 50, _x.cur, pg_temp.last_month() + 4, NULL, 'fake'), 0); END LOOP;
     _b := pg_temp.send('REF-' || _x.cur, _x.cur); _d := ARRAY(SELECT pg_temp.row_for(_b, i) FROM generate_series(1, _x.n) i);
@@ -368,16 +368,21 @@ BEGIN
     PERFORM pg_temp.tell(_b, _x.later - 1, _x.got); PERFORM pg_temp.tell(_b, _x.later, 'EUR', 'locked'); PERFORM pg_temp.tell(_b, _x.later, _x.got);
     FOR _i IN 2.._x.n LOOP PERFORM pg_temp.give(_d[_i], _x.due2, _x.got); END LOOP;
     IF (SELECT closed_at FROM public.transfer_batches WHERE id = _b) IS NOT NULL THEN RAISE EXCEPTION 'FAIL — أُغلق وعند الجهة % %', _x.rest, _x.got; END IF;
-    PERFORM pg_temp.back_ok(format(_rest, _b, _t, 'BACK-' || _x.cur, 'أعادت الجهة ما زاد'), _x.rest, true);
+    -- وما زاد نصيبُ أسرةٍ بعينها: لا يعود بلا اسمها، فلا يُقرأ ضائعاً ولا يُقال إنها أخذته. تقول الجهة إنها لم تجدها، فيعود من سطرها.
+    PERFORM pg_temp.want('لا يعود بلا اسم أسرته', 'approver', format(_rest, _b, _t, 'BACK-' || _x.cur, 'أعادت الجهة ما زاد'), 'rows_open');
+    PERFORM pg_temp.want('لم تُوجد الأسرة ثانيةً', 'owner', format('org_rest_problem(%L, %L)', _d[1], 'family_unreachable'), 'ok');
+    PERFORM pg_temp.back_ok(format('transfer_return_propose(%L, %L, %L, %L, %L)', _d[1], _t, 'BACK-' || _x.cur, _x.rest, 'أعادت الجهة ما زاد'), _x.rest, true);
     _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account';
     IF (_j->>'undistributed')::numeric + (_j->>'leftover')::numeric + (_j->>'remainder')::numeric <> 0 THEN RAISE EXCEPTION 'FAIL — حسابُ ما أُغلق: %', _j; END IF;
   END LOOP;
-  -- ٢) والثاني عاد بعضُ نصيبه: تعيد الجهة كلَّ ما بقي عندها، فيُغلق ويعود شهرُه جاهزاً كاملاً.
+  -- ٢) والثاني عاد بعضُ نصيبه: تعيد الجهة ما زاد للأوّل باسمه، ثم ما بقي من نصيب الثاني، فيُغلق ويعود شهرُه جاهزاً كاملاً.
   FOR _i IN 1..2 LOOP PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(_i), 50, 'NZD', pg_temp.last_month() + 4, NULL, 'fake'), 0); END LOOP;
   _b := pg_temp.send('REF-NZD', 'NZD'); _d := ARRAY[pg_temp.row_for(_b, 1), pg_temp.row_for(_b, 2)];
   PERFORM pg_temp.tell(_b, 96, 'NZD'); PERFORM pg_temp.give(_d[1], 48, 'NZD'); PERFORM pg_temp.tell(_b, 100, 'NZD');
   PERFORM pg_temp.back_ok(format('transfer_return_propose(%L, %L, %L, 45, %L)', _d[2], _t, 'BACK-NZD-2', 'لم تُوجد الأسرة'), 45, false);
-  PERFORM pg_temp.back_ok(format(_rest, _b, _t, 'BACK-NZD', 'أعادت الجهة ما بقي عندها'), 7, true);
+  PERFORM pg_temp.want('لم تُوجد أسرة الأوّل ثانيةً', 'owner', format('org_rest_problem(%L, %L)', _d[1], 'family_unreachable'), 'ok');
+  PERFORM pg_temp.back_ok(format('transfer_return_propose(%L, %L, %L, 2, %L)', _d[1], _t, 'BACK-NZD-1', 'أعادت الجهة ما زاد له'), 2, false);
+  PERFORM pg_temp.back_ok(format(_rest, _b, _t, 'BACK-NZD', 'أعادت الجهة ما بقي عندها'), 5, true);
   _j := pg_temp.as_user('preparer', format('transfer_batch_prepare(%L, %L, %L, %L)', 'LK', pg_temp.org_a(), 'NZD', pg_temp.last_month()));
   IF (_j->>'total')::numeric IS DISTINCT FROM 50 THEN RAISE EXCEPTION 'FAIL — شهرُ من عاد نصيبُه لا يُجهَّز: %', _j; END IF;
   -- ٣) نقصٌ اقتُرح ثم صُحّح ما وصل: لا يُؤكَّد بمبلغه القديم. يُرفض، ويُقترح من جديد بمبلغه اليوم، أو تعيد الجهة الباقي.
