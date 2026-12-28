@@ -56,11 +56,18 @@ const sponsorship = (over: Partial<MySponsorship> = {}) =>
   }) as MySponsorship;
 
 /** `resumed`: أعادها صاحبها للتوّ، وهذا موعد خصمها القادم */
-type Case = { charge?: ChargeState; known?: boolean; s?: MySponsorship; resumed?: string };
+type Case = {
+  charge?: ChargeState;
+  known?: boolean;
+  s?: MySponsorship;
+  resumed?: string;
+  /** ربطها بعد أن أُلغي اشتراكها: متابعتها قبل هذا اليوم */
+  by?: string;
+};
 
 async function html(
   node: ReactNode,
-  { charge = "on", known = true, s = sponsorship(), resumed }: Case,
+  { charge = "on", known = true, s = sponsorship(), resumed, by }: Case,
 ) {
   const qc = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
@@ -89,7 +96,7 @@ async function html(
   if (known)
     qc.setQueryData(["giving-state"], {
       ok: true,
-      sponsorships: [{ id: ID, past_due_month: null, charge }],
+      sponsorships: [{ id: ID, past_due_month: null, charge, ...(by ? { continue_by: by } : {}) }],
     });
   qc.setQueryData(["reports", ORPHAN], { ok: true, reports: [] });
   qc.setQueryData(
@@ -179,6 +186,23 @@ describe("صارت المتابعة بيده", () => {
   it("وصفحتا الكفالة وإدارتها زرّاً واحداً في كلٍّ منهما", async () => {
     for (const k of ["page", "manage"])
       expect(buttons(await SCREENS[k]!({ charge: "released" }))).toBe(1);
+  });
+});
+
+describe("ربطها بحسابه بعد أن أُلغي اشتراكها", () => {
+  const late: Case = { by: "2027-02-08", s: sponsorship({ provider_subscription_id: null }) };
+  it("يُقال له ما حدث وإلى متى وزرُّه، ولا يُقال «لا شيء مطلوب منك»", async () => {
+    for (const [name, screen] of [...Object.entries(SCREENS), ["strip", strip] as const]) {
+      const text = await screen(late);
+      expect(text, name).toContain("الخصم الشهري لهذه الكفالة متوقّف");
+      expect(text, name).toMatch(
+        /الطفل محفوظ لك حتى [^.]*2027[^.]*\. تابع الكفالة قبل ذلك، وإلا انتهت/,
+      );
+      expect(text, name).not.toMatch(new RegExp(`لا شيء مطلوب منك|${NEUTRAL}|${STOPPED}`));
+      expect(text.split(PRESS).length - 1 - (text.split(`${PRESS} قبل`).length - 1), name).toBe(
+        name === "card" ? 0 : 1,
+      );
+    }
   });
 });
 

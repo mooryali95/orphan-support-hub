@@ -55,6 +55,7 @@ export function useStateWords(): (s: Subject, charge?: string) => string {
     if (s.paused_until) return c.resumes(formatDate(s.paused_until, locale));
     // والثاني حيّ: خصمُه ما زال يجري، فلا يُقال إن خصمها توقّف
     if (s.second_live) return c.paused;
-    return charge === "released" ? c.released : charge === "stopped" ? c.stopped : c.paused;
+    if (charge === "stopped") return c.stopped;
+    return charge === "released" || charge === "late" ? c.released : c.paused;
   };
 }

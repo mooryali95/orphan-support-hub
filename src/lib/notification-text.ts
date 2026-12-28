@@ -11,6 +11,7 @@ import { copyOf, defineCopy, type Locale } from "@/lib/locale";
  * والنوع وحده لا يكفي: «تعثّر الدفع» و«انتهت لأنه تعثّر» نوعٌ واحد. فيُبحث أوّلاً بـ`نوع:حدث`
  * (`entity`)، ثم بالنوع. و`{amount}` مبلغ النصّ العربي نفسه («50 $») كما كتبته القاعدة
  * (`notice_amount`)؛ وإن لم يُعثر عليه تُستعمل الجملة التي بلا مبلغ (`bare`).
+ * و`{day}` اليوم الذي يسمّيه النصّ العربي («5 يناير 2027»، `notice_day`).
  * وما وصل خبرُه متأخّراً يسمّي النصّ العربي شهرَه («أكتوبر 2026»، `notice_month`): فيبقى ما بين `[ ]` في الجملة
  * بشهره، كي لا يقرأ أحدٌ قديماً كأنه وقع اليوم. وإلا حُذف.
  * وخبر التحويل يسمّي رقمه وسطره ومبلغين: `{batch}` و`{line}` و`{amount}` ثم `{second}`، كما في النصّ العربي.
@@ -241,6 +242,18 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         title: "Amounts are waiting for their families",
         body: "In transfer {batch}, some amounts have not reached their families yet. The field organization has held them past the limit.",
       },
+      "other:guest_support:رُبطت كفالتك بحساب على كهاتين": {
+        title: "Your sponsorship is linked to an account",
+        body: "It and what you paid are in My impact. If you were not the one who linked it, contact us.",
+      },
+      "other:guest_support:رُبط دعمك بحساب على كهاتين": {
+        title: "Your support is linked to an account",
+        body: "It and what you paid are in My impact. If you were not the one who linked it, contact us.",
+      },
+      "other:guest_claim_late": {
+        title: "Your sponsorship is linked, and its monthly charge is stopped",
+        body: "Continue it from My impact before {day} to keep the child, or it ends. If you were not the one who linked it, contact us.",
+      },
       "other:sponsorship_not_resumed": {
         title: "The child is no longer held for you",
         body: "The monthly sponsorship was not resumed in time, so it ended. What you paid is recorded in My impact.",
@@ -286,17 +299,18 @@ const amountsIn = (body: string, before = "", after = ""): string[] =>
 
 const MONTHS_AR =
   "يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر".split(" ");
-const MONTH = new RegExp(`(${MONTHS_AR.join("|")}) (\\d{4})`);
+const MONTH = new RegExp(`(?:(\\d{1,2}) )?(${MONTHS_AR.join("|")}) (\\d{4})`);
 
-/** «أكتوبر 2026» كما كتبته القاعدة، بلغة القارئ. */
-function monthIn(body: string, locale: string): string | null {
+/** «أكتوبر 2026» أو «5 أكتوبر 2026» كما كتبته القاعدة، بلغة القارئ. */
+function dateIn(body: string, locale: string, what: "month" | "day"): string | null {
   const m = MONTH.exec(body);
   if (!m) return null;
   return new Intl.DateTimeFormat(locale, {
+    ...(what === "day" ? { day: "numeric" as const } : {}),
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(Date.UTC(Number(m[2]), MONTHS_AR.indexOf(m[1]!), 1));
+  }).format(Date.UTC(Number(m[3]), MONTHS_AR.indexOf(m[2]!), Number(m[1] ?? 1)));
 }
 
 export function localizeNotification<
@@ -312,7 +326,7 @@ export function localizeNotification<
   const event = `${n.kind}:${n.entity ?? ""}`;
   const text: Text = c.kinds[`${event}:${n.title}`] ?? c.kinds[event] ?? c.kinds[n.kind] ?? c.other;
   const [amount, second] = amountsIn(n.body ?? "");
-  const month = monthIn(n.body ?? "", locale);
+  const month = dateIn(n.body ?? "", locale, "month");
   // القاعدة تقولها بصيغتين: «ولن يُخصم منك شيء» و«ولن نحصّل عنه شيئاً».
   const promise = /يُخصم منك شيء|نحصّل عنه شيئاً/.test(n.body ?? "") ? c.promise : "";
   const [returning] = amountsIn(n.body ?? "", "وما زال ", " قيد الردّ");
@@ -325,6 +339,7 @@ export function localizeNotification<
   );
   const said = text.body
     .replace(/\[(.*?)\]/, (_, part) => (month ? part.replace("{month}", month) : ""))
+    .replace("{day}", () => dateIn(n.body ?? "", locale, "day") ?? "")
     .replace("{promise}", promise)
     .replace("{remains}", () => remains)
     .replace("{road}", road ? c.road[road] : "")

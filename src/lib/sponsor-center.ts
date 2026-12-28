@@ -82,7 +82,7 @@ export const RESUME_SOON_DAYS = 14;
  * سطرٌ لكلّ ما ينتظر الكافل، ولا شيء إن لم ينتظر شيء. الشهر المتعثّر من `my_giving_state`
  * (`pastDue`: الكفالة ← الشهر): شهرٌ فشل ثم مضى لا يُطلب من أحدٍ شيءٌ فيه، ولو بقي في السجلّ
  * متعثّراً. والمنازعة من السجلّ، والمنتهية لا تطلب شيئاً. وكفالةٌ أوقفنا خصمها لا تطلب شيئاً حتى
- * تصير متابعتها بيده (`charge`: ‏released).
+ * تصير متابعتها بيده (`charge`: ‏released، أو late لمن ربطها بعد مهلتها).
  */
 export function actionItems(
   list: readonly MySponsorship[],
@@ -106,7 +106,7 @@ export function actionItems(
       if (!m.upcoming && packageLine(m).issue === "disputed")
         out.push({ kind: "disputed", sponsorshipId: s.id, month: m.month });
     }
-    if (s.status === "paused" && charge[s.id] === "released")
+    if (s.status === "paused" && ["released", "late"].includes(charge[s.id] ?? ""))
       out.push({ kind: "released", sponsorshipId: s.id });
     if (s.status === "paused" && s.paused_until) {
       const days = (new Date(s.paused_until).getTime() - now.getTime()) / 86_400_000;

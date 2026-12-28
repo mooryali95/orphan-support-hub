@@ -42,6 +42,17 @@ export async function requestRefusal(admin: unknown, sponsorshipId: string) {
   return door.code === "ok" ? null : placeRefusal({ message: door.code, details: door.left });
 }
 
+/**
+ * كفالةٌ رُبطت بحسابٍ بعد مهلتها وقد أُلغي اشتراكها (`claimed_late_until`): الطفل محفوظٌ لصاحبها إلى
+ * موعدٍ، ويتابعها باشتراكٍ جديد بمبلغها وعملتها كما بدأت. قراءةٌ فاشلة إغلاقٌ آمن.
+ */
+export async function mayContinueLate(admin: unknown, sponsorshipId: string): Promise<boolean> {
+  const { data, error } = await untypedRpc(admin).rpc("claimed_late_until", {
+    _sponsorship: sponsorshipId,
+  });
+  return !error && typeof data === "string";
+}
+
 /** ما ترفضه حوارس القاعدة عند تسجيل كفالة، بجملته: رمزٌ بلا جملة يقرؤه الكافل رمزاً. */
 export function insertRefusal(error: DbRefusal): Refusal | null {
   const { message } = error;

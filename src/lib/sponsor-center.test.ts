@@ -299,6 +299,10 @@ describe("actionItems — شريط الإجراء", () => {
     expect(actionItems(list, {}, {}, now, { p: "released", a: "released" })).toEqual([
       { kind: "released", sponsorshipId: "p" },
     ]);
+    // ربطها بعد مهلتها: متابعتها بيده كذلك
+    expect(actionItems(list, {}, {}, now, { p: "late" })).toEqual([
+      { kind: "released", sponsorshipId: "p" },
+    ]);
   });
 });
 
