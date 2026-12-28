@@ -12,6 +12,7 @@ import {
   sortEvidence,
   type EvidenceMonth,
 } from "@/lib/impact-evidence";
+import { arrivedLine } from "@/lib/ledger.functions";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import { useCountUp } from "@/lib/motion/use-count-up";
 import { useInView } from "@/lib/motion/use-in-view";
@@ -283,18 +284,25 @@ export function EvidenceLedger({
                     </ol>
                   )}
                   <p className="text-small leading-6 text-foreground">
-                    {r.issue
-                      ? r.refunded
-                        ? c.refunded
-                        : c.issue
-                      : r.reached === 3 && r.deliveredAt
-                        ? c.deliveredOn(formatDate(r.deliveredAt, locale))
-                        : r.told === false && r.reached === 1
-                          ? r.paidAt
-                            ? c.paidOn(formatDate(r.paidAt, locale))
-                            : c.paid
-                          : c.state[r.reached]}
+                    {r.arrived && r.reached === 0
+                      ? arrivedLine(r, locale)
+                      : r.issue
+                        ? r.refunded
+                          ? c.refunded
+                          : c.issue
+                        : r.reached === 3 && r.deliveredAt
+                          ? c.deliveredOn(formatDate(r.deliveredAt, locale))
+                          : r.told === false && r.reached === 1
+                            ? r.paidAt
+                              ? c.paidOn(formatDate(r.paidAt, locale))
+                              : c.paid
+                            : c.state[r.reached]}
                   </p>
+                  {r.arrived && r.reached > 0 && (
+                    <p className="mt-1 text-small leading-6 text-muted-foreground">
+                      {arrivedLine(r, locale)}
+                    </p>
+                  )}
                   {r.back && (!r.issue || r.refunded) && (
                     <p className="mt-1 text-small leading-6 text-muted-foreground" data-part-back>
                       {r.refunded

@@ -538,36 +538,77 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
     FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id CROSS JOIN LATERAL public.request_fit(s) f WHERE s.id = _sponsorship;
 $$;
 
--- طلباتي التي لم تبدأ: حالٌ واحدة لكلٍّ منها، يقرؤها «أثري» وصفحة الطلب وصفحة العودة من الدفع.
-CREATE FUNCTION public.my_requests() RETURNS jsonb
+-- مالٌ وصل على كفالةٍ أو طلبٍ ولم يُقيَّد: قدرُه وأين صار، بشهره. منه جملةُ الطلب وسطرُ الشهر في السجلّ معاً، فلا يقول
+-- أحدهما «وصل» والآخر «تعذّر الدفع».
+CREATE FUNCTION public.refused_money(_sponsorship uuid) RETURNS TABLE(month text, state text, amount numeric, currency text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT COALESCE(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', s.id, 'orphan_id', s.orphan_id,
-           'state', CASE WHEN c.id IS NOT NULL THEN CASE WHEN c.kind = 'currency_mismatch' THEN 'checking' WHEN c.status = 'open' THEN 'returning' ELSE 'returned' END
+  SELECT m.detail->>'month', x.state, sum(m.amount), m.currency
+    FROM public.money_issues m
+   CROSS JOIN LATERAL (SELECT CASE WHEN m.kind = 'currency_mismatch' THEN 'checking' WHEN m.status = 'open' THEN 'returning' ELSE 'returned' END AS state) x
+   WHERE m.sponsorship_id = _sponsorship AND (m.kind = 'charge_after_end' OR (m.kind = 'currency_mismatch' AND m.status = 'open'))
+   GROUP BY 1, 2, 4;
+$$;
+CREATE INDEX idx_money_issues_refused ON public.money_issues (sponsorship_id) WHERE kind IN ('charge_after_end', 'currency_mismatch');
+
+-- حالُ طلبٍ لم يبدأ: واحدةٌ له أينما فُتح. لا شاشةَ تستنتجها من صفوف دفعه.
+CREATE FUNCTION public.request_state(_s public.sponsorships) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT jsonb_strip_nulls(jsonb_build_object('id', _s.id, 'orphan_id', _s.orphan_id,
+           'state', CASE WHEN c.state IS NOT NULL THEN c.state
                          WHEN b.paid > 0 THEN CASE WHEN b.back < b.paid THEN 'returning' ELSE 'returned' END
                          -- ومن ألغى طلبه وتحويلُه عندنا لم ينته أمره بعد.
                          WHEN w.sponsorship_id IS NOT NULL THEN 'recorded'
-                         WHEN s.status <> 'pending_payment' THEN 'ended'
-                         WHEN NOT public.golden_accepts_new_support(s.orphan_id) THEN 'review'
+                         WHEN _s.status <> 'pending_payment' THEN 'ended'
+                         WHEN NOT public.golden_accepts_new_support(_s.orphan_id) THEN 'review'
                          WHEN f.code = 'child_taken' THEN 'taken' WHEN f.code <> 'ok' THEN 'too_big'
-                         WHEN NOT public.transfer_support_open(s.orphan_id) THEN 'not_open' ELSE 'may_pay' END,
+                         WHEN NOT public.transfer_support_open(_s.orphan_id) THEN 'not_open' ELSE 'may_pay' END,
            'room', CASE WHEN f.code = 'request_too_big' THEN f.room END, 'need_currency', o.currency,
            'announced', CASE WHEN p.manual THEN true END, 'held_until', p.held_until, 'page_until', p.page_until,
            'amount', COALESCE(c.amount, b.paid), 'currency', COALESCE(c.currency, b.currency)))
-           ORDER BY s.created_at DESC, s.id), '[]'::jsonb)
-    FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
-   CROSS JOIN LATERAL public.request_fit(s) f
-    LEFT JOIN public.manual_transfer_recordings w ON w.sponsorship_id = s.id
-    LEFT JOIN LATERAL (SELECT m.id, m.kind, m.status, m.amount, m.currency FROM public.money_issues m
-                        WHERE m.sponsorship_id = s.id AND (m.kind = 'charge_after_end' OR (m.kind = 'currency_mismatch' AND m.status = 'open'))
-                        ORDER BY m.status = 'open' DESC, m.created_at DESC LIMIT 1) c ON true
+    FROM public.orphans o
+   CROSS JOIN LATERAL public.request_fit(_s) f
+    LEFT JOIN public.manual_transfer_recordings w ON w.sponsorship_id = _s.id
+    LEFT JOIN LATERAL (SELECT r.state, sum(r.amount) AS amount, r.currency FROM public.refused_money(_s.id) r
+                        GROUP BY 1, 3 ORDER BY r.state = 'returned', r.state, 2 DESC, 3 LIMIT 1) c ON true
     LEFT JOIN LATERAL (SELECT sum(y.amount) AS paid, sum(CASE WHEN y.status = 'refunded' THEN y.amount ELSE y.refunded_amount END) AS back, min(y.currency) AS currency
-                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = s.id AND y.status IN ('paid', 'refunded', 'disputed')) b ON true
+                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = _s.id AND y.status IN ('paid', 'refunded', 'disputed')) b ON true
     LEFT JOIN LATERAL (SELECT bool_or(COALESCE(y.provider, 'manual') = 'manual') AS manual, max(y.held_until) FILTER (WHERE y.held_until > now()) AS held_until,
                               max(y.created_at) FILTER (WHERE COALESCE(y.provider, 'manual') <> 'manual') + public.child_hold_for('card') AS page_until
-                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = s.id AND y.status = 'pending') p ON true
-   WHERE s.sponsor_id = auth.uid() AND s.started_at IS NULL
+                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = _s.id AND y.status = 'pending') p ON true
+   WHERE o.id = _s.orphan_id AND _s.started_at IS NULL AND (_s.status = 'pending_payment' OR _s.status = 'cancelled');
+$$;
+
+-- طلباتي كلّها، للقوائم وصفحة الطلب وصفحة العودة من الدفع. والسجلّ يحمل الحال نفسها لطلبه.
+CREATE FUNCTION public.my_requests() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT COALESCE(jsonb_agg(x.r ORDER BY s.created_at DESC, s.id), '[]'::jsonb)
+    FROM public.sponsorships s CROSS JOIN LATERAL (SELECT public.request_state(s) AS r) x
+   WHERE s.sponsor_id = auth.uid() AND s.started_at IS NULL AND x.r IS NOT NULL
      AND (s.status = 'pending_payment' OR s.created_at > now() - interval '1 year');
 $$;
+
+DO $patch$
+DECLARE _x RECORD; _def TEXT := pg_get_functiondef('public.sponsorship_ledger(uuid)'::regprocedure);
+BEGIN
+  FOR _x IN SELECT * FROM (VALUES
+    ($a$             t.status AS delivery_status, t.delivered_at
+        FROM$a$, $b$             t.status AS delivery_status, t.delivered_at, a.arrived
+        FROM$b$),
+    ($a$        LEFT JOIN LATERAL public.sponsorship_month_transfer(_s.id, g.m::date) t ON true$a$,
+     $b$        LEFT JOIN LATERAL public.sponsorship_month_transfer(_s.id, g.m::date) t ON true
+        -- ومالٌ وصل فيه ولم يُقيَّد: الشهر لا يقول «تعذّر الدفع» وحده.
+        LEFT JOIN (SELECT r.month, jsonb_agg(jsonb_build_object('state', r.state, 'amount', r.amount, 'currency', r.currency) ORDER BY r.state = 'returned', r.state, r.currency) AS arrived
+                     FROM public.refused_money(_s.id) r GROUP BY 1) a ON a.month = to_char(g.m, 'YYYY-MM')$b$),
+    ($a$    'country_open', public.transfer_country_open(_o.country_code),
+    'sponsorship',$a$, $b$    'country_open', public.transfer_country_open(_o.country_code),
+    -- طلبٌ لم تبدأ به كفالة: حالُه، وليس لها شهورٌ تُعدّ.
+    'request', public.request_state(_s),
+    'sponsorship',$b$)) v(old, new) LOOP
+    IF length(_def) - length(replace(_def, _x.old, '')) <> length(_x.old) THEN RAISE EXCEPTION 'patch failed: sponsorship_ledger %', left(_x.old, 60); END IF;
+    _def := replace(_def, _x.old, _x.new);
+  END LOOP;
+  EXECUTE _def;
+END $patch$;
 
 -- ═══ ٦. القوائم والخارطة والاقتراح ═══
 
@@ -699,7 +740,7 @@ REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), p
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
   public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.transfer_recordable(public.sponsorships),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
-  public.request_door(uuid), public.my_requests() FROM PUBLIC, anon, authenticated;
+  public.request_door(uuid), public.refused_money(uuid), public.request_state(public.sponsorships), public.my_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_offer(uuid, text) TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.my_requests(), public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers() TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.request_door(uuid) TO service_role;

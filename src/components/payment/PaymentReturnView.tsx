@@ -12,7 +12,7 @@ import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getMyPaymentReturn } from "@/lib/payment-return.functions";
 import { POLL_DELAYS_MS, type PaymentReturnState } from "@/lib/payment-return";
 
-/** لمن وصل مالُه ولم تبدأ به كفالة وحده */
+/** لمن لم تبدأ كفالته وحده */
 const RequestLine = lazy(() =>
   import("@/components/sponsorship/RequestState").then((m) => ({ default: m.RequestLine })),
 );
@@ -20,7 +20,7 @@ const RequestLine = lazy(() =>
 const COPY = defineCopy("components/payment/PaymentReturnView", {
   ar: {
     loading: "نقرأ حال دفعتك من سجلّنا…",
-    loadError: "تعذّرت قراءة حال الدفعة. لم يُخصم شيءٌ بسبب هذه الصفحة.",
+    loadError: "تعذّرت قراءة حال الدفعة. أعد المحاولة بعد قليل.",
     retry: "أعد المحاولة",
     refresh: "حدّث الحال الآن",
     checking: "نتحقّق…",
@@ -48,13 +48,13 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
       failed: {
         title: "لم تتمّ الدفعة",
         label: "لم تتمّ",
-        text: "رفضت البوابة الدفعة أو أُلغيت. كفالتك محفوظة تنتظر الدفع، ولم يُخصم منك شيء.",
+        text: "إن خُصم منك مبلغ فسيظهر هنا.",
         next: "أكمل الدفع من كفالاتي",
       },
       expired: {
         title: "انتهت جلسة الدفع",
         label: "منتهية",
-        text: "لم نجد دفعةً قائمة لهذه الكفالة، أو انتهت مهلتها. ابدأ الدفع من جديد إن أردت.",
+        text: "لم نجد دفعةً قائمة لهذه الكفالة، أو انتهت مهلتها. وإن خُصم منك مبلغ فسيظهر هنا.",
         next: "ابدأ من كفالاتي",
       },
       arrived: {
@@ -67,7 +67,7 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
   },
   en: {
     loading: "Reading your payment status from our records…",
-    loadError: "Could not read the payment status. Nothing was charged because of this page.",
+    loadError: "Could not read the payment status. Try again shortly.",
     retry: "Try again",
     refresh: "Refresh status now",
     checking: "Checking…",
@@ -95,13 +95,13 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
       failed: {
         title: "The payment did not go through",
         label: "Not completed",
-        text: "The gateway declined or cancelled the payment. Your sponsorship is saved and waits for payment, and nothing was charged.",
+        text: "If you were charged, it will show here.",
         next: "Complete payment from my sponsorships",
       },
       expired: {
         title: "The payment session ended",
         label: "Ended",
-        text: "We found no open payment for this sponsorship, or its time ran out. Start the payment again if you wish.",
+        text: "We found no open payment for this sponsorship, or its time ran out. If you were charged, it will show here.",
         next: "Start again from my sponsorships",
       },
       arrived: {
@@ -198,6 +198,8 @@ export function PaymentReturnView({
 
   const s = t.states[q.data.state];
   const d = q.data;
+  // والتي نتحقّق منها تقول ذلك وحده: ربّما دفعها قبل لحظة.
+  const request = d.state === "pending" ? undefined : d.request;
   return (
     <section
       aria-labelledby="pay-return-h"
@@ -227,14 +229,11 @@ export function PaymentReturnView({
           {s.title}
         </h2>
         <p className="mt-3 max-w-prose text-base leading-8 text-muted-foreground">
-          {d.request ? (
+          {d.state === "success" && d.cadence === "one_time" ? t.oneTimeText : s.text}{" "}
+          {request && (
             <Suspense fallback={null}>
-              <RequestLine request={d.request} />
+              <RequestLine request={request} />
             </Suspense>
-          ) : d.state === "success" && d.cadence === "one_time" ? (
-            t.oneTimeText
-          ) : (
-            s.text
           )}
         </p>
       </div>
@@ -242,7 +241,7 @@ export function PaymentReturnView({
       {(d.childName || d.reference || d.amount != null) && (
         <div className="mt-5 space-y-1 text-sm">
           {d.childName && <p className="font-semibold">{t.child(d.childName)}</p>}
-          {d.amount != null && d.currency && !d.request && (
+          {d.amount != null && d.currency && d.state !== "arrived" && (
             <p data-paid-amount>
               {d.state !== "success"
                 ? formatMoneyPaid(d.amount, d.currency, locale)
@@ -273,7 +272,11 @@ export function PaymentReturnView({
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button asChild size="lg" className="min-h-12">
           <Link to={nextTo} search={(nextSearch ?? {}) as never}>
-            {sample ? t.nextTrial : s.next}
+            {sample
+              ? t.nextTrial
+              : request && request.state !== "may_pay"
+                ? t.states.arrived.next
+                : s.next}
           </Link>
         </Button>
         {d.state === "pending" && (

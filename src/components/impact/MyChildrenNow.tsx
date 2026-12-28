@@ -54,6 +54,8 @@ import {
   type QualificationStage,
   type SupportRecordRow,
 } from "@/lib/impact-record";
+import { arrivedLine } from "@/lib/ledger.functions";
+import { hasBegun } from "@/lib/my-impact";
 import type { InKindImpact, QualificationImpact } from "@/lib/support-impact";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
@@ -66,9 +68,6 @@ const ChargeStopLine = lazy(() =>
 );
 
 /** لطلبٍ لم تبدأ به كفالة: ما وصل منه وأين صار */
-const RequestLine = lazy(() =>
-  import("@/components/sponsorship/RequestState").then((m) => ({ default: m.RequestLine })),
-);
 
 const COPY = defineCopy("components/impact/MyChildrenNow", {
   ar: {
@@ -352,7 +351,7 @@ export function MyChildrenNow({
   const statusLabel = useStatusLabel();
   const words = useStateWords();
   const shown = list.filter((s) => s.orphan);
-  const started = shown.filter((s) => s.status !== "pending_payment");
+  const started = shown.filter(hasBegun);
   const ledgers = useLedgers(started.map((s) => s.id));
   const loading = ledgers.some((q) => q.isLoading);
   const rows = useMemo(
@@ -486,6 +485,8 @@ export function MyChildrenNow({
     const mine = monthNow(rows, s.id);
     if (mine?.refunded) return c.refunded(month(mine.month));
     if (endingOn(s)) return words(s);
+    const arrived = mine && mine.reached === 0 ? arrivedLine(mine, locale) : null;
+    if (arrived) return arrived;
     if (mine?.issue) return c.issue(month(mine.month));
     if (!mine || mine.reached === 0) return c.starting;
     return mine.reached === 3
@@ -606,10 +607,6 @@ export function MyChildrenNow({
                       {pausedOpenly(s) ? (
                         <Suspense fallback={null}>
                           <ChargeStopLine sponsorshipId={s.id} />
-                        </Suspense>
-                      ) : s.request ? (
-                        <Suspense fallback={null}>
-                          <RequestLine request={s.request} />
                         </Suspense>
                       ) : (
                         sentence(s)

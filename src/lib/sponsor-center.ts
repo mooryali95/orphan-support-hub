@@ -8,6 +8,7 @@
  */
 import { moneyMonth } from "@/lib/format";
 import {
+  monthsOf,
   refundOf,
   type LedgerMonth,
   type LedgerPayment,
@@ -24,7 +25,7 @@ export type PackageLine = {
   month: string;
   /** آخر محطّةٍ بلغها الشهر، أو null إن لم يُدفع ولم يُجدول بعد */
   reached: PackageStep | null;
-  /** الدفع تعذّر أو نوزع فيه: يحتاج إجراء الكافل */
+  /** الدفع تعذّر أو نوزع فيه: يحتاج إجراء الكافل. وما وصل مالُه ولم يُقيَّد ليس متعثّراً (`arrived`). */
   issue: "failed" | "disputed" | null;
   refunded: boolean;
 };
@@ -40,7 +41,11 @@ export function packageLine(m: LedgerMonth): PackageLine {
           ? "scheduled"
           : null;
   const issue =
-    m.payment_status === "failed" ? "failed" : m.payment_status === "disputed" ? "disputed" : null;
+    m.payment_status === "failed" && !m.arrived?.length
+      ? "failed"
+      : m.payment_status === "disputed"
+        ? "disputed"
+        : null;
   return { month: m.month, reached, issue, refunded: m.payment_status === "refunded" };
 }
 
@@ -59,21 +64,21 @@ export type ActionItem =
   | { kind: "resumes"; sponsorshipId: string; on: string }
   | { kind: "released"; sponsorshipId: string };
 
-/** وصل مالُه ونراجعه، أو الملفّ أو البلد غير مفتوح الآن: لا إجراء بيد الكافل. */
+/** وصل مالُه أو أُغلق طلبه، أو الملفّ أو البلد غير مفتوح الآن: لا إجراء بيد الكافل. */
 export const REQUEST_WITH_US: ReadonlySet<string | undefined> = new Set([
   "review",
   "not_open",
   "recorded",
   "checking",
+  "returning",
+  "returned",
+  "ended",
 ]);
 
 type Request = Pick<MySponsorship, "status" | "request">;
 /** يُدفع له الآن؟ وما لم تُعرف حاله يبقى زرّه، والخادم يرفض عند البدء. */
 export const mayPay = (s: Request) =>
   s.status === "pending_payment" && (s.request?.state ?? "may_pay") === "may_pay";
-/** وصلنا مالُه ولم يبدأ: لا يُقال «لم يُدفع شيء». */
-export const arrived = (s: Request) =>
-  s.request?.state === "recorded" || s.request?.state === "checking";
 
 /** الإيقاف الذي يُستأنف خلال هذه المدّة يظهر في الشريط. */
 export const RESUME_SOON_DAYS = 14;
@@ -166,7 +171,7 @@ export type JourneyEvent =
  * (تصل الكافلَ معتمدةً وحدها)، وما اجتازه الطفل، والمحطّات.
  */
 export function journeyByMonth(
-  ledger: Pick<SponsorshipLedger, "months" | "sponsorship">,
+  ledger: Pick<SponsorshipLedger, "months" | "sponsorship" | "request">,
   reports: readonly JourneyReport[] = [],
   learned: Readonly<Record<string, string[]>> = {},
   now: Date = new Date(),
@@ -185,7 +190,7 @@ export function journeyByMonth(
   for (const [month, titles] of Object.entries(learned)) {
     if (titles.length) add({ kind: "learned", month, titles });
   }
-  for (const m of ledger.months) if (!m.upcoming) add({ kind: "month", month: m.month, m });
+  for (const m of monthsOf(ledger)) if (!m.upcoming) add({ kind: "month", month: m.month, m });
   return [...groups.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([month, events]) => ({ month, events }));

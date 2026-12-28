@@ -25,7 +25,7 @@ import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
 import { MyImpactHero } from "@/components/impact/MyImpactHero";
 import { ImpactStatement } from "@/components/impact/ImpactStatement";
 import { NextStepBar } from "@/components/impact/NextStepBar";
-import { myImpact } from "@/lib/my-impact";
+import { hasBegun, myImpact } from "@/lib/my-impact";
 
 /** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
 const COPY_HEAD = defineCopy("routes/_authenticated/dashboard.head", {
@@ -44,8 +44,8 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
     celebrateTitle: "شكراً لك",
     celebrateText: "حين تتأكّد دفعتك تُسجَّل في كفالتك ومعها إيصالها.",
     celebrateAction: "إلى كفالاتي",
-    cancelledLead: "لم يكتمل الدفع، ولم يُخصم شيء.",
-    cancelledText: "كفالتك محفوظة تنتظر الدفع في «يحتاج إجراءك» أدناه، وتكملها متى شئت.",
+    cancelledLead: "عدت من صفحة الدفع قبل إتمامه.",
+    cancelledText: "حال طلبك في هذه الصفحة، وما يحتاج إجراءك في أوّلها.",
     gotIt: "فهمت",
     another: "اكفل طفلًا آخر",
     first: "اختر طفلًا تكفله",
@@ -66,9 +66,9 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
     celebrateText:
       "Once your payment is confirmed, it is recorded in your sponsorship with its receipt.",
     celebrateAction: "Go to my sponsorships",
-    cancelledLead: "The payment wasn't completed, and nothing was charged.",
+    cancelledLead: "You left the payment page before completing it.",
     cancelledText:
-      'Your sponsorship is saved and waits for payment under "Needs your action" below. Complete it whenever you like.',
+      "The state of your request is on this page, and what needs your action comes first.",
     gotIt: "Got it",
     another: "Sponsor another child",
     first: "Choose a child to sponsor",
@@ -174,7 +174,7 @@ function DashboardPage() {
   const pledgeCount = (pledgeRes?.pledges ?? []).filter((p) => p.status !== "cancelled").length;
 
   const pending = sponsorships.filter((s) => s.status === "pending_payment");
-  const others = sponsorships.filter((s) => s.status !== "pending_payment");
+  const others = sponsorships.filter(hasBegun);
   const ready = !isLoading && !listFailed;
   const impact = myImpact(sponsorships);
   /* qualification and in-kind pledges join the first section, the summary and the record */
@@ -196,7 +196,7 @@ function DashboardPage() {
       )}
 
       {payment === "cancelled" && (
-        // عاد من بوابة الدفع بلا إتمام: لا يُترك أمام لوحةٍ صامتة يتساءل هل خُصم شيء.
+        // عاد من بوابة الدفع بلا إتمام: لا يُترك أمام لوحةٍ صامتة. ولا يُقال له «لم يُخصم شيء» من الرابط وحده.
         <div
           role="status"
           className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-bridge/40 bg-bridge/8 p-4 text-small"

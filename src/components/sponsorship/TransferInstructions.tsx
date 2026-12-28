@@ -183,7 +183,7 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
 
       {sponsorship.request && (
         <Suspense fallback={null}>
-          <RequestNote s={sponsorship} />
+          <RequestNote request={sponsorship.request} />
         </Suspense>
       )}
 

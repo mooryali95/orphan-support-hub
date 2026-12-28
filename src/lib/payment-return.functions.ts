@@ -82,7 +82,7 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
 
     return {
       state,
-      ...(state === "arrived" && request ? { request } : {}),
+      ...(request ? { request } : {}),
       childName: (sponsorship.orphans as { display_name?: string } | null)?.display_name ?? null,
       amount: row ? Number(row.amount) : null,
       currency: row?.currency ?? null,

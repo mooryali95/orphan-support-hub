@@ -3,7 +3,7 @@ import { codeFont, displayCode, isDemoCode } from "@/lib/demo-label";
 import { cn } from "@/lib/utils";
 import { DirIcon } from "@/components/ui/dir-icon";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Loader2, Printer } from "lucide-react";
 
 import { KahataynMark } from "@/components/brand/KahataynMark";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/format";
 import {
   handedOf,
+  monthsOf,
   monthState,
   refundOf,
   tellsTransfer,
@@ -30,6 +31,10 @@ import {
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
 import { TableScroll } from "@/components/ui/table-scroll";
+
+const RequestLine = lazy(() =>
+  import("@/components/sponsorship/RequestState").then((m) => ({ default: m.RequestLine })),
+);
 
 const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
   ar: {
@@ -135,10 +140,11 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
       </div>
     );
   }
-  const years = Array.from(new Set(l.months.map((m) => m.month.slice(0, 4))))
+  const all = monthsOf(l);
+  const years = Array.from(new Set(all.map((m) => m.month.slice(0, 4))))
     .sort()
     .reverse();
-  const months = l.months.filter((m) => m.month.startsWith(year) && !m.upcoming).reverse();
+  const months = all.filter((m) => m.month.startsWith(year) && !m.upcoming).reverse();
   const told = tellsTransfer(l);
   const paid = months.reduce((a, m) => a + Number(m.net ?? m.paid), 0);
   const returned = months.reduce((a, m) => a + (refundOf(m)?.back ?? 0), 0);
@@ -238,7 +244,13 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
             {months.length === 0 ? (
               <tr>
                 <td colSpan={4} className="py-6 text-center text-muted-foreground">
-                  {c.none}
+                  {l.request ? (
+                    <Suspense fallback={null}>
+                      <RequestLine request={l.request} />
+                    </Suspense>
+                  ) : (
+                    c.none
+                  )}
                 </td>
               </tr>
             ) : (

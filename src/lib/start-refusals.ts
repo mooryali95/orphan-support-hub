@@ -13,9 +13,9 @@ const COPY = defineCopy("lib/start-refusals", {
     rate_limited: "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل.",
     start_failed: "تعذّر بدء الدفع، حاول لاحقاً.",
     fx_changed: (amount: string, currency: string, asOf: string) =>
-      `تغيّر سعر الصرف منذ عرضنا لك المقابل. صار المقابل ≈ ${amount} ${currency} (سعر ${asOf}). راجع المبلغ ثم اضغط الدفع من جديد؛ لم يُخصم شيء.`,
+      `تغيّر سعر الصرف منذ عرضنا لك المقابل. صار المقابل ≈ ${amount} ${currency} (سعر ${asOf}). راجع المبلغ ثم اضغط الدفع من جديد.`,
     fx_expired:
-      "لم يعد سعر الصرف الذي عرضناه لك صالحاً، فلا نعرض مقابلاً بعملة بلدك الآن. راجع المبلغ بعملة الخصم ثم اضغط الدفع من جديد؛ لم يُخصم شيء.",
+      "لم يعد سعر الصرف الذي عرضناه لك صالحاً، فلا نعرض مقابلاً بعملة بلدك الآن. راجع المبلغ بعملة الخصم ثم اضغط الدفع من جديد.",
 
     // ورقة الدعم: دفع الضيف وصاحب الحساب
     method_unavailable:
@@ -113,9 +113,9 @@ const COPY = defineCopy("lib/start-refusals", {
     rate_limited: "Too many attempts in a short time. Try again in a little while.",
     start_failed: "The payment could not be started. Try again later.",
     fx_changed: (amount: string, currency: string, asOf: string) =>
-      `The exchange rate has changed since we showed you the equivalent. It is now ≈ ${amount} ${currency} (rate of ${asOf}). Check the amount, then press pay again; nothing was charged.`,
+      `The exchange rate has changed since we showed you the equivalent. It is now ≈ ${amount} ${currency} (rate of ${asOf}). Check the amount, then press pay again.`,
     fx_expired:
-      "The exchange rate we showed you is no longer valid, so we show no equivalent in your country's currency now. Check the amount in the charge currency, then press pay again; nothing was charged.",
+      "The exchange rate we showed you is no longer valid, so we show no equivalent in your country's currency now. Check the amount in the charge currency, then press pay again.",
 
     method_unavailable:
       "This payment method is no longer available for your country at this amount and currency. Choose a method shown here, or record your support as a pledge with your account.",

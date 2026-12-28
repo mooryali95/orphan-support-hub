@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
-import { Clock, FileText, Printer, ShieldCheck } from "lucide-react";
+import { Clock, FileText, Loader2, Printer, ShieldCheck } from "lucide-react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
 import { MomentCard } from "@/components/kit/MomentCard";
@@ -94,6 +94,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
       rejected: "لم تُعتمد رسالتك، حمايةً للطفل",
     } as Record<SponsorshipLedger["sponsorship"]["message_status"], string>,
     messageLabel: "رسالتك للطفل",
+    payNow: "ادفع الآن",
     payFailed: "تعذّر بدء الدفع",
     report: "التقرير السنوي للطباعة",
     statement: "سجلّ التبرّعات",
@@ -139,6 +140,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
       rejected: "Your message was not approved, to protect the child",
     } as Record<SponsorshipLedger["sponsorship"]["message_status"], string>,
     messageLabel: "Your message to the child",
+    payNow: "Pay now",
     payFailed: "Couldn't start the payment",
     report: "Printable yearly report",
     statement: "Record of donations",
@@ -195,6 +197,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
   /** يُدفع له الآن: لم يسبقه غيره ولم يصل تحويله (`my_requests`). */
   const payable = s ? mayPay(s) : l?.sponsorship.status === "pending_payment";
+  /** طلبٌ لم تبدأ به كفالة: جملةُ حاله وحدها، بلا شهورٍ ولا «دفعةٍ قادمة» بجانبها. */
+  const request = l?.request ?? s?.request;
   const pastDueMonth = usePastDue()[sponsorshipId] ?? null;
   const pay = useDataFn("sponsor.pay", startCheckout);
   const [paying, setPaying] = useState(false);
@@ -270,6 +274,19 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
     cancelEffectiveAt: s?.cancel_effective_at ?? null,
   });
   const statementYear = lead.statementYear;
+  const waiting = paying || (Boolean(s) && payable && !demo && !payPanel.loaded);
+  const payPanelOf = payable && s && !demo && (
+    <Suspense fallback={null}>
+      <LazyPayRoutePanel
+        audience="account"
+        amount={Number(s.amount) || 0}
+        currency={s.currency}
+        recurring={s.type === "monthly"}
+        onMethod={setPayChoice}
+        onState={setPayPanel}
+      />
+    </Suspense>
+  );
   const moment = momentsFor([l])[0];
   const tile =
     "flex min-h-11 flex-col rounded-2xl bg-card p-4 text-sm leading-7 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]";
@@ -285,9 +302,19 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         />
       )}
 
-      {s?.request && (
+      {request && (
         <Suspense fallback={<Skeleton className="h-20 rounded-2xl" />}>
-          <RequestNote s={s} />
+          <RequestNote request={request}>
+            {payable && (
+              <>
+                {payPanelOf}
+                <Button className="min-h-11" onClick={() => void onPay()} disabled={waiting}>
+                  {waiting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                  {c.payNow}
+                </Button>
+              </>
+            )}
+          </RequestNote>
         </Suspense>
       )}
       <JustResumed id={sponsorshipId} name={l.orphan.display_name} />
@@ -329,7 +356,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
             heading={<Name>{l.orphan.display_name}</Name>}
             seal={(draw) => <VerificationBadge orphanId={l.orphan.id} draw={draw} />}
           >
-            {!ends && (!s?.request || payable) && (
+            {!ends && (!request || payable) && (
               <Badge variant={sp.status === "active" ? "default" : "secondary"}>
                 {statusLabel(sp.status)}
               </Badge>
@@ -358,47 +385,49 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
       {!demo && s?.end_reason === "child_exit" && <ChildExitNote s={s} />}
 
       {/* ملفّ الكفالة يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ */}
-      <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
-        <a href="#child-updates" className={tile}>
-          <span className="text-xs text-muted-foreground">{c.leadMoment}</span>
-          <span className="font-semibold">
-            {lead.moment ? (
-              <>
-                <bdi>{c.leadMomentOf(lead.moment.period)}</bdi>
-                {lead.moment.published_at && (
-                  <span className="block text-xs font-normal text-muted-foreground tabular-nums">
-                    {formatDate(lead.moment.published_at, locale)}
-                  </span>
-                )}
-              </>
-            ) : (
-              <span className="font-normal text-muted-foreground">{c.leadMomentNone}</span>
-            )}
-          </span>
-        </a>
-        <p className={tile}>
-          <span className="text-xs text-muted-foreground">{c.leadNext}</span>
-          <span className="font-semibold tabular-nums">
-            {lead.next
-              ? c.next(money, formatDate(lead.next, locale))
-              : s && (ends || s.paused_until)
-                ? words(s)
-                : c.leadNextNone}
-          </span>
-        </p>
-        <Link
-          className={tile}
-          {...(demo
-            ? { to: trialRoute(`/try/statements/${statementYear}`) }
-            : { to: "/statements/$year", params: { year: String(statementYear) } })}
-        >
-          <span className="text-xs text-muted-foreground">{c.leadStatementHint}</span>
-          <span className="inline-flex items-center gap-1.5 font-semibold">
-            <FileText className="size-4" aria-hidden="true" />
-            {c.leadStatement(statementYear)}
-          </span>
-        </Link>
-      </nav>
+      {!request && (
+        <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
+          <a href="#child-updates" className={tile}>
+            <span className="text-xs text-muted-foreground">{c.leadMoment}</span>
+            <span className="font-semibold">
+              {lead.moment ? (
+                <>
+                  <bdi>{c.leadMomentOf(lead.moment.period)}</bdi>
+                  {lead.moment.published_at && (
+                    <span className="block text-xs font-normal text-muted-foreground tabular-nums">
+                      {formatDate(lead.moment.published_at, locale)}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="font-normal text-muted-foreground">{c.leadMomentNone}</span>
+              )}
+            </span>
+          </a>
+          <p className={tile}>
+            <span className="text-xs text-muted-foreground">{c.leadNext}</span>
+            <span className="font-semibold tabular-nums">
+              {lead.next
+                ? c.next(money, formatDate(lead.next, locale))
+                : s && (ends || s.paused_until)
+                  ? words(s)
+                  : c.leadNextNone}
+            </span>
+          </p>
+          <Link
+            className={tile}
+            {...(demo
+              ? { to: trialRoute(`/try/statements/${statementYear}`) }
+              : { to: "/statements/$year", params: { year: String(statementYear) } })}
+          >
+            <span className="text-xs text-muted-foreground">{c.leadStatementHint}</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <FileText className="size-4" aria-hidden="true" />
+              {c.leadStatement(statementYear)}
+            </span>
+          </Link>
+        </nav>
+      )}
 
       {verification?.level === "under_review" && (
         <p
@@ -410,8 +439,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         </p>
       )}
 
-      <div className={cn("grid gap-3", told && "sm:grid-cols-2")}>
-        {told && (
+      <div className={cn("grid gap-3", told && !request && "sm:grid-cols-2")}>
+        {told && !request && (
           <p className="rounded-2xl bg-card p-4 text-sm leading-7 font-semibold tabular-nums shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
             {share.paid === 0
               ? c.evidenceNone
@@ -438,28 +467,19 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
       {moment && <MomentCard moment={moment} sample={demo} />}
 
-      {payable && s && !demo && (
-        <Suspense fallback={null}>
-          <LazyPayRoutePanel
-            audience="account"
-            amount={Number(s.amount) || 0}
-            currency={s.currency}
-            recurring={s.type === "monthly"}
-            onMethod={setPayChoice}
-            onState={setPayPanel}
-          />
-        </Suspense>
-      )}
+      {!request && payPanelOf}
 
       {/* 2. خطّ الرحلة الموحّد */}
-      <SponsorshipJourney
-        ledger={l}
-        reports={reports}
-        learned={learnedByMonth(qualification)}
-        onPay={payable ? onPay : undefined}
-        paying={paying || (Boolean(s) && payable && !demo && !payPanel.loaded)}
-        pastDueMonth={pastDueMonth}
-      />
+      {!request && (
+        <SponsorshipJourney
+          ledger={l}
+          reports={reports}
+          learned={learnedByMonth(qualification)}
+          onPay={payable ? onPay : undefined}
+          paying={waiting}
+          pastDueMonth={pastDueMonth}
+        />
+      )}
 
       {/* تحديثات الطفل المعتمدة: صورٌ ومقاطع وملاحظات، شهراً شهراً */}
       <div id="child-updates" className="scroll-mt-24">
@@ -490,7 +510,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
       {/* 5. روابط */}
       <nav aria-label={c.actionsNav} className="flex flex-wrap gap-2 border-t border-border pt-6">
-        {(!demo || TRIAL_ENABLED) && (
+        {!request && (!demo || TRIAL_ENABLED) && (
           <Button asChild variant="outline" className="min-h-11">
             <Link
               {...(demo

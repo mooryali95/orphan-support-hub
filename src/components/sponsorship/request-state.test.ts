@@ -1,19 +1,35 @@
 /**
  * طلبٌ لم تبدأ به كفالة: حالٌ واحدة بجملةٍ واحدة على كلّ شاشةٍ يفتحها صاحبه، وزرّ الدفع لمن يُدفع له وحده.
  * وعلى صفحة الطفل يُقال قبل المبلغ من يحجزه الآن وإلى أين يذهب.
+ *
+ * تُرسم هنا الصفحات كاملةً لا أجزاؤها، في كلّ حالٍ وبالعربية والإنجليزية: قولان في صفحةٍ واحدة يخالف
+ * أحدهما الآخر لا يظهران في جزءٍ وحده. ولا تقول صفحةٌ «لم يُخصم منك شيء» في أيّ حال: ربّما وصل المال بعدها.
  */
-import { createElement, type ReactNode } from "react";
+import { createElement, type ComponentType, type ReactNode } from "react";
 import { prerender } from "react-dom/static";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
+import { Dialog } from "@/components/ui/dialog";
 import type { ChildOffer } from "@/lib/child-offer.functions";
+import type { LedgerMonth, SponsorshipLedger } from "@/lib/ledger.functions";
+import { LocaleProvider, type Locale } from "@/lib/locale";
+import { paymentReturnState } from "@/lib/payment-return";
 import type { MyRequest, MySponsorship } from "@/lib/sponsorships.functions";
 
+const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown> }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to }: { children: ReactNode; to?: string }) =>
     createElement("a", { href: to }, children),
   useRouterState: () => "/try",
+  useNavigate: () => () => undefined,
+  useRouter: () => ({}),
+  createFileRoute: () => (options: Record<string, unknown>) => ({
+    ...options,
+    useSearch: () => nav.search,
+    useNavigate: () => () => undefined,
+    useRouteContext: () => ({}),
+  }),
 }));
 vi.mock("@tanstack/react-start", () => ({
   useServerFn: (fn: unknown) => fn,
@@ -30,14 +46,23 @@ vi.mock("@tanstack/react-start", () => ({
   }),
 }));
 vi.mock("@/components/profile/OrphanProfilePanel", () => ({ OrphanProfilePanel: () => null }));
+vi.mock("@/components/shell/DashboardShell", () => ({
+  DashboardShell: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 
 const { SponsorActions } = await import("./SponsorActions");
+const { SponsorToday } = await import("./SponsorToday");
 const { ManageSponsorship } = await import("./ManageSponsorship");
+const { SponsorshipChildPage } = await import("./SponsorshipChildPage");
+const { SponsorshipReport } = await import("./SponsorshipReport");
 const { TransferInstructions } = await import("./TransferInstructions");
-const { MyChildrenNow } = await import("@/components/impact/MyChildrenNow");
+const { CancelForm } = await import("./SponsorshipControls");
+const { PaymentReturnView } = await import("@/components/payment/PaymentReturnView");
 const { PendingPaymentBar } = await import("@/components/support/PendingPaymentBar");
 const { OfferNote, offerNote } = await import("./ChildOffer");
+const { Route } = await import("@/routes/_authenticated/dashboard");
+const Impact = (Route as unknown as { component: ComponentType }).component;
 
 const ID = "11111111-1111-4111-8111-111111111111";
 type State = MyRequest["state"];
@@ -54,17 +79,17 @@ const REQUESTS: Record<State, MyRequest> = {
   ended: { id: ID, state: "ended" },
 };
 const CLOSED: State[] = ["returning", "returned", "ended"];
-const SAYS: Record<State, RegExp> = {
-  may_pay: /محفوظٌ حتى/,
-  taken: /سبقك كافلٌ/,
-  too_big: /60(?!.*سبقك)/s,
-  review: /قيد التحقّق/,
-  not_open: /لم يُفتح التحصيل/,
-  recorded: /وصل تحويلك/,
-  checking: /75[.,٫]50.*لا تدفع مرّةً أخرى/s,
-  returning: /سنرده إليك/,
-  returned: /رُدّ إليك/,
-  ended: /أُغلق هذا الطلب/,
+const SAYS: Record<State, Record<"ar" | "en", RegExp>> = {
+  may_pay: { ar: /محفوظٌ حتى/, en: /place is kept until/ },
+  taken: { ar: /سبقك كافلٌ/, en: /Another sponsor reached this child first/ },
+  too_big: { ar: /60.*أكبر منه/s, en: /60.*your request is larger/s },
+  review: { ar: /قيد التحقّق الآن/, en: /is being verified now/ },
+  not_open: { ar: /لم يُفتح التحصيل/, en: /Payments are not open/ },
+  recorded: { ar: /وصل تحويلك/, en: /Your transfer arrived/ },
+  checking: { ar: /75[.,٫]50.*لا تدفع مرّةً أخرى/s, en: /75\.50.*do not pay again/s },
+  returning: { ar: /سنرده إليك/, en: /We will return it to you/ },
+  returned: { ar: /رُدّ إليك/, en: /was returned to you/ },
+  ended: { ar: /أُغلق هذا الطلب/, en: /This request was closed/ },
 };
 
 const mine = (state: State): MySponsorship =>
@@ -83,49 +108,221 @@ const mine = (state: State): MySponsorship =>
     request: REQUESTS[state],
   }) as MySponsorship;
 
-async function text(node: ReactNode, s?: MySponsorship) {
+/** السجلّ كما تعيده القاعدة: صفُّ دفعة الطلب «متعثّر» أو «معلّق» ولو وصل مالُه، والحالُ بجانبه. */
+const month = (over: Partial<LedgerMonth>): LedgerMonth => ({
+  month: "2026-12",
+  upcoming: false,
+  due: 100,
+  paid: 0,
+  payment_status: "failed",
+  delivery_status: null,
+  delivered_at: null,
+  receipt: null,
+  payments: [],
+  ...over,
+});
+const ledger = (
+  s: MySponsorship,
+  months: LedgerMonth[],
+  request: MyRequest | null,
+): SponsorshipLedger => ({
+  country_open: false,
+  request,
+  sponsorship: {
+    id: ID,
+    amount: 100,
+    currency: "USD",
+    status: s.status,
+    type: s.type,
+    started_at: s.started_at,
+    next_charge_at: null,
+    is_anonymous: false,
+    message: null,
+    message_status: "none",
+    created_at: s.created_at,
+  },
+  orphan: { id: ID, code: "C-7", display_name: "سلمى", country: "Sudan", age_band: "6-9" },
+  months,
+  totals: {
+    paid: months.reduce((a, m) => a + m.paid, 0),
+    months_paid: months.filter((m) => m.paid > 0).length,
+    months_delivered: 0,
+  },
+});
+
+async function text(
+  node: ReactNode,
+  s?: MySponsorship,
+  locale: Locale = "ar",
+  more: (qc: QueryClient) => void = () => undefined,
+) {
   const qc = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
   if (s) qc.setQueryData(["my-sponsorships"], { sponsorships: [s], error: null });
   qc.setQueryData(["payment-mode"], { online: true, onHold: false });
-  const { prelude } = await prerender(createElement(QueryClientProvider, { client: qc }, node));
+  more(qc);
+  const { prelude } = await prerender(
+    createElement(
+      QueryClientProvider,
+      { client: qc },
+      createElement(LocaleProvider, { locale, children: node }),
+    ),
+  );
   const html = await new Response(prelude as unknown as ReadableStream).text();
   return html
     .replace(/<!--.*?-->/gs, "")
+    .replace(/<(script|style|template)\b.*?<\/\1>/gs, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
 }
-const PAY = /أكمل الدفع|ادفع الآن|حوّل مبلغ/;
+const PAY =
+  /أكمل الدفع|ادفع الآن|حوّل مبلغ|Complete payment|Complete the payment|Pay now|Transfer .* to the platform/;
+/** ما لا يُقال في أيّ حال: ربّما وصل المال، أو يصل بعد لحظة */
+const NOTHING =
+  /لم يُدفع شيء|لم يُخصم|لم نحصّل|لا شيء خُصم|[Nn]othing (was|has been|more was) (charged|paid)|(not|never) been charged/;
+/** وما لا يُقال لمن لم تبدأ كفالته */
+const BEGUN =
+  /في كفالتك منذ|بدأ عطاؤك|تعذّر الدفع|تعذّرت دفعة|لم يكتمل دفع|Payment failed|This month's payment|In your care since|has begun/i;
 
-describe("طلبٌ لم يبدأ: الجملة نفسها أينما فتحه", () => {
-  for (const state of Object.keys(REQUESTS) as State[]) {
-    it(state, async () => {
-      const s = mine(state);
-      const list = createElement(CLOSED.includes(state) ? MyChildrenNow : SponsorActions, {
-        list: [s],
+/** كلّ صفحةٍ يفتحها صاحب الطلب، بالبيانات التي تعيدها القاعدة لهذه الحال. */
+async function screensOf(state: State, locale: "ar" | "en", row: string) {
+  const s = mine(state);
+  // المالُ الذي عاد كان دفعةً مقيَّدة أو بنداً لم يُقيَّد: يُجرّب صفُّه «متعثّراً» و«مدفوعاً»
+  const paid = row === "paid" ? 100 : 0;
+  const months = [month({ payment_status: row as LedgerMonth["payment_status"], paid })];
+  const l = ledger(s, months, REQUESTS[state]);
+  const back = {
+    state: paymentReturnState(
+      { status: row, created_at: new Date().toISOString() },
+      Date.now(),
+      REQUESTS[state],
+    ),
+    childName: "سلمى",
+    amount: 100,
+    currency: "USD",
+    reference: "ABCD1234",
+    request: REQUESTS[state],
+  };
+  const fill = (qc: QueryClient) => {
+    qc.setQueryData(["ledger", ID], { ok: true, ledger: l });
+    qc.setQueryData(["payment-return", ID], back);
+  };
+  const page = (c: ComponentType<{ sponsorshipId: string }>) =>
+    text(createElement(c, { sponsorshipId: ID }), s, locale, fill);
+  nav.search = {};
+  const impact = await text(createElement(Impact), s, locale, fill);
+  nav.search = { payment: "cancelled" };
+  const cameBack = await text(createElement(Impact), s, locale, fill);
+  return {
+    impact,
+    cameBack,
+    today: await text(createElement(SponsorToday), s, locale, fill),
+    sponsorship: await page(SponsorshipChildPage),
+    manage: await page(ManageSponsorship),
+    transfer: await page(TransferInstructions),
+    report: await page(SponsorshipReport),
+    return: await text(
+      createElement(PaymentReturnView, { sponsorshipId: ID, nextTo: "/dashboard" }),
+      s,
+      locale,
+      fill,
+    ),
+  };
+}
+
+describe("طلبٌ لم يبدأ: الجملة نفسها أينما فتحه، وبلغته", () => {
+  for (const locale of ["ar", "en"] as const)
+    for (const state of Object.keys(REQUESTS) as State[]) {
+      it(`${state} ${locale}`, async () => {
+        const rows = ["returning", "returned"].includes(state) ? ["failed", "paid"] : ["failed"];
+        for (const row of rows) {
+          const screens = await screensOf(state, locale, row);
+          for (const [name, t] of Object.entries(screens)) {
+            const where = `${name} ${row}`;
+            expect(t, where).toMatch(SAYS[state][locale]);
+            expect(t, where).not.toMatch(NOTHING);
+            expect(t, where).not.toMatch(BEGUN);
+            // زرّ الدفع وخطوات التحويل لمن يُدفع له وحده
+            if (state !== "may_pay") expect(t, where).not.toMatch(PAY);
+          }
+          if (state === "may_pay")
+            for (const name of ["impact", "today", "sponsorship", "transfer", "return"] as const)
+              expect(screens[name], name).toMatch(PAY);
+        }
+        const bar = await text(createElement(PendingPaymentBar), mine(state), locale);
+        expect(PAY.test(bar)).toBe(state === "may_pay");
+        if (CLOSED.includes(state)) return;
+        const cancel = await text(
+          createElement(Dialog, {
+            open: true,
+            children: createElement(CancelForm, {
+              s: mine(state),
+              name: "سلمى",
+              card: false,
+              onAlternative: () => undefined,
+              onDone: async () => undefined,
+            }),
+          }),
+          mine(state),
+          locale,
+        );
+        expect(cancel).toMatch(locale === "ar" ? /يُلغى الطلب الآن/ : /request is cancelled now/);
+        expect(cancel).not.toMatch(NOTHING);
       });
-      const screens = {
-        impact: await text(list, s),
-        manage: await text(createElement(ManageSponsorship, { sponsorshipId: ID }), s),
-        transfer: await text(createElement(TransferInstructions, { sponsorshipId: ID }), s),
-      };
-      for (const [name, t] of Object.entries(screens)) {
-        expect(t, name).toMatch(SAYS[state]);
-        // وصل منه مال: لا يقرأ في مكانٍ «لم يُدفع شيء» ولا «لم يُخصم منك شيء»
-        if (["recorded", "checking", "returning", "returned"].includes(state))
-          expect(t, name).not.toMatch(/لم يُدفع شيء|لم يُخصم منك شيء/);
-        // زرّ الدفع وخطوات التحويل لمن يُدفع له وحده
-        if (state !== "may_pay") expect(t, name).not.toMatch(PAY);
+    }
+
+  it("وكفالةٌ جارية وصل لشهرٍ منها مالٌ لم يُقيَّد: شهرُها يقول ما وصل، لا «تعذّر الدفع»", async () => {
+    const s = {
+      ...mine("ended"),
+      status: "active",
+      started_at: "2026-11-20T00:00:00Z",
+      request: undefined,
+    } as unknown as MySponsorship;
+    const says = {
+      ar: { checking: /بغير عملة كفالتك ونراجعه/, returning: /سنرده إليك/, returned: /ورُدّ إليك/ },
+      en: {
+        checking: /different currency from your sponsorship/,
+        returning: /We will return it to you/,
+        returned: /was returned to you/,
+      },
+    };
+    for (const locale of ["ar", "en"] as const)
+      for (const state of ["checking", "returning", "returned"] as const) {
+        const l = ledger(
+          s,
+          [
+            month({ arrived: [{ state, amount: 100, currency: "USD" }] }),
+            month({ month: "2026-11", paid: 100, payment_status: "paid" }),
+          ],
+          null,
+        );
+        const fill = (qc: QueryClient) => qc.setQueryData(["ledger", ID], { ok: true, ledger: l });
+        nav.search = {};
+        const screens = {
+          impact: await text(createElement(Impact), s, locale, fill),
+          sponsorship: await text(
+            createElement(SponsorshipChildPage, { sponsorshipId: ID }),
+            s,
+            locale,
+            fill,
+          ),
+          report: await text(
+            createElement(SponsorshipReport, { sponsorshipId: ID }),
+            s,
+            locale,
+            fill,
+          ),
+        };
+        for (const [name, t] of Object.entries(screens)) {
+          expect(t, `${name} ${state}`).toMatch(says[locale][state]);
+          expect(t, `${name} ${state}`).not.toMatch(NOTHING);
+          expect(t, `${name} ${state}`).not.toMatch(
+            /تعذّر الدفع|تعذّرت دفعة|لم يكتمل دفع|Payment failed|did not go through/,
+          );
+        }
       }
-      if (state === "may_pay") {
-        expect(screens.impact).toMatch(PAY);
-        expect(screens.transfer).toMatch(PAY);
-      }
-      const bar = await text(createElement(PendingPaymentBar), s);
-      expect(PAY.test(bar)).toBe(state === "may_pay");
-    });
-  }
+  });
 
   it("ما لا إجراء فيه بيده لا يُعدّ عليه في «يحتاج إجراءك»", async () => {
     for (const state of ["review", "not_open", "recorded", "checking"] as const)

@@ -3,7 +3,7 @@ import type { MyRequest } from "@/lib/sponsorships.functions";
 
 /**
  * حال العودة من بوابة الدفع كما تُعرض للكافل: أربع حالات، وخامسةٌ لمالٍ وصل ولم تبدأ به كفالة
- * (`arrived`): سبقه غيره إلى الطفل، أو ألغى طلبه، أو وصل بغير عملته.
+ * (`arrived`): سبقه غيره إلى الطفل، أو ألغى طلبه، أو وصل بغير عملته، أو نراجع تحويله.
  *
  * تُحسب من صفّ الدفعة كما قرأه الخادم، لا من معاملات الرابط: رابط العودة يمكن أن يُكتب
  * باليد، فلا يقول «نجح» إلا القيد المسجّل.
@@ -24,7 +24,7 @@ export type PaymentReturn = {
   cadence?: "monthly" | "one_time" | null;
   /** عمّن أُعطيت هذه الكفالة، كما اختار صاحبها: صلةٌ بلا اسم. */
   dedication?: GiftRelation | null;
-  /** حين `arrived`: أين صار ما وصل، بجملة `RequestLine`. */
+  /** ما لم تبدأ به كفالة بعد: حالُ الطلب بجملة `RequestLine`، وهي نفسها في كلّ شاشة. */
   request?: MyRequest;
 };
 
@@ -36,8 +36,9 @@ export function paymentReturnState(
   now: number = Date.now(),
   request?: Pick<MyRequest, "state">,
 ): PaymentReturnState {
-  // مالُه عندنا أو عاد إليه: لا يُقال «بدأت» ولا «لم يُخصم منك شيء» مهما كان صفّ دفعته.
-  if (request && ["checking", "returning", "returned"].includes(request.state)) return "arrived";
+  // مالُه عندنا أو عاد إليه: لا يُقال «بدأت» ولا «لم تكتمل» مهما كان صفّ دفعته.
+  if (request && ["recorded", "checking", "returning", "returned"].includes(request.state))
+    return "arrived";
   if (!row) return "expired";
   if (row.status === "paid") return "success";
   if (row.status === "pending") {

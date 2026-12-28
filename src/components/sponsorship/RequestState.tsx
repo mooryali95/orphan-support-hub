@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
 import { Name } from "@/components/kit/Name";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshipLink";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { hasBegun } from "@/lib/my-impact";
 import { REQUEST_WITH_US } from "@/lib/sponsor-center";
 import type { MyRequest, MySponsorship } from "@/lib/sponsorships.functions";
 
@@ -101,16 +103,24 @@ export function OtherChildren({ className }: { className?: string }) {
 }
 
 /** الجملة نفسها في صفحة الكفالة والتحويل والإدارة، ومعها الطريق حين لا يبقى لهذا الطفل طريق. */
-export default function RequestNote({ s }: { s: Pick<MySponsorship, "status" | "request"> }) {
+export default function RequestNote({
+  request,
+  children,
+}: {
+  request: MyRequest;
+  /** زرّ ما تطلبه الجملة، حيث يُدفع من الصفحة نفسها */
+  children?: ReactNode;
+}) {
   const say = useRequestWords();
   return (
     <div
       role="status"
-      data-request-state={s.request?.state}
+      data-request-state={request.state}
       className="space-y-3 rounded-2xl border border-border bg-card p-4 text-small leading-7"
     >
-      <p>{say(s.request)}</p>
-      {s.request?.state === "taken" && <OtherChildren />}
+      <p>{say(request)}</p>
+      {request.state === "taken" && <OtherChildren />}
+      {children}
     </div>
   );
 }
@@ -118,9 +128,7 @@ export default function RequestNote({ s }: { s: Pick<MySponsorship, "status" | "
 /** طلباتٌ لا إجراء فيها بيد صاحبها الآن: تُقال ولا تُعدّ عليه في «يحتاج إجراءك». */
 export function QuietRequests({ list }: { list: readonly MySponsorship[] }) {
   const say = useRequestWords();
-  const quiet = list.filter(
-    (s) => s.status === "pending_payment" && REQUEST_WITH_US.has(s.request?.state),
-  );
+  const quiet = list.filter((s) => !hasBegun(s) && REQUEST_WITH_US.has(s.request?.state));
   if (quiet.length === 0) return null;
   return (
     <ul className="mt-3 space-y-2">

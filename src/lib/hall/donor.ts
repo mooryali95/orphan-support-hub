@@ -11,6 +11,7 @@
  */
 import { resolveCountry } from "@/lib/countries";
 import {
+  hasBegun,
   impactPercent,
   impactStats,
   myImpact,
@@ -59,9 +60,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export function donorOrphanIds(list: readonly MySponsorship[]): string[] {
   return [
     ...new Set(
-      list.flatMap((s) =>
-        s.orphan && s.status !== "pending_payment" && UUID.test(s.orphan.id) ? [s.orphan.id] : [],
-      ),
+      list.flatMap((s) => (s.orphan && hasBegun(s) && UUID.test(s.orphan.id) ? [s.orphan.id] : [])),
     ),
   ];
 }

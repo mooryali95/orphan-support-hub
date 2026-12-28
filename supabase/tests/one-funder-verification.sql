@@ -356,5 +356,47 @@ BEGIN
   PERFORM pg_temp.need(_in, 'مالٌ وصل ولا يظهر في صندوق القرارات');
   RAISE NOTICE 'PASS — ما سُجّل من مالٍ أوّلُ القائمة وفي الصندوق وإن أُغلق طلبه';
 END $$;
+-- ١٤) صفحةٌ واحدة لا تقول شيئين: السجلّ يحمل حال الطلب نفسَها، وشهرٌ وصل فيه مالٌ لم يُقيَّد يحمل قدره وأين صار.
+CREATE FUNCTION pg_temp.ledger_of(_who TEXT, _s UUID) RETURNS jsonb LANGUAGE sql AS $$ SELECT pg_temp.fo_as(pg_temp.who(_who), format('sponsorship_ledger(%L)', _s)) $$;
+CREATE FUNCTION pg_temp.one_voice(_who TEXT, _s UUID, _state TEXT) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _r JSONB := pg_temp.state_of(_who, _s); _l JSONB := pg_temp.ledger_of(_who, _s);
+BEGIN PERFORM pg_temp.need(_r->>'state' = _state AND _l->'request' = _r, 'السجلّ وحالُ الطلب مختلفان في ' || _state, _r::text || ' / ' || COALESCE(_l->>'request', '-')); END $$;
+DO $$
+DECLARE _c UUID := pg_temp.child('v1'); _a UUID; _b UUID; _l JSONB; _m JSONB; _i UUID;
+BEGIN
+  -- صفحةٌ انتهت مدّتها فأُغلق صفّها، وسبقه غيرُه، ثم دُفعت: صفُّه «متعثّر» ومالُه عندنا.
+  _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.one_voice('ali', _a, 'may_pay');
+  PERFORM pg_temp.fo_open(_a, 'card'); PERFORM pg_temp.fo_pass('25 hours');
+  _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_b, 'card'); PERFORM pg_temp.fo_card(_b, 'p15b');
+  PERFORM pg_temp.one_voice('ali', _a, 'taken');
+  PERFORM pg_temp.fo_card(_a, 'p15a');
+  PERFORM pg_temp.need((SELECT count(*) = 1 AND bool_and(status = 'failed') FROM public.sponsorship_payments WHERE sponsorship_id = _a), 'الحالة المفحوصة لم تقع');
+  PERFORM pg_temp.one_voice('ali', _a, 'returning');
+  -- وخصمان على الطلب نفسه: يُقال ما وصل كلُّه، لا آخره.
+  PERFORM pg_temp.fo_card(_a, 'p15a2');
+  PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 200, 'وصل خصمان وقيل واحد', pg_temp.state_of('ali', _a)::text);
+  UPDATE public.money_issues SET status = 'resolved', resolved_at = now() WHERE sponsorship_id = _a;
+  PERFORM pg_temp.one_voice('ali', _a, 'returned');
+  -- ألغى طلبه وصفحتُه مفتوحة ثم دفعها.
+  _c := pg_temp.child('v2'); _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
+  PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_cancel_sponsorship(%L)', _a));
+  PERFORM pg_temp.one_voice('ali', _a, 'ended');
+  PERFORM pg_temp.fo_card(_a, 'p16'); PERFORM pg_temp.one_voice('ali', _a, 'returning');
+  -- وكفالةٌ جارية لا طلب لها. رُفض خصمُ شهرها ثم انتهت ثم وصل: شهرُه المتعثّر يحمل ما وصل، لا «لم يُخصم».
+  _c := pg_temp.child('v3'); _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
+  PERFORM pg_temp.fo_card(_a, 'p17', now() - interval '40 days');
+  PERFORM pg_temp.need(NOT pg_temp.ledger_of('ali', _a) ? 'request' OR pg_temp.ledger_of('ali', _a)->'request' = 'null', 'كفالةٌ بدأت ويقال إنها طلب');
+  PERFORM public.record_provider_failure(_a, 'fake', 'ev-f17', 'p17f', 'sub-' || _a, 100, 'USD', 'declined', now() - interval '5 days', NULL, now() - interval '5 days');
+  _m := (SELECT x FROM jsonb_array_elements(pg_temp.ledger_of('ali', _a)->'months') x WHERE x->>'payment_status' = 'failed');
+  PERFORM pg_temp.need(_m IS NOT NULL AND _m->>'arrived' IS NULL, 'شهرٌ متعثّر لم يصل فيه شيء', _m::text);
+  UPDATE public.sponsorships SET status = 'cancelled', ended_at = now() - interval '1 day', end_reason = 'child_exit' WHERE id = _a;
+  PERFORM public.record_provider_charge(_a, 'fake', 'ev-l17', 'p17l', NULL, 'sub-' || _a, 100, 'USD', now(), now() - interval '5 days');
+  _m := (SELECT x FROM jsonb_array_elements(pg_temp.ledger_of('ali', _a)->'months') x WHERE x->>'payment_status' = 'failed');
+  PERFORM pg_temp.need(_m->'arrived' @> '[{"state": "returning", "currency": "USD"}]' AND (_m->'arrived'->0->>'amount')::numeric = 100, 'وصل مالُ شهرٍ ويقول سجلُّه إنه لم يُدفع وحده', _m::text);
+  -- ولا نصَّ في القاعدة يقول عن دفعةٍ إنه لم يُخصم منها شيء.
+  PERFORM pg_temp.need(NOT EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prokind = 'f'
+    AND regexp_replace(prosrc, '--[^\n]*', '', 'g') ~ 'لم (يُخصم|يُدفع شيء|نحصّل|نخصم)'), 'نصٌّ يقول «لم يُخصم منك شيء»');
+  RAISE NOTICE 'PASS — السجلّ وحالُ الطلب مصدرٌ واحد، وما وصل ولم يُقيَّد يُقال قدرُه وأين صار';
+END $$;
 DO $$ BEGIN RAISE NOTICE '── جميع فحوص الكافل الواحد اجتازت ──'; END $$;
 ROLLBACK;

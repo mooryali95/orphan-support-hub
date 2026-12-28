@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9425,
+ "count": 9424,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -34398,10 +34398,10 @@
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.loadError": {
-   "en": "Could not read the payment status. Nothing was charged because of this page.",
-   "ar": "تعذّرت قراءة حال الدفعة. لم يُخصم شيءٌ بسبب هذه الصفحة.",
+   "en": "Could not read the payment status. Try again shortly.",
+   "ar": "تعذّرت قراءة حال الدفعة. أعد المحاولة بعد قليل.",
    "kind": "text",
-   "hash": "e6ff76cc41ec",
+   "hash": "a556ae50538b",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.loading": {
@@ -34512,10 +34512,10 @@
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.expired.text": {
-   "en": "We found no open payment for this sponsorship, or its time ran out. Start the payment again if you wish.",
-   "ar": "لم نجد دفعةً قائمة لهذه الكفالة، أو انتهت مهلتها. ابدأ الدفع من جديد إن أردت.",
+   "en": "We found no open payment for this sponsorship, or its time ran out. If you were charged, it will show here.",
+   "ar": "لم نجد دفعةً قائمة لهذه الكفالة، أو انتهت مهلتها. وإن خُصم منك مبلغ فسيظهر هنا.",
    "kind": "text",
-   "hash": "a88f603d5aed",
+   "hash": "32c0dfc8562f",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.expired.title": {
@@ -34540,10 +34540,10 @@
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.failed.text": {
-   "en": "The gateway declined or cancelled the payment. Your sponsorship is saved and waits for payment, and nothing was charged.",
-   "ar": "رفضت البوابة الدفعة أو أُلغيت. كفالتك محفوظة تنتظر الدفع، ولم يُخصم منك شيء.",
+   "en": "If you were charged, it will show here.",
+   "ar": "إن خُصم منك مبلغ فسيظهر هنا.",
    "kind": "text",
-   "hash": "d727a17db506",
+   "hash": "6ea19b86b3b3",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.failed.title": {
@@ -36075,10 +36075,10 @@
    "file": "src/components/sponsorship/ChargeStop.tsx"
   },
   "components/sponsorship/ChargeStop.refused.try_later": {
-   "en": "This could not be done now, and nothing was charged. Try again shortly.",
-   "ar": "تعذّر ذلك الآن، ولم يُخصم منك شيء. حاول بعد قليل.",
+   "en": "This could not be done now. Try again shortly.",
+   "ar": "تعذّر ذلك الآن. حاول بعد قليل.",
    "kind": "text",
-   "hash": "4c9607be66dc",
+   "hash": "9502e7473842",
    "file": "src/components/sponsorship/ChargeStop.tsx"
   },
   "components/sponsorship/ChargeStop.released.text": {
@@ -36553,13 +36553,6 @@
    "hash": "c3f6264664ef",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
-  "components/sponsorship/ManageSponsorship.cancel.whatArrived": {
-   "en": "The request is cancelled now, and what reached us from you for it is returned to you.",
-   "ar": "يُلغى الطلب فوراً، وما وصلنا منك له نردّه إليك.",
-   "kind": "text",
-   "hash": "578eb001ea29",
-   "file": "src/components/sponsorship/ManageSponsorship.tsx"
-  },
   "components/sponsorship/ManageSponsorship.cancel.whatOnly": {
    "en": "It doesn't end at once: it stays ongoing until the last month you paid, then ends.",
    "ar": "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي.",
@@ -36568,10 +36561,10 @@
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorship.cancel.whatPending": {
-   "en": "Nothing has been paid yet, so the request is cancelled now and no transfer is asked of you.",
-   "ar": "لم يُدفع شيءٌ بعد، فيُلغى الطلب فوراً ولا يُطلب منك تحويل.",
+   "en": "The request is cancelled now, and anything that reaches us from you for it is returned to you.",
+   "ar": "يُلغى الطلب فوراً، وما يصلنا منك له نردّه إليك.",
    "kind": "text",
-   "hash": "524eea80834d",
+   "hash": "76867c2add0d",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorship.cancel.whatStopped": {
@@ -37702,6 +37695,13 @@
    "hash": "17ca468ad6f3",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
+  "components/sponsorship/SponsorshipChildPage.payNow": {
+   "en": "Pay now",
+   "ar": "ادفع الآن",
+   "kind": "text",
+   "hash": "8a5c47f83d3d",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
   "components/sponsorship/SponsorshipChildPage.report": {
    "en": "Printable yearly report",
    "ar": "التقرير السنوي للطباعة",
@@ -37871,13 +37871,6 @@
    "hash": "9721f2232cb4",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
-  "components/sponsorship/SponsorshipControls.cancel.leadArrived": {
-   "en": "The request is cancelled now, and what reached us from you for it is returned to you.",
-   "ar": "يُلغى الطلب الآن، وما وصلنا منك له نردّه إليك.",
-   "kind": "text",
-   "hash": "89793ff6f8d7",
-   "file": "src/components/sponsorship/SponsorshipControls.tsx"
-  },
   "components/sponsorship/SponsorshipControls.cancel.leadOnly": {
    "en": "{0} a month. The sponsorship does not end at once: it continues until the end of the month you paid for, then it ends.",
    "ar": "{0} شهرياً. لا تنتهي الكفالة فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته، ثم تنتهي.",
@@ -37887,10 +37880,10 @@
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.cancel.leadPending": {
-   "en": "Nothing has been paid yet, so the request is cancelled now and no transfer is expected from you.",
-   "ar": "لم يُدفع شيءٌ بعد، فيُلغى الطلب الآن ولا يُطلب منك تحويل.",
+   "en": "The request is cancelled now, and anything that reaches us from you for it is returned to you.",
+   "ar": "يُلغى الطلب الآن، وما يصلنا منك له نردّه إليك.",
    "kind": "text",
-   "hash": "f03e056684ef",
+   "hash": "6fde9af83522",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.cancel.leadStopped": {
@@ -38204,10 +38197,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.failedHint": {
-   "en": "This month's payment did not go through, and nothing was charged for it.",
-   "ar": "لم يكتمل دفع هذا الشهر، ولم يُخصم منك شيء عنه.",
+   "en": "This month's payment did not go through. If you were charged for it, it will show here.",
+   "ar": "لم يكتمل دفع هذا الشهر. وإن خُصم منك عنه مبلغ فسيظهر هنا.",
    "kind": "text",
-   "hash": "87d555b9cb78",
+   "hash": "e86140b6ace4",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.firstDelivered": {
@@ -52033,18 +52026,18 @@
    "file": "src/lib/start-refusals.ts"
   },
   "lib/start-refusals.fx_changed": {
-   "en": "The exchange rate has changed since we showed you the equivalent. It is now ≈ {0} {1} (rate of {2}). Check the amount, then press pay again; nothing was charged.",
-   "ar": "تغيّر سعر الصرف منذ عرضنا لك المقابل. صار المقابل ≈ {0} {1} (سعر {2}). راجع المبلغ ثم اضغط الدفع من جديد؛ لم يُخصم شيء.",
+   "en": "The exchange rate has changed since we showed you the equivalent. It is now ≈ {0} {1} (rate of {2}). Check the amount, then press pay again.",
+   "ar": "تغيّر سعر الصرف منذ عرضنا لك المقابل. صار المقابل ≈ {0} {1} (سعر {2}). راجع المبلغ ثم اضغط الدفع من جديد.",
    "kind": "template",
    "params": 3,
-   "hash": "9d18a21fd486",
+   "hash": "a592eb73dca9",
    "file": "src/lib/start-refusals.ts"
   },
   "lib/start-refusals.fx_expired": {
-   "en": "The exchange rate we showed you is no longer valid, so we show no equivalent in your country's currency now. Check the amount in the charge currency, then press pay again; nothing was charged.",
-   "ar": "لم يعد سعر الصرف الذي عرضناه لك صالحاً، فلا نعرض مقابلاً بعملة بلدك الآن. راجع المبلغ بعملة الخصم ثم اضغط الدفع من جديد؛ لم يُخصم شيء.",
+   "en": "The exchange rate we showed you is no longer valid, so we show no equivalent in your country's currency now. Check the amount in the charge currency, then press pay again.",
+   "ar": "لم يعد سعر الصرف الذي عرضناه لك صالحاً، فلا نعرض مقابلاً بعملة بلدك الآن. راجع المبلغ بعملة الخصم ثم اضغط الدفع من جديد.",
    "kind": "text",
-   "hash": "c7623acf1989",
+   "hash": "90a1ff7bbcdd",
    "file": "src/lib/start-refusals.ts"
   },
   "lib/start-refusals.guest_amount_cap": {
@@ -54741,17 +54734,17 @@
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.cancelledLead": {
-   "en": "The payment wasn't completed, and nothing was charged.",
-   "ar": "لم يكتمل الدفع، ولم يُخصم شيء.",
+   "en": "You left the payment page before completing it.",
+   "ar": "عدت من صفحة الدفع قبل إتمامه.",
    "kind": "text",
-   "hash": "643b9c326963",
+   "hash": "cf52fd047f30",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.cancelledText": {
-   "en": "Your sponsorship is saved and waits for payment under \"Needs your action\" below. Complete it whenever you like.",
-   "ar": "كفالتك محفوظة تنتظر الدفع في «يحتاج إجراءك» أدناه، وتكملها متى شئت.",
+   "en": "The state of your request is on this page, and what needs your action comes first.",
+   "ar": "حال طلبك في هذه الصفحة، وما يحتاج إجراءك في أوّلها.",
    "kind": "text",
-   "hash": "5f18746a8828",
+   "hash": "f7c15a22d197",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.celebrateAction": {
@@ -60157,10 +60150,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.monthlyReview": {
-   "en": "This child was no longer available when your payment arrived, and nothing more was charged. Our team is reviewing your payment by hand, and you can ask it for a full refund.",
-   "ar": "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. فريقنا يراجع دفعتك يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
+   "en": "This child was no longer available when your payment arrived. Our team is reviewing your payment by hand, and you can ask it for a full refund.",
+   "ar": "لم يعد هذا الطفل متاحاً حين وصلت دفعتك. فريقنا يراجع دفعتك يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
    "kind": "text",
-   "hash": "f376e97b5d74",
+   "hash": "b0609e83ba00",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.needsReview": {
@@ -60199,10 +60192,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.paidTwice": {
-   "en": "You had already paid for this child with this email, and the child is still kept for you. Nothing was charged after this second payment. Our team is reviewing it by hand, and you can ask it for a full refund.",
-   "ar": "دفعت لهذا الطفل من قبل بهذا البريد، ومكانه محفوظٌ لك. لم نحصّل منك شيئاً بعد هذه الدفعة الثانية، وفريقنا يراجعها يدوياً، ويمكنك أن تطلب منه استردادها كاملة.",
+   "en": "You had already paid for this child with this email, and the child is still kept for you. Our team is reviewing this second payment by hand, and you can ask it for a full refund.",
+   "ar": "دفعت لهذا الطفل من قبل بهذا البريد، ومكانه محفوظٌ لك. فريقنا يراجع هذه الدفعة الثانية يدوياً، ويمكنك أن تطلب منه استردادها كاملة.",
    "kind": "text",
-   "hash": "087d08f6a98f",
+   "hash": "7e46f1a271dd",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.partialNote": {
