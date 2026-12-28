@@ -1087,6 +1087,10 @@ SELECT pg_temp.patch('public.transfer_batch_cancel(uuid, text)', $a$  UPDATE pub
   UPDATE public.transfer_batches SET status = 'cancelled'$b$);
 SELECT pg_temp.patch('public.transfer_batch_cancel(uuid, text)', $a$  PERFORM public.transfer_log('cancel'$a$, $b$  PERFORM public.transfer_hold_touch(_batch);
   PERFORM public.transfer_log('cancel'$b$);
+-- وما خرج منه إلى سجلّ الدعم كذلك: اعتمادُ الصرف يُنقص السؤال المفتوح في لحظته كما يزيده الإلغاء.
+DROP TRIGGER trg_refund_due_amount ON public.fund_allocations;
+CREATE TRIGGER trg_refund_due_amount AFTER UPDATE OF voided_at, status ON public.fund_allocations
+  FOR EACH ROW WHEN ((NEW.voided_at IS NOT NULL AND OLD.voided_at IS NULL) OR (NEW.status = 'approved' AND OLD.status = 'draft')) EXECUTE FUNCTION public.refund_due_amount_follows();
 
 REVOKE ALL ON FUNCTION public.transfer_waits(UUID), public.transfer_batch_used(UUID, UUID), public.transfer_batch_shares(UUID, TEXT), public.transfer_amount_text(NUMERIC, TEXT),
   public.transfer_can_accept(UUID), public.transfer_accept_tell(UUID, BOOLEAN), public.transfer_ask_again(UUID, TEXT), public.transfer_over_gone(UUID),

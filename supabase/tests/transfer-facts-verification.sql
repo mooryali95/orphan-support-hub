@@ -810,6 +810,23 @@ BEGIN
 END $$;
 ROLLBACK TO tf;
 
+-- TF-32 كفالةٌ انتهت وفيها شهرٌ لم يُرسل، ثم اعتُمد صرفُ بعضه من سجلّ الدعم: السؤال المفتوح ينقص في لحظته، ويُغلق إذا لم يبقَ منه شيء.
+DO $$
+DECLARE _set UUID := pg_temp.open_a('wamy_bears', (pg_temp.last_month() + interval '2 months')::date); _p UUID := pg_temp.tf_paid(pg_temp.child(1), 50, 'USD', public.transfer_today(), NULL, 'fake');
+  _s UUID := (SELECT sponsorship_id FROM public.sponsorship_payments WHERE id = _p);
+  _ask TEXT := format('SELECT string_agg(concat_ws(%L, status, amount), %L) FROM public.money_issues WHERE sponsorship_id = %L AND kind = %L', ' ', ' | ', _s, 'charge_held_month'); _said TEXT; _j JSONB;
+BEGIN
+  UPDATE public.sponsorships SET end_reason = 'admin' WHERE id = _s;
+  EXECUTE _ask INTO _said; PERFORM pg_temp.is('سُئل عن الشهر كلّه', _said, 'open 50.00');
+  FOR _i IN 1..2 LOOP
+    _j := pg_temp.as_user('officer', format('admin_fund_allocation_record(%L, %L, %L, NULL, NULL, NULL, %L, %L, %L, %L, %L, %L)', 'sponsorship', _s, 'LK', 'كولومبو', 'other', 'وصفٌ للاختبار', CASE _i WHEN 1 THEN 20 ELSE 30 END, 'USD', public.transfer_today()));
+    PERFORM pg_temp.want('اعتُمد الصرف', 'plain', format('admin_fund_allocation_approve(%L, %L)', _j->>'id', 'رأيت كشف المكتب'), 'ok');
+    EXECUTE _ask INTO _said; PERFORM pg_temp.is('والسؤال بما بقي', split_part(_said, ' ', 1) || ' ' || CASE _i WHEN 1 THEN _said ELSE '' END, CASE _i WHEN 1 THEN 'open open 30.00' ELSE 'resolved ' END);
+  END LOOP;
+  RAISE NOTICE 'PASS TF-32 السؤال عن الشهر المحتجز يتبع ما صُرف منه';
+END $$;
+ROLLBACK TO tf;
+
 -- TF-12 تحويلٌ بخمسمئة سطر: القاعدة نفسها لا تُحسب مرّةً لكلّ سطر، فلا تطول شاشةٌ على جهةٍ ولا على مدير، قبل القبول وبعده.
 DO $$
 DECLARE _b UUID; _d UUID[]; _t TIMESTAMPTZ; _ms NUMERIC; _r RECORD; _all TEXT := '';
