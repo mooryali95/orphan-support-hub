@@ -76,7 +76,8 @@ BEGIN
   FOR _i IN 1 .. 5 LOOP
     SELECT * INTO _d FROM public.disbursements WHERE id = _r.row; _again := _d.handed_on IS NOT NULL;
     _c := pg_temp.does('owner', CASE WHEN _again THEN 'سُلّم ثانيةً ' ELSE 'سُلّم ' END || _r.child || ' ' || _a,
-      format(CASE WHEN _again THEN 'org_add_handover(%L, %L, %L, %L, %L)' ELSE 'org_mark_handover(%L, %L, %L, %L, %L)' END, _r.row, _r.on_day, _a, _cur, pg_temp.upload(_r.row)),
+      -- ومن رُدّت صورة ثانيه قد يُكتب من باب التصحيح: هو الثاني نفسه.
+      format(CASE WHEN _again AND NOT (_d.slip_refused_amount IS NOT NULL AND _id % 2 = 0) THEN 'org_add_handover(%L, %L, %L, %L, %L)' ELSE 'org_mark_handover(%L, %L, %L, %L, %L)' END, _r.row, _r.on_day, _a, _cur, pg_temp.upload(_r.row)),
       'received_first', 'over_received', 'bad_amount');
     IF _c = 'ok' THEN
       UPDATE pg_temp.te_real SET here = _a, part = (SELECT count(*) FROM public.transfer_handover_parts p WHERE p.disbursement_id = _r.row) + 1 WHERE id = _id; RETURN; END IF;

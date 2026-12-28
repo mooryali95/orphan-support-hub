@@ -307,6 +307,8 @@ BEGIN
   _d := public.transfer_row_lock(_disbursement);
   SELECT * INTO _b FROM public.transfer_batches WHERE id = _d.batch_id;
   SELECT l.id INTO _line FROM public.transfer_batch_lines l WHERE l.disbursement_id = _disbursement;
+  -- رُدّت صورة تسليمٍ لاحق، وما سبقه باقٍ: ما يُكتب الآن هو اللاحق نفسه من أيّ بابٍ جاء، ولا يُبدَّل به ما ثبت.
+  _add := _add OR (_d.slip_refused_amount IS NOT NULL AND _d.handed_on IS NOT NULL);
   IF (_add AND _d.handed_on IS NULL) OR (NOT _add AND _d.status NOT IN ('transferred', 'waiting_family')) THEN RETURN public.transfer_no('bad_state'); END IF;
   IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = _disbursement AND r.state = 'proposed') THEN
     RETURN public.transfer_no('return_pending'); END IF;
@@ -418,8 +420,9 @@ BEGIN
   IF _b.received_on IS NULL THEN RETURN public.transfer_no('received_first'); END IF;
   IF _problem NOT IN ('family_unreachable', 'child_left', 'other') THEN RETURN public.transfer_no('bad_problem'); END IF;
   -- تعذّر التسليم يسحب تسليماً سُجّل خطأً: لا يجتمعان. وما سُحب مكتوبٌ في التدقيق. وتسليمٌ سبقه باقٍ: الذي تعذّر هو الأخير وحده.
-  _again := EXISTS (SELECT 1 FROM public.transfer_handover_parts p WHERE p.disbursement_id = _disbursement);
-  PERFORM public.transfer_handover_undo(_disbursement);
+  -- وإن رُدّت صورة الأخير فقد زال من الصفّ من قبل.
+  _again := EXISTS (SELECT 1 FROM public.transfer_handover_parts p WHERE p.disbursement_id = _disbursement) OR (_d.slip_refused_amount IS NOT NULL AND _d.handed_on IS NOT NULL);
+  IF _d.slip_refused_amount IS NULL THEN PERFORM public.transfer_handover_undo(_disbursement); END IF;
   UPDATE public.disbursements SET handover_problem = CASE WHEN _again THEN handover_problem ELSE _problem END,
          problem_at = CASE WHEN _again THEN problem_at ELSE now() END, slip_refused_reason = NULL, slip_refused_amount = NULL WHERE id = _disbursement;
   PERFORM public.transfer_log('handover_problem', 'line', _line.id, _b.country_code, _problem,

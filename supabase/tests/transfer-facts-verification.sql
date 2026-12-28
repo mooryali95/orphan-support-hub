@@ -481,6 +481,32 @@ BEGIN
 END $$;
 ROLLBACK TO tf;
 
+-- TF-15 رُدّت صورة تسليمٍ ثانٍ وما وصل ينتظر من يقبله: ما يُكتب بعدها هو الثاني نفسه، والأوّل باقٍ كما وقع، من أيّ بابٍ جاء.
+CREATE FUNCTION pg_temp.fact(_d UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws(' ', handed_amount, public.transfer_today() - handed_on, '[' || COALESCE((SELECT string_agg(p.amount || '@' || (public.transfer_today() - p.handed_on), ' ') FROM public.transfer_handover_parts p WHERE p.disbursement_id = _d), '') || ']', slip_refused_amount, handover_problem)
+    FROM public.disbursements WHERE id = _d $$;
+CREATE FUNCTION pg_temp.opened(_d UUID) RETURNS bigint LANGUAGE sql AS $$ SELECT count(pg_temp.as_user('confirmer', format('transfer_slip_open_part(%L)', p.id))) FROM public.transfer_handover_parts p WHERE p.disbursement_id = _d $$;
+CREATE FUNCTION pg_temp.blurred(_d UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.seen(_d), pg_temp.opened(_d); SELECT COALESCE(pg_temp.as_user('confirmer', format('transfer_slip_refuse(%L, %L)', _d, 'لا يُقرأ التوقيع'))->>'code', 'ok') $$;
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-15'); _d UUID[] := pg_temp.rows_of(_b);
+BEGIN
+  PERFORM pg_temp.is('وصل تسعون، وأخذت الأولى ثلاثين ثم خمسة عشر، والثانية خمسةً وأربعين', concat_ws(' ', pg_temp.got(_b, 90, 'USD', 6), pg_temp.gave(_d[1], 30, 'USD', 5), pg_temp.again(_d[1], 15, 'USD', 4), pg_temp.gave(_d[2], 45, 'USD', 4)), 'ok short ok short ok short ok short');
+  PERFORM pg_temp.is('رُدّت صورة الثاني', pg_temp.blurred(_d[1]), 'ok');
+  PERFORM pg_temp.is('والأوّل باقٍ', pg_temp.fact(_d[1]), '30.00 5 [] 45.00');
+  PERFORM pg_temp.is('كتبته الجهة من باب التصحيح', pg_temp.gave(_d[1], 15, 'USD', 4), 'ok short');
+  PERFORM pg_temp.is('فهو الثاني، والأوّل لم يُمحَ', pg_temp.fact(_d[1]), '45.00 4 [30.00@5]');
+  PERFORM pg_temp.is('رُدّت ثانيةً', pg_temp.blurred(_d[1]), 'ok');
+  PERFORM pg_temp.want('تعذّر تسليمُه', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _d[1], 'family_unreachable'), 'ok');
+  PERFORM pg_temp.is('سُحب الثاني وحده، ولا يُقال إن من أخذت لم تُوجد', pg_temp.fact(_d[1]), '30.00 5 []');
+  PERFORM pg_temp.is('كُتب ورُدّت، ثم سُحب', concat_ws(' ', pg_temp.again(_d[1], 15, 'USD', 4), pg_temp.blurred(_d[1])), 'ok short ok');
+  PERFORM pg_temp.want('سُحب', 'owner', format('org_undo_handover(%L)', _d[1]), 'ok');
+  PERFORM pg_temp.is('والأوّل باقٍ بعد السحب', pg_temp.fact(_d[1]), '30.00 5 []');
+  PERFORM pg_temp.is('ثم يُقبل ويُكمَّل ويُؤكَّد', concat_ws(' ', pg_temp.accepts(_b), pg_temp.again(_d[1], 15), pg_temp.opened(_d[1]), pg_temp.confirms(_d[1]), pg_temp.confirms(_d[2])), 'ok ok 1 ok ok closed');
+  RAISE NOTICE 'PASS TF-15 صورةٌ رُدّت لا تمحو تسليماً سبقها';
+END $$;
+ROLLBACK TO tf;
+
 -- TF-12 تحويلٌ بخمسمئة سطر: القاعدة نفسها لا تُحسب مرّةً لكلّ سطر، فلا تطول شاشةٌ على جهةٍ ولا على مدير، قبل القبول وبعده.
 DO $$
 DECLARE _b UUID; _d UUID[]; _t TIMESTAMPTZ; _ms NUMERIC; _r RECORD; _all TEXT := '';

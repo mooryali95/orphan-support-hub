@@ -267,7 +267,9 @@ function Row({
   const canFix = handed && row.status !== "delivered" && !row.slip_refused;
   const canAdd = handed && (left || (row.more ?? 0) > 0);
   const [mode, setMode] = useState<"add" | "fix" | null>(null);
-  const add = handed && (mode ? mode === "add" : state !== "sent" && canAdd);
+  // ومن رُدّت صورة تسليمه الثاني يصوّر الثاني نفسه: الأوّل باقٍ كما سُجّل، ولا يُبدَّل به.
+  const add =
+    handed && (state === "refused" || (mode ? mode === "add" : state !== "sent" && canAdd));
   const head = (
     <>
       <Icon aria-hidden="true" className={cn("mt-0.5 size-5 shrink-0", tone)} />
