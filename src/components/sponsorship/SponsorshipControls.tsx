@@ -41,7 +41,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       leadStoppedOnly: (money: string) => `${money} شهرياً. يبقى سجلّ كفالتك وإيصالاتها في صفحتها.`,
       card: "ويُلغى اشتراك البطاقة لدى مزوّد الدفع عند نهاية الدورة نفسها.",
       notify: "تُبلَّغ الجهة الميدانية والإدارة بموعد الانتهاء.",
-      alternatives: "إن كان الظرف مؤقّتاً أو المبلغ ثقيلاً، فهناك بديلان:",
+      alternatives: "إن كان الظرف مؤقّتاً أو المبلغ ثقيلاً، فلك بدل الإنهاء:",
       pauseInstead: "أوقفها مؤقّتاً",
       lowerAmount: "خفّض المبلغ",
       reason: "السبب (اختياري)",
@@ -104,7 +104,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       card: "Your card subscription with the payment provider is cancelled at the end of the same cycle.",
       notify: "The field organization and the administration are told the end date.",
       alternatives:
-        "If the situation is temporary or the amount feels heavy, there are two alternatives:",
+        "If the situation is temporary or the amount feels heavy, instead of ending it you can:",
       pauseInstead: "Pause it",
       lowerAmount: "Lower the amount",
       reason: "Reason (optional)",

@@ -38052,10 +38052,10 @@
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.cancel.alternatives": {
-   "en": "If the situation is temporary or the amount feels heavy, there are two alternatives:",
-   "ar": "إن كان الظرف مؤقّتاً أو المبلغ ثقيلاً، فهناك بديلان:",
+   "en": "If the situation is temporary or the amount feels heavy, instead of ending it you can:",
+   "ar": "إن كان الظرف مؤقّتاً أو المبلغ ثقيلاً، فلك بدل الإنهاء:",
    "kind": "text",
-   "hash": "dfdf829465ca",
+   "hash": "7cbd535aceb4",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.cancel.cancelled": {
