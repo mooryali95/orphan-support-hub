@@ -358,7 +358,7 @@ export async function runMoneyReconcile(
   const guestReminders = Number(reminders?.reminders ?? 0);
   const guestMonthlyReminders = Number(reminders?.monthly ?? 0);
   const guestStops = await processGuestSubscriptionStops(db, providers);
-  // كفالةٌ موقوفة لم تُستأنف حتى نهاية الحجز: تنتهي ويعود الطفل متاحاً.
+  // كفالةٌ موقوفة لم تُستأنف حتى نهاية الحجز: تنتهي ويُفكّ حفظ الطفل.
   const guestResumesReleased = Number(
     await call(db, "guest_release_lapsed_resumes", { _limit: 100 }),
   );

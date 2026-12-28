@@ -82,7 +82,8 @@ export type IntegrityQueue = {
     kind: string;
     orphan_id: string | null;
     source: string | null;
-    hash: string;
+    /** غائبةٌ في سطرٍ لا يُسمّى فاعله. */
+    hash: string | null;
   }>;
 };
 
@@ -91,6 +92,7 @@ function explain(message: string): string {
   const m: Array<[RegExp, string]> = [
     [/requester_cannot_approve|four_eyes_required/, "لا يوافق مقدّم الطلب على طلبه."],
     [/mfa_required/, "هذا القرار يحتاج المصادقة الثنائية: فعّلها من «حسابي» ثم أعد المحاولة."],
+    [/exit_needs_officer/, "ملفّ هذا الطفل قيد المراجعة، وخروجه يحتاج موافقة مسؤول الحماية."],
     [/already_approved/, "وافقتَ على هذا الطلب من قبل."],
     [/request_not_pending|request_not_open/, "الطلب لم يعد مفتوحاً."],
     [/request_not_approved/, "الطلب لم يكتمل اعتماده، أو انتهت نافذته."],
@@ -249,17 +251,22 @@ export const approveUnlock = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((i: unknown) => byId.parse(i))
   .handler(async ({ data, context }) => {
-    const r = await call<{ ok: boolean; code?: string; approvals: number; quorum: number }>(
-      context.supabase,
-      "admin_approve_unlock",
-      {
-        _request: data.id,
-      },
-    );
+    const r = await call<{
+      ok: boolean;
+      code?: string;
+      approvals: number;
+      quorum: number;
+      needs_officer?: boolean;
+    }>(context.supabase, "admin_approve_unlock", { _request: data.id });
     if (!r.ok) return { ok: false as const, error: r.error };
     // الرفض رمزٌ لا استثناء (يبقى سطره في سجلّ السلامة).
     if (r.data.ok === false) return { ok: false as const, error: explain(r.data.code ?? "") };
-    return { ok: true as const, approvals: r.data.approvals, quorum: r.data.quorum };
+    return {
+      ok: true as const,
+      approvals: r.data.approvals,
+      quorum: r.data.quorum,
+      needsOfficer: r.data.needs_officer === true,
+    };
   });
 
 export const rejectUnlock = createServerFn({ method: "POST" })

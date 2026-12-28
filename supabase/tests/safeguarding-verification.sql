@@ -15,13 +15,17 @@ INSERT INTO public.user_roles (user_id, role) VALUES
   ('a5a00000-0000-4000-8000-000000000003', 'admin');
 INSERT INTO public.care_organizations (id, owner_id, name, status)
 VALUES ('a5a10000-0000-4000-8000-000000000001', 'a5a00000-0000-4000-8000-000000000004', 'جهة البلاغ', 'approved');
+-- أيقرأ الدور الحالي الجدول نفسه؟ لا أحد من الواجهة، ولو كان مسؤولاً (20261230430000).
+CREATE FUNCTION pg_temp.reads_table() RETURNS boolean LANGUAGE plpgsql AS $f$
+BEGIN PERFORM 1 FROM public.safeguarding_reports; RETURN true; EXCEPTION WHEN insufficient_privilege THEN RETURN false; END $f$;
+GRANT EXECUTE ON FUNCTION pg_temp.reads_table() TO PUBLIC;
 
 DO $$
 DECLARE
   _admin TEXT := '{"sub":"a5a00000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
   _user TEXT := '{"sub":"a5a00000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}';
   _officer TEXT := '{"sub":"a5a00000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}';
-  _id uuid; _n int; _ok boolean; _who uuid; _body text;
+  _id uuid; _n int; _ok boolean; _who uuid; _body text; _t uuid;
 BEGIN
   -- ١) الزائر يرفع بلاغاً بلا حساب، من خادم الصفحة: المفتاح العامّ وحده لا يكتب بلاغاً، فلا يُغرَق الباب من خارجها
   FOREACH _body IN ARRAY ARRAY['anon', 'authenticated'] LOOP
@@ -58,8 +62,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims', _user, true);
   _id := public.submit_safeguarding_report('بلاغ مستخدم مسجّل عن أمرٍ مقلق', 'AP-1', 'سائل', 'x@example.test', auth.uid(), NULL);
   SET LOCAL ROLE authenticated;
-  SELECT count(*) INTO _n FROM public.safeguarding_reports;
-  IF _n <> 0 THEN RAISE EXCEPTION 'FAIL — مستخدمٌ عادي يقرأ % بلاغاً', _n; END IF;
+  IF pg_temp.reads_table() THEN RAISE EXCEPTION 'FAIL — مستخدمٌ عادي يقرأ البلاغات'; END IF;
   RESET ROLE;
   SELECT reporter_id INTO _who FROM public.safeguarding_reports WHERE id = _id;
   IF _who IS DISTINCT FROM 'a5a00000-0000-4000-8000-000000000002'::uuid THEN
@@ -107,8 +110,7 @@ BEGIN
   -- ٦) المدير العادي لا يقرأ البلاغ: لا الجدول ولا الطابور ولا التذكرة
   PERFORM set_config('request.jwt.claims', _admin, true);
   SET LOCAL ROLE authenticated;
-  SELECT count(*) INTO _n FROM public.safeguarding_reports;
-  IF _n <> 0 THEN RAISE EXCEPTION 'FAIL — مديرٌ عادي يقرأ % بلاغاً', _n; END IF;
+  IF pg_temp.reads_table() THEN RAISE EXCEPTION 'FAIL — مديرٌ عادي يقرأ البلاغات'; END IF;
   IF public.cc_ticket_list('safeguarding') <> '[]'::jsonb OR public.cc_ticket_list('open') <> '[]'::jsonb THEN
     RAISE EXCEPTION 'FAIL — البلاغ ظهر في طابورٍ يفتحه المدير العادي';
   END IF;
@@ -149,22 +151,25 @@ BEGIN
     '{"sub":"a5a00000-0000-4000-8000-000000000004","role":"authenticated","aal":"aal1"}', true);
   _id := public.submit_safeguarding_report('بلاغ صاحب جهة عن أمرٍ مقلق في الدار', NULL, NULL, NULL, auth.uid(), NULL);
   SET LOCAL ROLE authenticated;
-  IF (SELECT count(*) FROM public.safeguarding_reports) <> 0 OR public.cc_ticket_list('safeguarding') <> '[]'::jsonb THEN
+  IF pg_temp.reads_table() OR public.cc_ticket_list('safeguarding') <> '[]'::jsonb THEN
     RAISE EXCEPTION 'FAIL — صاحب الجهة يقرأ البلاغات';
   END IF;
+  RESET ROLE;
+  SELECT ticket_id INTO _t FROM public.safeguarding_reports WHERE id = _id;
   PERFORM set_config('request.jwt.claims', _officer, true);
-  SELECT count(*) INTO _n FROM public.safeguarding_reports;
-  IF _n <> 3 OR jsonb_array_length(public.cc_ticket_list('safeguarding')) <> 3 THEN
-    RAISE EXCEPTION 'FAIL — المسؤول يرى % بلاغاً و% تذكرة', _n, jsonb_array_length(public.cc_ticket_list('safeguarding'));
+  SET LOCAL ROLE authenticated;
+  -- الجدول نفسه لا يُقرأ من الواجهة حتى للمسؤول (20261230430000): البلاغ من طابوره.
+  IF pg_temp.reads_table() OR jsonb_array_length(public.cc_ticket_list('safeguarding')) <> 3 THEN
+    RAISE EXCEPTION 'FAIL — المسؤول يرى % تذكرة، أو يقرأ الجدول', jsonb_array_length(public.cc_ticket_list('safeguarding'));
   END IF;
-  IF (public.cc_ticket_get((SELECT ticket_id FROM public.safeguarding_reports WHERE id = _id))->'messages'->0->>'body')
+  IF (public.cc_ticket_get(_t)->'messages'->0->>'body')
      IS DISTINCT FROM 'بلاغ صاحب جهة عن أمرٍ مقلق في الدار' THEN
     RAISE EXCEPTION 'FAIL — المسؤول لا يقرأ نصّ البلاغ';
   END IF;
   -- والمرجع الذي يحمله المُبلِّغ (من معرّف بلاغه) هو ما يراه المسؤول في القائمة وفي التذكرة
   IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.cc_ticket_list('safeguarding')) e
                   WHERE e->>'ref' = 'H-' || upper(left(_id::text, 8)))
-     OR public.cc_ticket_get((SELECT ticket_id FROM public.safeguarding_reports WHERE id = _id))->>'ref'
+     OR public.cc_ticket_get(_t)->>'ref'
         IS DISTINCT FROM 'H-' || upper(left(_id::text, 8)) THEN
     RAISE EXCEPTION 'FAIL — المسؤول لا يجد البلاغ بمرجعه';
   END IF;
@@ -174,7 +179,7 @@ BEGIN
   VALUES (gen_random_uuid(), 'a5a00000-0000-4000-8000-000000000003', 'verified');
   PERFORM set_config('request.jwt.claims', replace(_officer, 'aal2', 'aal1'), true);
   SET LOCAL ROLE authenticated;
-  IF (SELECT count(*) FROM public.safeguarding_reports) <> 0 THEN
+  IF pg_temp.reads_table() OR public.cc_ticket_list('safeguarding') <> '[]'::jsonb THEN
     RAISE EXCEPTION 'FAIL — المسؤول يقرأ بجلسة aal1';
   END IF;
   RESET ROLE;

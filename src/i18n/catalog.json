@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9177,
+ "count": 9179,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -6110,6 +6110,13 @@
    "hash": "0a9376b8d02c",
    "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
   },
+  "components/admin/contact-center/CommsAnalytics.stalled": {
+   "en": "The rollup has stopped since then, so later counts are missing. Tell the technical team.",
+   "ar": "التجميع متوقّف منذ ذلك الوقت، فالأعداد ناقصةٌ بعده. أبلغ الفريق التقني.",
+   "kind": "text",
+   "hash": "3ec99fb4afbd",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
   "components/admin/contact-center/CommsAnalytics.title": {
    "en": "Contact analytics",
    "ar": "تحليلات التواصل",
@@ -12024,6 +12031,14 @@
    "ar": "صحة البيانات لكل دولة",
    "kind": "text",
    "hash": "4f234f9fcfff",
+   "file": "src/components/admin/data/sources-copy.ts"
+  },
+  "components/admin/data/sources.held": {
+   "en": "Files on hold in this batch: {0}. What arrived is kept and is evaluated when the hold is lifted.",
+   "ar": "الملفّات الموقوفة في هذه الدفعة: {0}. ما وصل عنها محفوظ، ويُقيَّم حين يُرفع الإيقاف.",
+   "kind": "template",
+   "params": 1,
+   "hash": "43f6ca85b4c8",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.hint": {
@@ -43726,10 +43741,10 @@
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.other:sponsorship_not_resumed.0": {
-   "en": "The child is open again",
-   "ar": "عاد الطفل متاحاً",
+   "en": "The child is no longer held",
+   "ar": "انتهت مدّة الحفظ",
    "kind": "text",
-   "hash": "1f8228739df8",
+   "hash": "3a56ddca97ec",
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.other:sponsorship_not_resumed.1": {
@@ -52525,10 +52540,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_not_resumed.body": {
-   "en": "The monthly sponsorship was not resumed in time, so the child is open to other sponsors again. The first month you paid stays as support for the child.",
+   "en": "The monthly sponsorship was not resumed in time, so it ended. What you paid is recorded in My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "20810574c206",
+   "hash": "f4d33e88b2be",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_not_resumed.title": {
@@ -58388,10 +58403,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.linkedResume": {
-   "en": "Your sponsorship is linked to your account. Charging is stopped, and we will charge nothing without your consent. We hold the child for you until the reservation ends, then the child becomes available again.",
-   "ar": "ربطنا الكفالة بحسابك. التحصيل موقوف، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز، ثم يعود متاحاً للكفالة.",
+   "en": "Your sponsorship is linked to your account. Charging is stopped, and we will charge nothing without your consent. We hold the child for you until the reservation ends.",
+   "ar": "ربطنا الكفالة بحسابك. التحصيل موقوف، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز.",
    "kind": "text",
-   "hash": "ea6a430eb588",
+   "hash": "5e9188b930ae",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.localAmount": {

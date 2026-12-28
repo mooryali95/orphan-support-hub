@@ -9,6 +9,7 @@ import {
   hideSmall,
   reasonOk,
   retentionPct,
+  rollupStalled,
 } from "./analytics";
 
 const sql = readFileSync(
@@ -41,6 +42,15 @@ describe("retention policy", () => {
     for (const [key, days] of Object.entries(RETENTION_DAYS)) {
       expect(sql).toMatch(new RegExp(`\\('${key}', ${days},`));
     }
+  });
+});
+
+describe("daily rollup", () => {
+  it("says it has stopped when the hourly run left it behind", () => {
+    const now = Date.parse("2026-12-28T12:00:00Z");
+    expect(rollupStalled("2026-12-28T11:10:00Z", now)).toBe(false);
+    expect(rollupStalled("2026-12-28T05:00:00Z", now)).toBe(true);
+    expect(rollupStalled(null, now)).toBe(false);
   });
 });
 

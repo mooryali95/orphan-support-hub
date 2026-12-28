@@ -10,6 +10,7 @@ import {
   PERIODS,
   QUALITY_CHECKS,
   retentionPct,
+  rollupStalled,
   type CohortCell,
 } from "@/lib/contact-center/analytics";
 import { getAnalytics } from "@/lib/contact-center/analytics.functions";
@@ -29,6 +30,7 @@ const COPY = defineCopy("components/admin/contact-center/CommsAnalytics", {
     small: "أقل من 5",
     pending: "لم يحن",
     rolled: (d: string) => `آخر تجميع: ${d}`,
+    stalled: "التجميع متوقّف منذ ذلك الوقت، فالأعداد ناقصةٌ بعده. أبلغ الفريق التقني.",
     never: "لم يُجمع بعد؛ يجمعه تشغيل المطابقة.",
     totals: "المجاميع",
     metric: "المقياس",
@@ -83,6 +85,8 @@ const COPY = defineCopy("components/admin/contact-center/CommsAnalytics", {
     small: "Under 5",
     pending: "Not yet",
     rolled: (d: string) => `Last rollup: ${d}`,
+    stalled:
+      "The rollup has stopped since then, so later counts are missing. Tell the technical team.",
     never: "Not rolled up yet; the reconcile run does it.",
     totals: "Totals",
     metric: "Metric",
@@ -231,6 +235,11 @@ export default function CommsAnalytics() {
               ? t.rolled(new Date(data.rolled_at).toLocaleString(locale === "ar" ? "ar" : "en"))
               : t.never}
           </p>
+          {rollupStalled(data.rolled_at) && (
+            <p role="alert" className="text-sm font-bold">
+              {t.stalled}
+            </p>
+          )}
 
           <Table caption={t.totals} head={[t.metric, t.value]}>
             {METRICS.map((m) => (

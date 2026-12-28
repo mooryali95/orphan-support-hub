@@ -40,6 +40,7 @@ describe("businessAdd (same cases as contact-center-tickets-verification.sql)", 
   it("adds nothing for zero hours", () => {
     const d = at("2026-12-05T23:00:00Z");
     expect(businessAdd(d, 0).getTime()).toBe(d.getTime());
+    expect(businessAdd(new Date("x"), 2).getTime()).toBeNaN();
   });
 });
 
