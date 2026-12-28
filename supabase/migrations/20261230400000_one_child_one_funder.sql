@@ -178,6 +178,12 @@ END $$;
 
 -- ═══ ٢. الباب: صفّ الدفع المعلّق ═══
 
+-- هل ينتظر هذا الطلب دفعاً؟ والموقوفة يحكم عليها الخادم: قد يتابعها صاحبها باشتراكٍ جديد.
+CREATE FUNCTION public.request_closed(_s public.sponsorships) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN _s.status IN ('cancelled', 'completed') THEN 'sponsorship_ended' WHEN _s.status = 'active' THEN 'sponsorship_not_due' END;
+$$;
+
 -- يقفل الطفل، ويرفض ما لا يسعه، ويكتب مدّة الحجز. فلا يخرج رابطٌ ولا بيانات بنكٍ لمالٍ يُرفض حين يصل.
 CREATE FUNCTION public.hold_child_place() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
@@ -185,6 +191,8 @@ DECLARE _s public.sponsorships; _fit RECORD; _need NUMERIC; _cur TEXT;
         _kind TEXT := CASE WHEN COALESCE(NEW.provider, 'manual') = 'manual' THEN 'transfer' ELSE 'card' END;
 BEGIN
   SELECT * INTO _s FROM public.sponsorship_lock(NEW.sponsorship_id);
+  -- أُغلق الطلب أو بدأت كفالته بين ضغطة الدفع وفتح صفحتها: لا صفحة.
+  IF public.request_closed(_s) IS NOT NULL THEN RAISE EXCEPTION '%', public.request_closed(_s) USING ERRCODE = '42501'; END IF;
   IF _s.status IS DISTINCT FROM 'pending_payment' OR _s.type NOT IN ('monthly', 'partial') THEN RETURN NEW; END IF;
   -- ما انتهت مدّته من صفحات هذا الطلب يُغلق فيتحرّر مفتاحه: الجديدة صفٌّ جديد بحجزها.
   UPDATE public.sponsorship_payments p
@@ -399,6 +407,42 @@ BEGIN
   PERFORM public.need_fell_notice(_sponsorship, _s.sponsor_id, _s.orphan_id, _over);
 END $$;
 
+-- تحويلٌ لا تبدأ به كفالة: أُغلق طلبه، أو سبقه غيرُه، ويُحكم بيوم قيده. وقبل أن يُسجَّل يومُه: لا يُقال إلا إن لم يبدأ به في أيّ يوم.
+CREATE FUNCTION public.transfer_overtaken(_s public.sponsorships, _value_date date) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT _s.status <> 'pending_payment' OR public.request_overtaken(_s, COALESCE(GREATEST(_value_date::timestamp AT TIME ZONE 'Asia/Riyadh',
+         (SELECT min(p.created_at) FROM public.sponsorship_payments p WHERE p.sponsorship_id = _s.id AND COALESCE(p.provider, 'manual') = 'manual')), now()));
+$$;
+
+-- دفع من صفحةٍ فتحها ثم غيّر مبلغ طلبه: ما رآه عليها ودفعه، وما يُخصم كلّ شهر، هو مبلغه، لا رقمٌ يخالفه ويكمّله غيره. وما زاد
+-- عن حاجة الطفل يومها رآه. وإن أخذ غيره ما ترك عاد ماله كلّه.
+CREATE FUNCTION public.request_as_paid(_s public.sponsorships, _amount numeric, _currency text) RETURNS public.sponsorships
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE _need NUMERIC;
+BEGIN
+  IF _s.status <> 'pending_payment' OR _s.charge_amount IS NOT NULL OR _amount = _s.amount THEN RETURN _s; END IF;
+  SELECT p.need_seen INTO _need FROM public.sponsorship_payments p
+   WHERE p.sponsorship_id = _s.id AND p.failure_reason = 'amount_changed' AND p.amount = _amount AND p.currency = _currency ORDER BY p.created_at DESC LIMIT 1;
+  IF NOT FOUND THEN RETURN _s; END IF;
+  UPDATE public.sponsorships SET amount = _amount, excess_at_creation = GREATEST(_amount - _need, 0), exceeds_gap = _amount > _need WHERE id = _s.id RETURNING * INTO _s;
+  RETURN _s;
+END $$;
+
+-- مالٌ وصل لطلبٍ لم يبدأ ويعود، ببطاقةٍ أو بتحويل: دفعه صاحبه بيده، فيُقال له لماذا يعود لا «خُصم بالخطأ».
+CREATE FUNCTION public.request_money_back(_s public.sponsorships, _amount numeric, _currency text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+BEGIN
+  IF _s.status = 'pending_payment' OR (_s.started_at IS NULL AND _s.end_reason = 'child_taken') THEN
+    PERFORM public.notify(_s.sponsor_id, 'other', 'وصلت دفعتك وسنردها إليك',
+      'وصل ' || public.notice_amount(_amount, _currency) || ' بعد أن سبقك غيرك إلى كفالة الطفل، فلم تبدأ كفالتك. سنرده إليك، ولا شيء مطلوب منك.',
+      '/sponsorships/' || _s.id, 'sponsorship_transfer_taken', _s.id);
+  ELSE
+    PERFORM public.notify(_s.sponsor_id, 'other', 'وصلت دفعتك وسنردها إليك',
+      'وصل ' || public.notice_amount(_amount, _currency) || ' ولا ينتظره طلبُ كفالةٍ مفتوح لك. سنرده إليك، ولا شيء مطلوب منك.',
+      '/sponsorships/' || _s.id, 'sponsorship_transfer_back', _s.id);
+  END IF;
+END $$;
+
 -- التحويل: يُنتظر ما أعلنه صاحبه أو سجّله مدير، ولو كانت لطلبه صفحةُ بطاقةٍ قبله.
 CREATE OR REPLACE FUNCTION public.awaits_manual_transfer(_sponsorship uuid)
  RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $function$
@@ -432,6 +476,9 @@ BEGIN$a$, $b$  _paid    TIMESTAMPTZ;
   _taken   BOOLEAN := false;
 BEGIN$b$),
     ('public.record_provider_charge(uuid, text, text, text, text, text, numeric, text, timestamp with time zone, timestamp with time zone, numeric, text)',
+     $a$  -- التحصيل على كفالةٍ منتهية أو بعملةٍ مخالفة لا يُقيَّد: يُرفع للإدارة.$a$, $b$  _s := public.request_as_paid(_s, _amt, _cur); _exp_amt := COALESCE(_s.charge_amount, _s.amount);
+  -- التحصيل على كفالةٍ منتهية أو بعملةٍ مخالفة لا يُقيَّد: يُرفع للإدارة.$b$),
+    ('public.record_provider_charge(uuid, text, text, text, text, text, numeric, text, timestamp with time zone, timestamp with time zone, numeric, text)',
      $a$    _kind := 'currency_mismatch';
   END IF;$a$, $b$    _kind := 'currency_mismatch';
   ELSIF _s.status = 'pending_payment' AND public.request_overtaken(_s, _at) THEN
@@ -451,6 +498,9 @@ BEGIN$b$),
          WHERE id = _s.id;
         IF _taken THEN PERFORM public.close_pending_payments(_s.id, 'child_taken'); END IF;$b$),
     ('public.record_provider_charge(uuid, text, text, text, text, text, numeric, text, timestamp with time zone, timestamp with time zone, numeric, text)',
+     $a$      PERFORM public.charge_mistake_notice(_s.id, _amt, _cur, _at, _month);$a$, $b$      IF _s.started_at IS NULL THEN PERFORM public.request_money_back(_s, _amt, _cur);
+      ELSE PERFORM public.charge_mistake_notice(_s.id, _amt, _cur, _at, _month); END IF;$b$),
+    ('public.record_provider_charge(uuid, text, text, text, text, text, numeric, text, timestamp with time zone, timestamp with time zone, numeric, text)',
      $a$  -- ما رُدّ أو نوزع قبل أن يصل خبرُ خصمه$a$, $b$  IF _s.status = 'pending_payment' THEN PERFORM public.request_started(_s.id); END IF;
   -- ما رُدّ أو نوزع قبل أن يصل خبرُ خصمه$b$),
     -- تحويلٌ وصل يُسجَّل دائماً: لطلبٍ ينتظره، أو لطلبٍ انتهى قبل أن يبدأ فيعود المال إلى صاحبه.
@@ -468,8 +518,7 @@ BEGIN$b$),
     ('public.confirm_manual_transfer(uuid, numeric, text, date, text, boolean, text)',
      $a$  SELECT fee_percent INTO _fee_pct FROM public.platform_settings WHERE id;$a$,
      $b$  -- سبقه غيرُه إلى الطفل: يُقيَّد ماله ثم يُردّ بطريق الردّ البنكي وبمديرين. ويُحكم بيوم وصوله.
-  IF NOT _back AND public.request_overtaken(_s, GREATEST(_value_date::timestamp AT TIME ZONE 'Asia/Riyadh',
-       (SELECT min(p.created_at) FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sponsorship AND COALESCE(p.provider, 'manual') = 'manual'))) THEN
+  IF NOT _back AND public.transfer_overtaken(_s, _value_date) THEN
     _back := true;
     UPDATE public.sponsorships SET status = 'cancelled', ended_at = now(), end_reason = 'child_taken' WHERE id = _sponsorship;
   END IF;
@@ -492,15 +541,7 @@ BEGIN$b$),
 
   IF _back THEN
     PERFORM public.refund_due_open(_sponsorship, 'payment', _payment, true);
-    IF _s.status = 'pending_payment' THEN
-      PERFORM public.notify(_s.sponsor_id, 'other', 'وصل تحويلك وسنرده إليك',
-        'وصل ' || public.notice_amount(_received_amount, _cur) || ' بعد أن سبقك غيرك إلى كفالة الطفل، فلم تبدأ كفالتك. سنرده إليك، ولا شيء مطلوب منك.',
-        '/sponsorships/' || _sponsorship, 'sponsorship_transfer_taken', _sponsorship);
-    ELSE
-      PERFORM public.notify(_s.sponsor_id, 'other', 'وصل تحويلك وسنرده إليك',
-        'وصل ' || public.notice_amount(_received_amount, _cur) || ' ولا ينتظره طلبُ كفالةٍ مفتوح لك. سنرده إليك، ولا شيء مطلوب منك.',
-        '/sponsorships/' || _sponsorship, 'sponsorship_transfer_back', _sponsorship);
-    END IF;
+    PERFORM public.request_money_back(_s, _received_amount, _cur);
     PERFORM public.close_pending_payments(_sponsorship, 'child_taken');
     RETURN jsonb_build_object('state', 'confirmed', 'payment_id', _payment, 'mismatch', _mismatch, 'returned', true);
   END IF;$b$)) v(fn, old, new) GROUP BY fn LOOP
@@ -576,7 +617,7 @@ $$;
 -- الباب نفسه قبل أن يُطلب من المزوّد رابط: ما سيقوله إدراج صفّ الدفع.
 CREATE FUNCTION public.request_door(_sponsorship uuid) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT jsonb_build_object('code', f.code, 'left', f.room || ' ' || o.currency)
+  SELECT jsonb_build_object('code', COALESCE(public.request_closed(s), f.code), 'left', f.room || ' ' || o.currency)
     FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id CROSS JOIN LATERAL public.request_fit(s) f WHERE s.id = _sponsorship;
 $$;
 
@@ -712,7 +753,8 @@ BEGIN
     ('review_orphan', $a$(monthly_need > 0 AND funded_monthly >= monthly_need)$a$, $b$(monthly_need > 0 AND public.child_left(_id, funded_monthly) <= 0)$b$),
     -- وصفحة التحويل للمدير: كلّ طلبٍ يُسجَّل له ما وصل، وهل يبدأ به أم يُردّ.
     ('admin_transfer_context', $a$'awaiting', public.awaits_manual_transfer(s.id))$a$,
-     $b$'awaiting', public.transfer_recordable(s), 'goes_back', s.status <> 'pending_payment' OR public.request_overtaken(s, now()),
+     $b$'awaiting', public.transfer_recordable(s), 'goes_back', public.transfer_overtaken(s, (SELECT r.value_date FROM public.manual_transfer_recordings r WHERE r.sponsorship_id = s.id)),
+      'other_now', s.status = 'pending_payment' AND (SELECT f.code <> 'ok' AND f.shared FROM public.request_fit(s) f),
       'announced', EXISTS (SELECT 1 FROM public.sponsorship_payments y WHERE y.sponsorship_id = s.id AND y.status = 'pending' AND COALESCE(y.provider, 'manual') = 'manual'))$b$),
     ('admin_search', $a$public.awaits_manual_transfer(sp.id)$a$, $b$public.transfer_recordable(sp)$b$),
     -- وإيصال من دفع مرّتين يقول ذلك، لا «لم يعد الطفل متاحاً»: الطفل محفوظٌ له هو.
@@ -786,8 +828,8 @@ END $backfill$;
 
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
   public.left_of(numeric, numeric, numeric), public.child_left(uuid, numeric, numeric), public.children_room(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
-  public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
-  public.guest_overtaken(public.guest_supports), public.guest_paid_twice(public.guest_supports), public.request_started(uuid), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships),
+  public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.request_closed(public.sponsorships), public.hold_child_place(),
+  public.guest_overtaken(public.guest_supports), public.guest_paid_twice(public.guest_supports), public.request_started(uuid), public.request_money_back(public.sponsorships, numeric, text), public.request_as_paid(public.sponsorships, numeric, text), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships), public.transfer_overtaken(public.sponsorships, date),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
   public.request_door(uuid), public.refused_money(uuid), public.request_state(public.sponsorships), public.my_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_offer(uuid, text) TO anon, authenticated, service_role;

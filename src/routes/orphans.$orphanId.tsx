@@ -89,6 +89,7 @@ import { usePrivateFile } from "@/hooks/usePrivateFile";
 import { CHILD_PHOTO_BUCKET } from "@/lib/child-photo";
 import { ChildTrackTabs } from "@/components/support/ChildTrackTabs";
 import { FollowButton } from "@/components/support/Follow";
+import { focusFirst } from "@/lib/focus-first";
 import { OfferNote, offerNote, useChildOffer } from "@/components/sponsorship/ChildOffer";
 
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
@@ -275,6 +276,8 @@ const COPY = defineCopy("routes/orphans.orphanId", {
   },
 });
 
+const NEXT_STEP = "[data-child-offer] a, [data-start]";
+
 const orphanQuery = (orphanId: string) =>
   queryOptions({
     queryKey: ["orphan", orphanId],
@@ -400,6 +403,11 @@ function OrphanDetail() {
   const gap = Math.max(0, Number(orphan.monthly_need) - Number(orphan.funded_monthly));
   const remaining = offer ? Number(offer.room) : gap;
   const reserved = offer?.state === "reserved" && !verifying && !notOpen;
+  /** رُفض البدء: تُقرأ حال الطفل من جديد، ويذهب التركيز إلى ما بقي له، أو يعود إلى الزرّ. */
+  const refused = async () => {
+    await refreshOffer();
+    focusFirst(() => [...document.querySelectorAll<HTMLElement>(NEXT_STEP)]);
+  };
   const surplus = Math.max(0, Number(orphan.funded_monthly) - Number(orphan.monthly_need));
   // بدائل جاهزة لملفٍّ قيد التحقق، بفجوته أو باحتياجه كلّه إن غُطّي.
   const similarAmount = Math.round(remaining > 0 ? remaining : Number(orphan.monthly_need));
@@ -628,7 +636,7 @@ function OrphanDetail() {
           return;
         }
         toast.error((await refusalText(res, locale)) ?? t.createFailed);
-        refreshOffer();
+        await refused();
         return;
       }
       setExcessOffer(null);
@@ -1071,6 +1079,7 @@ function OrphanDetail() {
                         currency={payCurrency}
                         unsent={message.trim() !== "" || anonymous}
                         dedication={dedication}
+                        onRefused={() => void refused()}
                         panel={(onMethod, onState) => (
                           <Suspense fallback={null}>
                             <LazyPayRoutePanel
@@ -1121,6 +1130,7 @@ function OrphanDetail() {
                       <Button
                         className="w-full"
                         size="lg"
+                        data-start
                         onClick={() => void onSponsor()}
                         disabled={pending || verifying || notOpen || blocked || !payPanel.loaded}
                         aria-describedby={
@@ -1144,6 +1154,7 @@ function OrphanDetail() {
                             // guest first: paying never waits for an account, so signing in is the
                             // secondary choice for a monthly guest, and the main one only for once
                             variant={guestMonthly ? "outline" : "default"}
+                            data-start
                             data-sponsor-sign-in
                             disabled={pending}
                             onClick={() => {

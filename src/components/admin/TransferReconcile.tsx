@@ -44,6 +44,8 @@ type TransferContext = {
   recorded: "mine" | "other" | null;
   /** لا تبدأ به كفالة: سبقه غيره إلى الطفل، أو أُغلق طلبه. يُقيَّد ليُردّ إلى صاحبه. */
   goes_back?: boolean;
+  /** غيره عند الطفل الآن: محجوزٌ له أو يدفع. */
+  other_now?: boolean;
 };
 
 /** طريق الرجوع: تسجيلٌ على غير صاحبه يُسحب، وطلبٌ لم يصل منه شيء يُغلق. */
@@ -181,8 +183,10 @@ export function TransferReconcile({
 
   return (
     <div className="space-y-4" data-transfer-recorded={ctx.recorded ?? "none"}>
-      {back && !second && (
-        <p className="rounded-xl bg-secondary/60 p-3 text-small leading-7">{c.back2}</p>
+      {(back ? !second : ctx.other_now) && (
+        <p className="rounded-xl bg-secondary/60 p-3 text-small leading-7">
+          {back ? c.back2 : second ? c.otherStarts : c.other}
+        </p>
       )}
       <p className="text-small leading-7 text-muted-foreground">
         {!second ? c.two : back ? c.secondBack : c.second}

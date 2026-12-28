@@ -145,13 +145,17 @@ BEGIN
     _t := pg_temp.open_door(_r, _op); RETURN CASE WHEN _t = 'ok' THEN '' ELSE '-' END || 'ر' || _r.n || ' ' || _t;
   WHEN 'charge', 'charge_late' THEN
     -- صفحةٌ فُتحت يوماً ودُفعت: الآن ولو انقضى حجزها، أو في يومها ولم يصل خبرُه إلا الآن.
-    SELECT r.*, d.n AS d, d.at, d.src AS page INTO _x FROM pg_temp.cp_req r JOIN public.sponsorship_payments p ON p.sponsorship_id = r.s JOIN pg_temp.cp_door d ON d.src = p.id AND d.kind = 'card'
-     WHERE p.status IN ('pending', 'failed') AND d.at > now() - interval '6 days' AND NOT EXISTS (SELECT 1 FROM pg_temp.cp_money m WHERE m.ref = 'ch' || d.n) ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(d.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
+    SELECT r.*, d.n AS d, d.at, d.src AS page INTO _x FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s JOIN public.sponsorship_payments p ON p.sponsorship_id = r.s JOIN pg_temp.cp_door d ON d.src = p.id AND d.kind = 'card'
+     WHERE p.status IN ('pending', 'failed') AND d.at > now() - interval '6 days' AND NOT EXISTS (SELECT 1 FROM pg_temp.cp_money m WHERE m.ref = 'ch' || d.n) ORDER BY r.n::text = current_setting('cp.want') DESC, (p.failure_reason IS NOT DISTINCT FROM 'amount_changed' AND s.status = 'pending_payment') DESC, hashtextextended(d.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _x.n IS NULL THEN RETURN '-'; END IF;
     SELECT * INTO _r FROM pg_temp.cp_req WHERE n = _x.n;
+    -- يُخصم ما على الصفحة التي دفعها، وإن غيّر مبلغه بعد أن فتحها: وهو مبلغه من الآن، وما زاد عن حاجة الطفل يومها رآه.
+    SELECT p.amount INTO _n FROM public.sponsorship_payments p WHERE p.id = _x.page;
+    IF _n <> _r.amount AND (SELECT status = 'pending_payment' FROM public.sponsorships WHERE id = _r.s) THEN
+      UPDATE pg_temp.cp_req SET amount = _n, chosen = GREATEST(_n - (SELECT need FROM pg_temp.cp_door WHERE src = _x.page), 0) WHERE n = _r.n RETURNING * INTO _r; END IF;
     _at := CASE _op WHEN 'charge' THEN now() ELSE LEAST(_x.at + make_interval(hours => pg_temp.rnd(24)), now()) END; _t := 'ch' || _x.d;
     _back := pg_temp.must_return(_r, _at);
-    _j := pg_temp.fo_card(_r.s, _t, _at);
+    _j := pg_temp.fo_card(_r.s, _t, _at, _n);
     IF COALESCE(_j->>'reason', _j->>'outcome') <> (CASE WHEN _back THEN 'charge_after_end' ELSE 'recorded' END) THEN
       PERFORM pg_temp.broken('أ حكمُ الخصم', 'ر' || _r.n || ' دُفع ' || _at || ' وقيل ' || _j::text); END IF;
     INSERT INTO pg_temp.cp_money VALUES (_t, _r.s, _r.kid, CASE WHEN _back THEN 'back' ELSE 'kept' END);
@@ -193,6 +197,8 @@ BEGIN
   WHEN 'amount' THEN
     SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status IN ('pending_payment', 'active') AND s.provider_subscription_id IS NULL AND NOT r.once ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _r.n IS NULL THEN RETURN '-'; END IF;
+    -- وكثيراً ما تكون صفحته مفتوحةً حين يغيّره، ثم يدفع منها.
+    IF pg_temp.rnd(3) > 0 AND (SELECT status = 'pending_payment' FROM public.sponsorships WHERE id = _r.s) THEN PERFORM pg_temp.open_door(_r, 'card'); END IF;
     _n := pg_temp.one('30', '60', '100')::numeric; _seen := (SELECT amount FROM public.sponsorships WHERE id = _r.s);
     _back := _n > _seen AND _n - GREATEST(pg_temp.need_of(_r.kid) - pg_temp.others(_r.kid, pg_temp.who(_r.who), NULL), 0) >= 1;
     _j := pg_temp.fo_as(pg_temp.who(_r.who), format('sponsor_change_amount(%L, %s)', _r.s, _n));
@@ -282,7 +288,7 @@ BEGIN
   IF _r.once THEN RETURN false; END IF;
   SELECT count(*) > 0, max(d.need) INTO _in, _need FROM pg_temp.cp_door d JOIN public.sponsorship_payments p ON p.id = d.src AND p.sponsorship_id = _r.s WHERE d.until > _at AND d.at <= _at + interval '1 hour';
   _o := pg_temp.others(_r.kid, _s.sponsor_id, NULL, _in);
-  RETURN _o = 'Infinity' OR _o > 0 AND _s.amount - GREATEST(GREATEST(pg_temp.need_of(_r.kid), _need) - _o, 0) - _s.excess_at_creation >= 1;
+  RETURN _o = 'Infinity' OR _o > 0 AND _r.amount - GREATEST(GREATEST(pg_temp.need_of(_r.kid), _need) - _o, 0) - _r.chosen >= 1;
 END $$;
 CREATE FUNCTION pg_temp.confirm(_r pg_temp.cp_req) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _j JSONB; _back BOOLEAN; _m public.manual_transfer_recordings; _at TIMESTAMPTZ;
@@ -321,6 +327,11 @@ BEGIN
   SELECT string_agg(k.n || ' ' || o.funded_monthly, ',') INTO _t FROM pg_temp.cp_kid k JOIN public.orphans o ON o.id = k.id
    WHERE o.funded_monthly <> COALESCE((SELECT sum(s.amount) FROM public.sponsorships s WHERE s.orphan_id = k.id AND s.type <> 'one_time' AND s.status IN ('active', 'paused')), 0);
   IF _t IS NOT NULL THEN PERFORM pg_temp.broken('أ المموَّل غيرُ كفالاته', _t); END IF;
+  -- وكفالةٌ بدأت بتحويلٍ ثم دُفعت لها صفحةٌ قديمة أيضاً: بندٌ لمدير، لا مبلغٌ يتبدّل.
+  SELECT string_agg('ر' || r.n || ' ' || s.amount || ' ويُخصم ' || p.amount, ',') INTO _t FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s
+    JOIN public.sponsorship_payments p ON p.sponsorship_id = s.id AND p.status = 'paid' AND p.provider = 'fake' WHERE p.amount <> s.amount
+     AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments b JOIN public.money_issues i ON i.sponsorship_id = b.sponsorship_id AND i.kind = 'amount_mismatch' WHERE b.sponsorship_id = s.id AND b.status = 'paid' AND b.provider = 'manual');
+  IF _t IS NOT NULL THEN PERFORM pg_temp.broken('أ كفالةٌ تقرأ غيرَ ما يُخصم منها', _t); END IF;
   -- ج) كلّ مالٍ وصل في مكانٍ واحد، وكما قيل حين وصل.
   SELECT string_agg(m.ref || ' ' || m.what || ' ' || paid || '/' || due || '/' || held, ',') INTO _t FROM pg_temp.cp_money m
    CROSS JOIN LATERAL (SELECT
@@ -344,6 +355,9 @@ BEGIN
   SELECT string_agg('ر' || r.n, ',') INTO _t FROM pg_temp.cp_req r WHERE (SELECT count(*) FROM pg_temp.cp_money m WHERE m.src = r.s AND m.what = 'back')
      > (SELECT count(*) FROM public.notifications n WHERE n.entity_id = r.s AND n.entity IN ('sponsorship_charge_mistake', 'sponsorship_transfer_taken', 'sponsorship_transfer_back'));
   IF _t IS NOT NULL THEN PERFORM pg_temp.broken('هـ عاد مالُه ولم يُقل له', _t); END IF;
+  -- ومن دفع لطلبٍ لم يبدأ دفع بيده: يُقال له لماذا يعود، لا «خُصم بالخطأ».
+  SELECT string_agg('ر' || r.n, ',') INTO _t FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.started_at IS NULL JOIN public.notifications n ON n.entity_id = r.s AND n.entity = 'sponsorship_charge_mistake';
+  IF _t IS NOT NULL THEN PERFORM pg_temp.broken('هـ قيل خُصم بالخطأ وهو من دفع', _t); END IF;
   -- د) ما يُعرض عن الطفل هو ما بقي.
   FOR _k IN SELECT k.*, public.child_offer(k.id) AS o, pg_temp.others(k.id, NULL, NULL) AS on_it, (SELECT COALESCE(sum(s.amount), 0) FROM public.sponsorships s WHERE s.orphan_id = k.id AND s.type <> 'one_time' AND s.status IN ('active', 'paused')) AS paid, pg_temp.need_of(k.id) AS need FROM pg_temp.cp_kid k ORDER BY k.n LOOP
     IF (_k.o->>'room')::numeric <> GREATEST(_k.need - _k.on_it, 0) OR (_k.o->>'guest')::boolean <> (_k.on_it = 0 AND (SELECT status = 'approved' FROM public.orphans WHERE id = _k.id))
@@ -429,6 +443,7 @@ BEGIN
       END LOOP;
       _ops := _ops || ARRAY(SELECT CASE WHEN ref LIKE 'ch%' THEN 'charge_back' WHEN ref LIKE 'BK%' THEN 'bank_back' ELSE 'guest_back' END FROM pg_temp.cp_money WHERE what = 'back')
                    || ARRAY(SELECT 'need_fell' FROM public.notifications n JOIN pg_temp.cp_req r ON r.s = n.entity_id WHERE n.entity = 'sponsorship_need_fell')
+                   || ARRAY(SELECT 'old_page' FROM public.sponsorship_payments p JOIN pg_temp.cp_door d ON d.src = p.id JOIN pg_temp.cp_money m ON m.ref = 'ch' || d.n WHERE p.failure_reason LIKE 'amount_changed%')
                    || ARRAY(SELECT 'need_fell_guest' FROM public.notifications n JOIN public.guest_supports g ON g.sponsorship_id = n.entity_id WHERE n.entity = 'sponsorship_need_fell');
       PERFORM pg_temp.settle();
       RAISE EXCEPTION 'undo' USING ERRCODE = 'CP008';
@@ -442,7 +457,7 @@ BEGIN
   END LOOP;
   IF _bad > 0 THEN RAISE EXCEPTION 'FAIL — % من بذور % إلى % خالفت القاعدة', _bad, _from, _to; END IF;
   SELECT string_agg(o, ' ') INTO _said FROM unnest(ARRAY['ask', 'card', 'bank', 'charge', 'charge_late', 'record', 'confirm', 'withdraw', 'end', 'cancel', 'need', 'amount', 'guest', 'guest_pay', 'guest_late', 'claim', 'pass', 'race']
-    || CASE WHEN _from = 1 THEN ARRAY['charge_back', 'bank_back', 'guest_back', 'need_fell', 'need_fell_guest'] END) o WHERE NOT EXISTS (SELECT 1 FROM pg_temp.cp_ok WHERE op = o);
+    || CASE WHEN _from = 1 THEN ARRAY['charge_back', 'bank_back', 'guest_back', 'need_fell', 'need_fell_guest', 'old_page'] END) o WHERE NOT EXISTS (SELECT 1 FROM pg_temp.cp_ok WHERE op = o);
   IF _said IS NOT NULL AND _to - _from >= 99 THEN RAISE EXCEPTION 'FAIL — عمليةٌ لا تنجح أبداً لا تفحص شيئاً: %', _said; END IF;
   RAISE NOTICE 'PASS — البذور % إلى %: % خطوة في % ثانية، والقاعدة قائمة بعد كلّ خطوة (%)', _from, _to, _steps, round(extract(epoch FROM clock_timestamp() - _t0)), (SELECT string_agg(op || ' ' || n, '، ' ORDER BY op) FROM pg_temp.cp_ok);
 END $run$;

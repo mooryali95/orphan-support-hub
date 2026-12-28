@@ -50,7 +50,7 @@ export function useChildOffer(orphanId: string, userId: string | undefined) {
     },
     staleTime: 30_000,
   });
-  return { offer: data ?? undefined, refresh: () => void refetch() };
+  return { offer: data ?? undefined, refresh: () => refetch() };
 }
 
 /** السطر الواحد الذي يسبق المبلغ: أهمّ ما يعرفه قبل أن يختار. */

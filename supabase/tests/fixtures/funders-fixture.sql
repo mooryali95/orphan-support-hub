@@ -41,12 +41,12 @@ BEGIN
             _s || ':' || COALESCE(_tag, _kind || gen_random_uuid()));
   EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS _code = MESSAGE_TEXT, _left = PG_EXCEPTION_DETAIL; END;
   -- والسببان واحد، ومعه ما بقي وعملته: يقرؤه صاحبه في الحالين.
-  IF _code <> _door->>'code' OR _code <> 'ok' AND _left IS DISTINCT FROM _door->>'left' THEN RAISE EXCEPTION 'FAIL — السؤال قال % والباب قال % (%)', _door, _code, _left; END IF;
+  IF _code <> _door->>'code' OR _code IN ('child_taken', 'request_too_big') AND _left IS DISTINCT FROM _door->>'left' THEN RAISE EXCEPTION 'FAIL — السؤال قال % والباب قال % (%)', _door, _code, _left; END IF;
   RETURN _code;
 END $$;
--- خصمٌ وصل خبرُه من المزوّد.
-CREATE FUNCTION pg_temp.fo_card(_s UUID, _ref TEXT, _at TIMESTAMPTZ DEFAULT now()) RETURNS jsonb LANGUAGE sql AS $$
-  SELECT public.record_provider_charge(_s, 'fake', 'ev-' || _ref, _ref, NULL, 'sub-' || _s, COALESCE(x.charge_amount, x.amount), COALESCE(x.charge_currency, x.currency), _at, _at)
+-- خصمٌ وصل خبرُه من المزوّد، بمبلغ الصفحة التي دُفعت: مبلغُ الطلب الآن ما لم يُقل غيره.
+CREATE FUNCTION pg_temp.fo_card(_s UUID, _ref TEXT, _at TIMESTAMPTZ DEFAULT now(), _amount NUMERIC DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT public.record_provider_charge(_s, 'fake', 'ev-' || _ref, _ref, NULL, 'sub-' || _s, COALESCE(_amount, x.charge_amount, x.amount), COALESCE(x.charge_currency, x.currency), _at, _at)
     FROM public.sponsorships x WHERE x.id = _s $$;
 
 -- ضيفٌ على جهازٍ يفتح صفحة الدفع (`startGuestChildCheckout`): معرّفُه أو رمز الرفض.

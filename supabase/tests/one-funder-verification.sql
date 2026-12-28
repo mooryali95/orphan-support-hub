@@ -43,7 +43,8 @@ BEGIN
   PERFORM pg_temp.need(_r->>'reason' = 'charge_after_end' AND _r->>'cancel_subscription' IS NOT NULL, 'خُصم من كافلين لحاجةٍ واحدة', _r::text);
   PERFORM pg_temp.need((SELECT funded_monthly FROM public.orphans WHERE id = _c) = 100, 'مُوّل الطفل فوق حاجته');
   PERFORM pg_temp.need((SELECT status = 'cancelled' AND end_reason = 'child_taken' FROM public.sponsorships WHERE id = _b), 'طلبُ من سُبق لم ينتهِ');
-  PERFORM pg_temp.need(pg_temp.told(_b, 'sponsorship_charge_mistake') = 1 AND pg_temp.told(_b, 'sponsorship') = 0, 'لم يُقل له إن ماله يعود، أو بُشّر');
+  PERFORM pg_temp.need(pg_temp.told(_b, 'sponsorship_transfer_taken') = 1 AND pg_temp.told(_b, 'sponsorship') + pg_temp.told(_b, 'sponsorship_charge_mistake') = 0,
+    'لم يُقل له إن ماله يعود لأن غيره سبقه، أو قيل «بالخطأ» وهو من دفع، أو بُشّر');
   PERFORM pg_temp.need(pg_temp.state_of('badr', _b) @> '{"state": "returning", "currency": "USD"}' AND (pg_temp.state_of('badr', _b)->>'amount')::numeric = 100,
     'صفحتُه لا تقول إن ماله يُردّ', pg_temp.state_of('badr', _b)::text);
   -- ومن سُبق يبدأ بطفلٍ آخر، ومن كفل لا يُعرض عليه طلبٌ لم يبدأ.
@@ -70,12 +71,18 @@ BEGIN
   _r := pg_temp.fo_as(pg_temp.who('admin2'), _t);
   PERFORM pg_temp.need(_r->>'state' = 'confirmed' AND NOT _r ? 'returned', 'لم يُؤكَّد', _r::text);
   PERFORM pg_temp.need((SELECT status FROM public.sponsorships WHERE id = _a) = 'active', 'أُكّد ولم تبدأ');
+  -- ولا تُفتح صفحةٌ لكفالةٍ بدأت، ولا لطلبٍ أُغلق قبلها بلحظة، شهرياً كان أو لمرّة. وصاحبها يعرف السبب.
+  PERFORM pg_temp.need(pg_temp.fo_open(_a, 'card') = 'sponsorship_not_due', 'فُتحت صفحةٌ ثانية لكفالةٍ بدأت');
+  FOREACH _t IN ARRAY ARRAY['monthly', 'one_time'] LOOP
+    _a := pg_temp.fo_ask(pg_temp.who('ali'), pg_temp.child('2.' || _t), 100, 0, _t)::uuid; PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_cancel_sponsorship(%L)', _a));
+    PERFORM pg_temp.need(pg_temp.fo_open(_a, 'bank') = 'sponsorship_ended' AND pg_temp.fo_open(_a, 'card') = 'sponsorship_ended', 'فُتحت صفحةٌ على طلبٍ أُغلق', _t);
+  END LOOP;
   RAISE NOTICE 'PASS — التحويل يُسجَّل وإن سبقته صفحةُ بطاقة، ولا يُسجَّل وصفحتُه مفتوحة وحدها';
 END $$;
 
 -- ٣) تحويلٌ أُعلن ولم يصل: يحجز ١٤ يوماً معلنة ثم يخلو الطفل، والتكرار لا يمدّه. وما وصل بعد أن سُبق يُقيَّد ويُردّ.
 DO $$
-DECLARE _c UUID := pg_temp.child('3'); _a UUID; _b UUID; _r JSONB; _t TEXT; _i UUID;
+DECLARE _k INTEGER; _c UUID := pg_temp.child('3'); _a UUID; _b UUID; _r JSONB; _t TEXT; _i UUID;
 BEGIN
   _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid;
   PERFORM pg_temp.fo_open(_a, 'bank', 'manual');
@@ -101,6 +108,19 @@ BEGIN
   PERFORM pg_temp.need(COALESCE(_r->>'ok', '') = 'true', 'لا طريق إلى ردّه', _r::text);
   _r := pg_temp.fo_as(pg_temp.who('admin2'), format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'راجعت الكشف', pg_temp.tf_out(_i)));
   PERFORM pg_temp.need(COALESCE(_r->>'ok', '') = 'true' AND pg_temp.state_of('ali', _a)->>'state' = 'returned', 'رُدّ ولم يُقل', _r::text || pg_temp.state_of('ali', _a)::text);
+  -- والمديران يقرآن قبل الضغط ما سيقع بعده، بيوم القيد لا بيوم القراءة، ويُقال لهما إن غيره عند الطفل الآن.
+  FOR _k IN 1..2 LOOP
+    _c := pg_temp.child('3.' || _k); _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_a, 'bank', 'manual'); PERFORM pg_temp.fo_pass('15 days');
+    _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_b, 'card');
+    _r := pg_temp.fo_as(pg_temp.who('admin1'), format('admin_decision_context(%L, %L)', 'transfer', _a));
+    PERFORM pg_temp.need(_r @> '{"goes_back": false, "other_now": true}', 'قبل أن يُعرف يومُ القيد', _r::text);
+    _t := format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _a, 'USD', public.transfer_today() - CASE _k WHEN 1 THEN 10 ELSE 0 END, 'OF-3.' || _k);
+    PERFORM pg_temp.fo_as(pg_temp.who('admin1'), _t);
+    _r := pg_temp.fo_as(pg_temp.who('admin2'), format('admin_decision_context(%L, %L)', 'transfer', _a));
+    PERFORM pg_temp.need(_r @> jsonb_build_object('goes_back', _k = 2, 'other_now', true), 'ما قيل للثاني قبل أن يؤكّد', _k || _r::text);
+    _r := pg_temp.fo_as(pg_temp.who('admin2'), _t);
+    PERFORM pg_temp.need(_r->>'state' = 'confirmed' AND COALESCE((_r->>'returned')::boolean, false) = (_k = 2), 'وقع غيرُ ما قيل', _k || _r::text);
+  END LOOP;
   RAISE NOTICE 'PASS — التحويل المعلن يحجز مدّةً معلنة ولا تُمدّ بالتكرار، وما وصل متأخّراً يُقيَّد ويُردّ بمديرين';
 END $$;
 
@@ -341,7 +361,7 @@ END $$;
 
 -- ١٢) ما رآه صاحب الطلب لا يكتبه متصفّحه بعد ذلك، ومن يزيد كفالته لا يأخذ ما يكفله غيره.
 DO $$
-DECLARE _c UUID := pg_temp.child('12'); _a UUID; _b UUID; _r JSONB; _ok BOOLEAN := false;
+DECLARE _k INTEGER; _c UUID := pg_temp.child('12'); _a UUID; _b UUID; _r JSONB; _ok BOOLEAN := false;
 BEGIN
   _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 60)::uuid; _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 40)::uuid;
   PERFORM pg_temp.fo_open(_b, 'bank');
@@ -358,6 +378,20 @@ BEGIN
   PERFORM pg_temp.need((_r->>'changed')::boolean AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments WHERE sponsorship_id = _a AND status = 'pending'), 'صفحتُه بالمبلغ القديم', _r::text);
   PERFORM pg_temp.need(pg_temp.fo_open(_a, 'card', 'old') = 'ok', 'لا تُفتح له صفحةٌ بمبلغه الجديد');
   PERFORM pg_temp.need((SELECT amount FROM public.sponsorship_payments WHERE sponsorship_id = _a AND status = 'pending') = 50, 'الصفحة الجديدة بالمبلغ القديم');
+
+  -- ومن دفع من صفحته القديمة: ما رآه ودفعه ويُخصم كلّ شهر هو مبلغ كفالته، لا رقمٌ دونه يكمّله غيره. فإن أخذ غيره الباقي عاد ماله كلّه.
+  FOR _k IN 1..3 LOOP
+    _c := pg_temp.child('12.' || _k, CASE _k WHEN 3 THEN 60 ELSE 100 END);
+    _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100, CASE _k WHEN 3 THEN 40 ELSE 0 END)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
+    PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_change_amount(%L, 60)', _a));
+    IF _k = 2 THEN _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 40)::uuid; PERFORM pg_temp.fo_card(_b, 'p12b'); END IF;
+    _r := pg_temp.fo_card(_a, 'p12.' || _k, now(), 100);
+    PERFORM pg_temp.need(_r->>'outcome' = CASE _k WHEN 2 THEN 'refused' ELSE 'recorded' END, 'دفع من صفحته القديمة', _k || _r::text);
+    IF _k = 2 THEN PERFORM pg_temp.need(pg_temp.told(_a, 'sponsorship_transfer_taken') = 1 AND (SELECT funded_monthly FROM public.orphans WHERE id = _c) = 40, 'سبقه غيره إلى ما ترك'); CONTINUE; END IF;
+    PERFORM pg_temp.fo_card(_a, 'p12.' || _k || 'n', now() + interval '1 month', 100);
+    PERFORM pg_temp.need((SELECT amount = 100 AND excess_at_creation = CASE _k WHEN 3 THEN 40 ELSE 0 END FROM public.sponsorships WHERE id = _a) AND (SELECT funded_monthly FROM public.orphans WHERE id = _c) = 100
+      AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _a) AND pg_temp.told(_a, 'sponsorship_need_fell') = 0, 'كفالتُه تقرأ أقلّ ممّا يُخصم منه', _k || (SELECT row_to_json(s)::text FROM public.sponsorships s WHERE id = _a));
+  END LOOP;
 
   -- ومن اختار زيادةً على طفلٍ مكفول لا يدفع لطفلٍ صار كلُّه لضيف: زيادتُه ليست مكاناً.
   _c := pg_temp.child('13');

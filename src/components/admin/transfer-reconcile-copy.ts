@@ -10,6 +10,10 @@ export const RECONCILE_COPY = defineCopy("components/admin/transfer-reconcile", 
     // سبقه غيره إلى الطفل، أو أُغلق طلبه
     back2:
       "لن تبدأ بهذا التحويل كفالة: سبق صاحبَه غيرُه إلى الطفل، أو أُغلق طلبه. سجّل ما وصل ليُردّ إليه.",
+    // غيره عند الطفل الآن، ولم يُؤكَّد هذا التحويل بعد
+    other:
+      "لغيره الآن مكانٌ عند هذا الطفل. تبدأ كفالة صاحب التحويل إن وصل ماله قبل انتهاء مهلته، وإلا يُردّ إليه.",
+    otherStarts: "غيره يدفع لهذا الطفل الآن. إن أكّدت بدأت هذه الكفالة، ويُردّ إلى الآخر ما يدفعه.",
     secondBack:
       "سجّل مديرٌ آخر هذا التحويل من كشف البنك. اقرأ الكشف بنفسك واكتب ما فيه: إن طابق ما سجّله قُيّد المبلغ ليُردّ إلى صاحبه.",
     mineBack: "سجّلتَ هذا التحويل من كشف البنك. يؤكّده الآن مديرٌ آخر من كشفه، ثم يُردّ إلى صاحبه.",
@@ -72,6 +76,10 @@ export const RECONCILE_COPY = defineCopy("components/admin/transfer-reconcile", 
       "Another admin recorded this transfer from the bank statement. Read the statement yourself and write what it says: if it matches what they recorded, the sponsorship starts.",
     back2:
       "No sponsorship will start with this transfer: someone else reached the child first, or the request was closed. Record what arrived so it goes back to its sender.",
+    other:
+      "Someone else has a place with this child now. The sponsorship starts only if this money arrived before its sender's time ran out. Otherwise it goes back to them.",
+    otherStarts:
+      "Someone else is paying for this child now. If you confirm, this sponsorship starts and what the other person pays goes back to them.",
     secondBack:
       "Another admin recorded this transfer from the bank statement. Read the statement yourself and write what it says: if it matches what they recorded, the amount is entered so it goes back to its sender.",
     mineBack:

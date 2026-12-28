@@ -539,12 +539,12 @@ SELECT ('c0400000-0000-4000-8000-0000000000b' || v.k)::uuid, v.sponsor,
        (SELECT id FROM public.orphans WHERE code = 'CQS-' || v.k), 50, 'USD', 'active', now()
   FROM (VALUES (1, 'c0400000-0000-4000-8000-000000000003'::uuid),
                (2, 'c0400000-0000-4000-8000-000000000004'::uuid)) v(k, sponsor);
-INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency)
+INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status)
 SELECT CASE WHEN g <= 300 THEN 'c0400000-0000-4000-8000-0000000000b1'::uuid
             ELSE 'c0400000-0000-4000-8000-0000000000b2'::uuid END,
        CASE WHEN g <= 300 THEN 'c0400000-0000-4000-8000-000000000003'::uuid
             ELSE 'c0400000-0000-4000-8000-000000000004'::uuid END,
-       50, 'USD'
+       50, 'USD', 'failed'
   FROM generate_series(1, 302) g;
 INSERT INTO public.notifications (user_id, title)
 SELECT CASE WHEN g <= 40 THEN 'c0400000-0000-4000-8000-000000000003'::uuid
