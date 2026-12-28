@@ -252,6 +252,20 @@ BEGIN
     _r := public.public_guest_receipt(CASE _i WHEN 1 THEN _g1 ELSE _g2 END, pg_temp.fo_token(CASE _i WHEN 1 THEN _g1 ELSE _g2 END));
     PERFORM pg_temp.need((_r->>'reserved')::boolean AND NOT (_r->>'paid_twice')::boolean, 'إيصال الدفعة الأولى', _r::text);
   END LOOP;
+  -- وإن ربط الأولى قبل أن تصل الثانية فالطفل له كذلك. وحين تنتهي كفالته لا يعود له.
+  FOR _i IN 3..4 LOOP
+    _c := pg_temp.child('9' || _i); _g1 := pg_temp.fo_guest(_c, 'dev-9' || _i)::uuid; _g2 := pg_temp.fo_guest(_c, 'dev-9' || _i)::uuid;
+    PERFORM pg_temp.fo_guest_paid(_g1, 'of-badr@example.test');
+    _r := pg_temp.fo_as(pg_temp.who('badr'), format('claim_guest_support(%L)', pg_temp.fo_token(_g1)));
+    PERFORM pg_temp.need(_r->>'code' = 'claimed_child', 'لم تُربط الأولى', _r::text);
+    IF _i = 4 THEN
+      UPDATE public.sponsorships SET status = 'cancelled', ended_at = now(), end_reason = 'admin' WHERE id = (_r->>'sponsorship_id')::uuid;
+      PERFORM pg_temp.fo_guest_paid(pg_temp.fo_guest(_c, 'dev-9x')::uuid, 'of9x@example.test');
+    END IF;
+    PERFORM pg_temp.fo_guest_paid(_g2, 'of-badr@example.test');
+    _r := public.public_guest_receipt(_g2, pg_temp.fo_token(_g2));
+    PERFORM pg_temp.need((_r->>'paid_twice')::boolean = (_i = 3), 'الثانية بعد ربط الأولى', _i || ' ' || _r::text);
+  END LOOP;
   RAISE NOTICE 'PASS — صفحتا الجهاز الواحد لشخصٍ واحد، وغيرُه يُردّ قبل الدفع، ومن دفع مرّتين يُسمّى باسمه';
 END $$;
 

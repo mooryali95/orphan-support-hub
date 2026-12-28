@@ -318,6 +318,14 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
       OR (COALESCE(_g.held_until <= _g.paid_at, true) AND public.child_others(_g.orphan_id, ARRAY['g:' || _g.id, 'd:' || _g.ip_hash]) > 0);
 $$;
 
+-- ودفع هو نفسه للطفل من قبل: شهرُه الأوّل محجوزٌ له، أو ربطه وكفالته على الطفل.
+CREATE FUNCTION public.guest_paid_twice(_g public.guest_supports) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT EXISTS (SELECT 1 FROM public.guest_supports x LEFT JOIN public.sponsorships y ON y.id = x.sponsorship_id
+                  WHERE x.orphan_id = _g.orphan_id AND x.id <> _g.id AND x.kind = 'child_monthly' AND x.payer_email = _g.payer_email
+                    AND (x.status = 'paid' AND x.reserved_until > now() OR x.status = 'claimed' AND y.status IN ('active', 'paused')));
+$$;
+
 -- صفحةُ الضيف تحجز حين تُربط به، قبل أن يخرج رابطها. وما ليس كفالةَ طفلٍ كما كان.
 CREATE OR REPLACE FUNCTION public.attach_guest_checkout(_guest uuid, _provider text, _checkout_id text, _method text, _route_version integer)
  RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
@@ -358,8 +366,7 @@ BEGIN
     -- السبب الحقّ: دفع هو نفسه مرّتين، أو سبقه غيره. وحين يُقبل تُترك صفحة جهازه الأخرى.
     ('public.record_guest_payment(uuid, text, text, text, text, text, text, numeric, text, timestamp with time zone)',
      $a$WHEN NOT public.guest_child_free(_g.orphan_id, _g.id) THEN 'child_taken'$a$,
-     $b$WHEN EXISTS (SELECT 1 FROM public.guest_supports x WHERE x.orphan_id = _g.orphan_id AND x.id <> _g.id AND x.kind = 'child_monthly'
-                  AND x.status = 'paid' AND x.reserved_until > now() AND x.payer_email = _g.payer_email) THEN 'paid_twice'
+     $b$WHEN public.guest_paid_twice(_g) THEN 'paid_twice'
     WHEN public.guest_overtaken(_g) THEN 'child_taken'$b$),
     ('public.record_guest_payment(uuid, text, text, text, text, text, text, numeric, text, timestamp with time zone)',
      $a$  _at := _g.paid_at;$a$,
@@ -780,7 +787,7 @@ END $backfill$;
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
   public.left_of(numeric, numeric, numeric), public.child_left(uuid, numeric, numeric), public.children_room(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
-  public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships),
+  public.guest_overtaken(public.guest_supports), public.guest_paid_twice(public.guest_supports), public.request_started(uuid), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
   public.request_door(uuid), public.refused_money(uuid), public.request_state(public.sponsorships), public.my_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_offer(uuid, text) TO anon, authenticated, service_role;

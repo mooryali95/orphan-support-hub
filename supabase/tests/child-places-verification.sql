@@ -205,7 +205,7 @@ BEGIN
     _who := pg_temp.fo_guest(_kid, _t, LEAST(pg_temp.need_of(_kid), 100));
     IF pg_temp.is_id(_who) = _back OR (_back AND _who <> 'child_taken') THEN PERFORM pg_temp.broken('ب بابُ الضيف', _t || ' قيل ' || _who || ' وعلى الطفل ' || pg_temp.others(_kid, NULL, pg_temp.of_device(_t))); END IF;
     IF _back THEN RETURN '-محجوز'; END IF;
-    INSERT INTO pg_temp.cp_guest SELECT count(*) + 1, _who::uuid, _kid, _t, 'cp-' || pg_temp.one('m1', 'm2', 'm3', 'x' || count(*)) || '@example.test' FROM pg_temp.cp_guest RETURNING * INTO _g;
+    INSERT INTO pg_temp.cp_guest SELECT count(*) + 1, _who::uuid, _kid, _t, 'cp-' || pg_temp.one('m1', 'm2', 'm3', 'm' || right(_t, 1), 'm' || right(_t, 1), 'm' || right(_t, 1), 'x' || count(*)) || '@example.test' FROM pg_temp.cp_guest RETURNING * INTO _g;
     PERFORM pg_temp.door(_t, _kid, _g.g, 'card', (SELECT held_until FROM public.guest_supports WHERE id = _g.g));
     RETURN 'ض' || _g.n || ' ' || _t;
   WHEN 'guest_pay', 'guest_late' THEN
@@ -297,7 +297,8 @@ END $$;
 CREATE FUNCTION pg_temp.guest_pay(_g pg_temp.cp_guest, _at TIMESTAMPTZ) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _j JSONB; _true TEXT; _mine UUID[] := pg_temp.of_device(_g.device); _in BOOLEAN := (SELECT COALESCE(until > _at, false) FROM pg_temp.cp_door WHERE src = _g.g);
 BEGIN
-  _true := CASE WHEN EXISTS (SELECT 1 FROM public.guest_supports x JOIN pg_temp.cp_guest c ON c.g = x.id WHERE x.orphan_id = _g.kid AND x.id <> _g.g AND x.status = 'paid' AND x.reserved_until > now() AND c.email = _g.email) THEN 'paid_twice'
+  _true := CASE WHEN EXISTS (SELECT 1 FROM public.guest_supports x JOIN pg_temp.cp_guest c ON c.g = x.id WHERE x.orphan_id = _g.kid AND x.id <> _g.g AND c.email = _g.email
+                       AND (x.status = 'paid' AND x.reserved_until > now() OR x.status = 'claimed' AND EXISTS (SELECT 1 FROM public.sponsorships s WHERE s.id = x.sponsorship_id AND s.status IN ('active', 'paused')))) THEN 'paid_twice'
                 -- من دفع على جهازه هو يسبق كذلك: شهرُ شخصين لا يكون لطفلٍ واحد.
                 WHEN pg_temp.others(_g.kid, NULL, ARRAY[_g.g], true) > 0 OR (NOT _in AND pg_temp.others(_g.kid, NULL, _mine) > 0) THEN 'child_taken'
                 WHEN EXISTS (SELECT 1 FROM public.guest_supports x JOIN pg_temp.cp_guest c ON c.g = x.id WHERE x.orphan_id <> _g.kid AND x.status = 'paid' AND x.reserved_until > now() AND c.email = _g.email) THEN 'email_reservation_limit' END;
