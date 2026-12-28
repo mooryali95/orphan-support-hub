@@ -1606,4 +1606,43 @@ BEGIN
   RAISE NOTICE 'PASS — CS-45: يُحكم بأوّل ضغطةٍ لم تُرفض، ولا يمحوها حجزٌ عاد';
 END $$;
 ROLLBACK TO t;
+-- CS-48 شهرٌ صُرف بعضه من سجلّ الدعم قبل أن يبدأ التحويل، فبقي في السجلّ، ثم انتهت كفالته فسُئل عن باقيه. اعتُمد صرفُ بعض الباقي ثم كلِّه:
+-- ما بقي في السؤال من لحظة الاعتماد لا بعد دور الساعة، ولا سؤال حين لا يبقى شيء. والمسوّدة وحدها لا تُنقص منه. وكذلك شهرُ الضيف الذي
+-- رُبط بحساب صاحبه.
+CREATE FUNCTION pg_temp.asked(_s UUID) RETURNS numeric LANGUAGE sql AS $$
+  SELECT amount FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'charge_held_month' AND status = 'open' $$;
+CREATE FUNCTION pg_temp.spend(_kind TEXT, _id UUID, _amount NUMERIC, _s UUID, _left NUMERIC) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _j JSONB; _was NUMERIC := pg_temp.asked(_s);
+BEGIN
+  _j := pg_temp.as_user('finance', format('admin_fund_allocation_record(%L, %L, %L, NULL, NULL, NULL, %L, %L, %L, %L, %L, %L)', _kind, _id,
+          (SELECT o.country_code FROM public.orphans o JOIN public.sponsorships x ON x.orphan_id = o.id WHERE x.id = _s), 'كولومبو', 'other', 'وصفٌ للاختبار', _amount, 'USD', public.transfer_today()));
+  PERFORM pg_temp.must((_j->>'ok')::boolean, 'العتاد: لا مسوّدة ' || _j::text);
+  PERFORM pg_temp.must(pg_temp.asked(_s) IS NOT DISTINCT FROM _was, 'المسوّدة أنقصت السؤال');
+  _j := pg_temp.as_user('plain', format('admin_fund_allocation_approve(%L, %L)', (SELECT id FROM public.fund_allocations WHERE source_id = _id AND status = 'draft'), 'رأيت كشف المكتب'));
+  PERFORM pg_temp.must((_j->>'ok')::boolean, 'العتاد: لا اعتماد ' || _j::text);
+  PERFORM pg_temp.must(pg_temp.asked(_s) IS NOT DISTINCT FROM _left,
+    'اعتُمد صرف ' || _amount || ' والسؤال يقول ' || COALESCE(pg_temp.asked(_s)::text, 'لا شيء') || ' والصواب ' || COALESCE(_left::text, 'لا شيء'));
+END $$;
+DO $$
+DECLARE _s UUID := pg_temp.sp(1, interval '40 days'); _g UUID; _gs UUID;
+        _start DATE := (SELECT start_month FROM public.transfer_settings WHERE status = 'active');
+BEGIN
+  SET LOCAL session_replication_role = replica;
+  _g := pg_temp.tf_claimed_guest(pg_temp.child(2), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+  SELECT sponsorship_id INTO _gs FROM public.guest_supports WHERE id = _g;
+  UPDATE public.sponsorships SET status = 'active', provider = 'fake', provider_subscription_id = 'sub-g' WHERE id = _gs;
+  UPDATE public.transfer_settings SET start_month = (date_trunc('month', public.transfer_today()) + interval '1 month')::date WHERE status = 'active';
+  SET LOCAL session_replication_role = origin;
+  PERFORM pg_temp.spend('sponsorship', _s, 5, _s, NULL), pg_temp.spend('guest_support', _g, 5, _gs, NULL);
+  SET LOCAL session_replication_role = replica;
+  UPDATE public.transfer_settings SET start_month = _start WHERE status = 'active';
+  SET LOCAL session_replication_role = origin;
+  UPDATE public.sponsorships SET status = 'cancelled', end_reason = 'admin', ended_at = now() WHERE id IN (_s, _gs);
+  PERFORM pg_temp.must((SELECT array_agg(DISTINCT x.road) FROM public.payment_places(NULL, NULL, ARRAY[_s, _gs]) x) = '{fund}', 'العتاد: ليس في سجلّ الدعم');
+  PERFORM pg_temp.must(pg_temp.asked(_s) = 45 AND pg_temp.asked(_gs) = 45, 'العتاد: لا سؤال');
+  PERFORM pg_temp.spend('sponsorship', _s, 20, _s, 25), pg_temp.spend('sponsorship', _s, 25, _s, NULL);
+  PERFORM pg_temp.spend('guest_support', _g, 20, _gs, 25), pg_temp.spend('guest_support', _g, 25, _gs, NULL);
+  RAISE NOTICE 'PASS — CS-48: اعتمادُ الصرف يُنقص ما يُسأل عنه من لحظته';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;
