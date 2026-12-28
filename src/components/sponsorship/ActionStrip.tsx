@@ -93,9 +93,12 @@ export function ActionStrip({
   const charge = useChargeStates(running) ?? {};
   const pastDueText = usePastDueText();
   const requestText = useRequestWords();
-  const items = actionItems(list, ledgers, pastDue, new Date(), charge);
-  if (items.length === 0) return null;
   const byId = new Map(list.map((s) => [s.id, s]));
+  // ما طُلب إنهاؤه لا يُستأنف: لا موعدَ يُقال، ولا زرَّ له في إدارتها.
+  const items = actionItems(list, ledgers, pastDue, new Date(), charge).filter(
+    (it) => it.kind !== "resumes" || !byId.get(it.sponsorshipId)?.cancel_effective_at,
+  );
+  if (items.length === 0) return null;
   const page = (id: string) =>
     demo
       ? { to: trialRoute(`/try/sponsorships/${encodeURIComponent(id)}`) }

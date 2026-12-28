@@ -64,6 +64,11 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
         next: "اذهب إلى كفالاتي",
       },
     } satisfies Record<PaymentReturnState, Record<string, string>>,
+    after: {
+      title: "وصل مبلغك بعد أن انتهت الكفالة",
+      returning: (a: string) => `سنردّ إليك ${a}، ولا شيء مطلوب منك.`,
+      returned: (a: string) => `رُدّ إليك ${a}.`,
+    },
   },
   en: {
     loading: "Reading your payment status from our records…",
@@ -111,6 +116,11 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
         next: "Go to my sponsorships",
       },
     } satisfies Record<PaymentReturnState, Record<string, string>>,
+    after: {
+      title: "Your payment arrived after the sponsorship ended",
+      returning: (a: string) => `We will return ${a} to you, and nothing is needed from you.`,
+      returned: (a: string) => `${a} was returned to you.`,
+    },
   },
 });
 
@@ -226,10 +236,16 @@ export function PaymentReturnView({
           tabIndex={-1}
           className="mt-4 text-2xl leading-[1.3] font-bold outline-none md:text-3xl"
         >
-          {s.title}
+          {d.after ? t.after.title : s.title}
         </h2>
         <p className="mt-3 max-w-prose text-base leading-8 text-muted-foreground">
-          {d.state === "success" && d.cadence === "one_time" ? t.oneTimeText : s.text}{" "}
+          {d.after
+            ? t.after[d.after.state](
+                formatMoneyPaid(Number(d.after.amount), d.after.currency, locale),
+              )
+            : d.state === "success" && d.cadence === "one_time"
+              ? t.oneTimeText
+              : s.text}{" "}
           {request && (
             <Suspense fallback={null}>
               <RequestLine request={request} />

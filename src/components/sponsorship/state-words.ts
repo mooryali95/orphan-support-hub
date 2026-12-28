@@ -13,6 +13,8 @@ const COPY = defineCopy("components/sponsorship/state-words", {
     resumes: (date: string) => `موقوفة بطلبك حتى ${date}، ثم تُستأنف تلقائياً`,
     stopped: "أوقفنا خصمها الشهري، ولا شيء مطلوب منك",
     released: "خصمها متوقّف، ويمكنك متابعتها الآن",
+    // رُبطت بعد مهلتها: قد يمنع مانعٌ متابعتها اليوم، فلا يُوعد بها هنا، وإلى متى في صفحتها
+    late: "خصمها الشهري متوقّف",
     paused: "موقوفة الآن",
     once: "عطاءٌ لمرّة واحدة، وصلتنا دفعته",
     over: "انتهت",
@@ -26,6 +28,7 @@ const COPY = defineCopy("components/sponsorship/state-words", {
     resumes: (date: string) => `Paused at your request until ${date}, then resumes automatically`,
     stopped: "We stopped its monthly charge, and nothing is needed from you",
     released: "Its charge is stopped, and you can continue it now",
+    late: "Its monthly charge is stopped",
     paused: "Paused now",
     once: "A one-time gift, received",
     over: "Ended",
@@ -55,7 +58,8 @@ export function useStateWords(): (s: Subject, charge?: string) => string {
     if (s.paused_until) return c.resumes(formatDate(s.paused_until, locale));
     // والثاني حيّ: خصمُه ما زال يجري، فلا يُقال إن خصمها توقّف
     if (s.second_live) return c.paused;
-    if (charge === "stopped") return c.stopped;
-    return charge === "released" || charge === "late" ? c.released : c.paused;
+    return charge === "stopped" || charge === "released" || charge === "late"
+      ? c[charge]
+      : c.paused;
   };
 }

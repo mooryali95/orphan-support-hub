@@ -208,10 +208,11 @@ END $function$;
 -- (`my_giving_state`)، وتُفتح صفحة دفعها (`startCheckout`)، ويُعرف أن رفض بطاقته ليس شهراً متعثّراً، وتنتهي مدّتها.
 -- `continue_by`: آخر يومٍ تُتابَع فيه، ما دام الحجز قائماً أو له صفحةُ بطاقةٍ مفتوحة ما زالت تقبل منه. فارغٌ حين مضى،
 --   وحين طُلب إنهاؤها. `agreed`: مبلغها وعملتها ما زالا ما دفعه ضيفاً. `payer_country`: الدولة التي دفع منها يومها.
-CREATE FUNCTION public.claimed_late(_sponsorship UUID) RETURNS TABLE (continue_by date, agreed boolean, payer_country text)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+--   `last_day`: انقضى الحجز، ولا يحفظ الطفلَ إلا صفحةٌ مفتوحة، فلا يُغلقها تعديلُ المبلغ (`sponsor_change_amount`).
+CREATE FUNCTION public.claimed_late(_sponsorship UUID) RETURNS TABLE (continue_by date, agreed boolean, payer_country text, last_day boolean)
+LANGUAGE sql STABLE SECURITY DEFINER ROWS 1 SET search_path = public AS $fn$
   SELECT CASE WHEN s.cancel_requested_at IS NULL AND s.cancel_effective_at IS NULL AND u.at > now() THEN public.cc_local_day(u.at) END,
-         COALESCE(s.charge_amount, s.amount) = g.paid_amount AND COALESCE(s.charge_currency, s.currency) = g.paid_currency, g.payer_country
+         COALESCE(s.charge_amount, s.amount) = g.paid_amount AND COALESCE(s.charge_currency, s.currency) = g.paid_currency, g.payer_country, g.reserved_until <= now()
     FROM public.sponsorships s JOIN public.guest_supports g ON g.sponsorship_id = s.id
    CROSS JOIN LATERAL (SELECT GREATEST(g.reserved_until, (SELECT max(p.created_at) + public.child_hold_for('card') FROM public.sponsorship_payments p
            WHERE p.sponsorship_id = s.id AND p.status = 'pending')) AS at) u
@@ -221,14 +222,26 @@ $fn$;
 REVOKE ALL ON FUNCTION public.claimed_late(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claimed_late(UUID) TO service_role;
 
--- وموعدُها في حال عطائه، وفي مفتاحٍ وحده: `charge` كما كان لمن يقرؤه.
+-- وموعدُها في حال عطائه، ويومُها الأخير، كلٌّ في مفتاحٍ وحده: `charge` كما كان لمن يقرؤه.
 DO $patch$
 DECLARE _def TEXT := pg_get_functiondef('public.my_giving_state()'::regprocedure);
   _old TEXT := $a$public.no_more_charges(s.id, 'stopped') <> '' THEN 'stopped' ELSE 'on' END)$a$;
 BEGIN
   IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: my_giving_state'; END IF;
   EXECUTE replace(_def, _old, _old || $b$
-             || COALESCE((SELECT jsonb_build_object('continue_by', l.continue_by) FROM public.claimed_late(s.id) l WHERE l.continue_by IS NOT NULL), '{}'::jsonb)$b$);
+             || COALESCE((SELECT jsonb_strip_nulls(jsonb_build_object('continue_by', l.continue_by, 'last_day', NULLIF(l.last_day, false))) FROM public.claimed_late(s.id) l), '{}'::jsonb)$b$);
+END $patch$;
+-- وتُقرأ مع كلّ عودةٍ إلى الصفحة لكفالةٍ أو اثنتين: لا يُترجم استعلامها مهما قُدّر له من صفوف (ثلثُ ثانيةٍ في كلّ قراءة).
+ALTER FUNCTION public.my_giving_state() SET jit = off;
+
+-- وتعديلُ المبلغ يُغلق صفحة الدفع المفتوحة، فلا يُقبل وهي وحدها ما يحفظ له الطفل: كان ينهي ما طلب صاحبُه أن يتابعه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.sponsor_change_amount(uuid, numeric)'::regprocedure);
+  _old TEXT := $a$ OR _s.cancel_effective_at IS NOT NULL THEN$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: sponsor_change_amount'; END IF;
+  EXECUTE replace(_def, _old, $b$ OR _s.cancel_effective_at IS NOT NULL
+     OR EXISTS (SELECT 1 FROM public.claimed_late(_sponsorship) l WHERE l.last_day) THEN$b$);
 END $patch$;
 
 -- وبطاقةٌ رُفضت في صفحة متابعتها: لا شهرَ متعثّراً ولا بطاقةَ تُحدَّث، فلم تعد جاريةً بعد. يعيد المحاولة من الصفحة نفسها.
