@@ -96,6 +96,16 @@ describe("مطابقة تحويل الكافل: شخصان", () => {
     expect(second).not.toContain(c.back2);
   });
 
+  it("غيره عند الطفل الآن: يقرأ كلٌّ ما تفعله خطوتُه قبل أن يضغط", async () => {
+    const other = { other_now: true };
+    expect(await whole(null, other)).toContain(c.other);
+    const second = await whole("other", other);
+    expect(second).toContain(c.otherStarts);
+    expect(second).toContain(c.confirm);
+    // وما يعود لا يُقال إنه يبدأ
+    expect(await whole("other", { ...other, goes_back: true })).not.toContain(c.otherStarts);
+  });
+
   it("ما سُجّل على غير صاحبه يُسحب، ولمن سجّله أيضاً. وما لم يصل منه شيء يُغلق طلبه", async () => {
     for (const who of ["mine", "other"] as const) {
       const html = await whole(who);

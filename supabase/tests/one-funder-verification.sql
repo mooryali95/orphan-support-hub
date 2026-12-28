@@ -76,7 +76,7 @@ END $$;
 
 -- ٣) تحويلٌ أُعلن ولم يصل: يحجز ١٤ يوماً معلنة ثم يخلو الطفل، والتكرار لا يمدّه. وما وصل بعد أن سُبق يُقيَّد ويُردّ.
 DO $$
-DECLARE _c UUID := pg_temp.child('3'); _a UUID; _b UUID; _r JSONB; _t TEXT; _i UUID;
+DECLARE _k INTEGER; _c UUID := pg_temp.child('3'); _a UUID; _b UUID; _r JSONB; _t TEXT; _i UUID;
 BEGIN
   _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid;
   PERFORM pg_temp.fo_open(_a, 'bank', 'manual');
@@ -102,6 +102,19 @@ BEGIN
   PERFORM pg_temp.need(COALESCE(_r->>'ok', '') = 'true', 'لا طريق إلى ردّه', _r::text);
   _r := pg_temp.fo_as(pg_temp.who('admin2'), format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'راجعت الكشف', pg_temp.tf_out(_i)));
   PERFORM pg_temp.need(COALESCE(_r->>'ok', '') = 'true' AND pg_temp.state_of('ali', _a)->>'state' = 'returned', 'رُدّ ولم يُقل', _r::text || pg_temp.state_of('ali', _a)::text);
+  -- والمديران يقرآن قبل الضغط ما سيقع بعده، بيوم القيد لا بيوم القراءة، ويُقال لهما إن غيره عند الطفل الآن.
+  FOR _k IN 1..2 LOOP
+    _c := pg_temp.child('3.' || _k); _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_a, 'bank', 'manual'); PERFORM pg_temp.fo_pass('15 days');
+    _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_b, 'card');
+    _r := pg_temp.fo_as(pg_temp.who('admin1'), format('admin_decision_context(%L, %L)', 'transfer', _a));
+    PERFORM pg_temp.need(_r @> '{"goes_back": false, "other_now": true}', 'قبل أن يُعرف يومُ القيد', _r::text);
+    _t := format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _a, 'USD', public.transfer_today() - CASE _k WHEN 1 THEN 10 ELSE 0 END, 'OF-3.' || _k);
+    PERFORM pg_temp.fo_as(pg_temp.who('admin1'), _t);
+    _r := pg_temp.fo_as(pg_temp.who('admin2'), format('admin_decision_context(%L, %L)', 'transfer', _a));
+    PERFORM pg_temp.need(_r @> jsonb_build_object('goes_back', _k = 2, 'other_now', true), 'ما قيل للثاني قبل أن يؤكّد', _k || _r::text);
+    _r := pg_temp.fo_as(pg_temp.who('admin2'), _t);
+    PERFORM pg_temp.need(_r->>'state' = 'confirmed' AND COALESCE((_r->>'returned')::boolean, false) = (_k = 2), 'وقع غيرُ ما قيل', _k || _r::text);
+  END LOOP;
   RAISE NOTICE 'PASS — التحويل المعلن يحجز مدّةً معلنة ولا تُمدّ بالتكرار، وما وصل متأخّراً يُقيَّد ويُردّ بمديرين';
 END $$;
 

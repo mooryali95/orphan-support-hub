@@ -399,6 +399,13 @@ BEGIN
   PERFORM public.need_fell_notice(_sponsorship, _s.sponsor_id, _s.orphan_id, _over);
 END $$;
 
+-- تحويلٌ لا تبدأ به كفالة: أُغلق طلبه، أو سبقه غيرُه، ويُحكم بيوم قيده. وقبل أن يُسجَّل يومُه: لا يُقال إلا إن لم يبدأ به في أيّ يوم.
+CREATE FUNCTION public.transfer_overtaken(_s public.sponsorships, _value_date date) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT _s.status <> 'pending_payment' OR public.request_overtaken(_s, COALESCE(GREATEST(_value_date::timestamp AT TIME ZONE 'Asia/Riyadh',
+         (SELECT min(p.created_at) FROM public.sponsorship_payments p WHERE p.sponsorship_id = _s.id AND COALESCE(p.provider, 'manual') = 'manual')), now()));
+$$;
+
 -- مالٌ وصل لطلبٍ لم يبدأ ويعود، ببطاقةٍ أو بتحويل: دفعه صاحبه بيده، فيُقال له لماذا يعود لا «خُصم بالخطأ».
 CREATE FUNCTION public.request_money_back(_s public.sponsorships, _amount numeric, _currency text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
@@ -486,8 +493,7 @@ BEGIN$b$),
     ('public.confirm_manual_transfer(uuid, numeric, text, date, text, boolean, text)',
      $a$  SELECT fee_percent INTO _fee_pct FROM public.platform_settings WHERE id;$a$,
      $b$  -- سبقه غيرُه إلى الطفل: يُقيَّد ماله ثم يُردّ بطريق الردّ البنكي وبمديرين. ويُحكم بيوم وصوله.
-  IF NOT _back AND public.request_overtaken(_s, GREATEST(_value_date::timestamp AT TIME ZONE 'Asia/Riyadh',
-       (SELECT min(p.created_at) FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sponsorship AND COALESCE(p.provider, 'manual') = 'manual'))) THEN
+  IF NOT _back AND public.transfer_overtaken(_s, _value_date) THEN
     _back := true;
     UPDATE public.sponsorships SET status = 'cancelled', ended_at = now(), end_reason = 'child_taken' WHERE id = _sponsorship;
   END IF;
@@ -722,7 +728,8 @@ BEGIN
     ('review_orphan', $a$(monthly_need > 0 AND funded_monthly >= monthly_need)$a$, $b$(monthly_need > 0 AND public.child_left(_id, funded_monthly) <= 0)$b$),
     -- وصفحة التحويل للمدير: كلّ طلبٍ يُسجَّل له ما وصل، وهل يبدأ به أم يُردّ.
     ('admin_transfer_context', $a$'awaiting', public.awaits_manual_transfer(s.id))$a$,
-     $b$'awaiting', public.transfer_recordable(s), 'goes_back', s.status <> 'pending_payment' OR public.request_overtaken(s, now()),
+     $b$'awaiting', public.transfer_recordable(s), 'goes_back', public.transfer_overtaken(s, (SELECT r.value_date FROM public.manual_transfer_recordings r WHERE r.sponsorship_id = s.id)),
+      'other_now', s.status = 'pending_payment' AND (SELECT f.code <> 'ok' AND f.shared FROM public.request_fit(s) f),
       'announced', EXISTS (SELECT 1 FROM public.sponsorship_payments y WHERE y.sponsorship_id = s.id AND y.status = 'pending' AND COALESCE(y.provider, 'manual') = 'manual'))$b$),
     ('admin_search', $a$public.awaits_manual_transfer(sp.id)$a$, $b$public.transfer_recordable(sp)$b$),
     -- وإيصال من دفع مرّتين يقول ذلك، لا «لم يعد الطفل متاحاً»: الطفل محفوظٌ له هو.
@@ -797,7 +804,7 @@ END $backfill$;
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
   public.left_of(numeric, numeric, numeric), public.child_left(uuid, numeric, numeric), public.children_room(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
-  public.guest_overtaken(public.guest_supports), public.guest_paid_twice(public.guest_supports), public.request_started(uuid), public.request_money_back(public.sponsorships, numeric, text), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships),
+  public.guest_overtaken(public.guest_supports), public.guest_paid_twice(public.guest_supports), public.request_started(uuid), public.request_money_back(public.sponsorships, numeric, text), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships), public.transfer_overtaken(public.sponsorships, date),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
   public.request_door(uuid), public.refused_money(uuid), public.request_state(public.sponsorships), public.my_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_offer(uuid, text) TO anon, authenticated, service_role;

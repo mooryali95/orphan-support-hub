@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9424,
+ "count": 9426,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -21180,6 +21180,20 @@
    "ar": "تاريخ القيد في الحساب",
    "kind": "text",
    "hash": "5015d29ba6e1",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.other": {
+   "en": "Someone else has a place with this child now. The sponsorship starts only if this money arrived before its sender's time ran out. Otherwise it goes back to them.",
+   "ar": "لغيره الآن مكانٌ عند هذا الطفل. تبدأ كفالة صاحب التحويل إن وصل ماله قبل انتهاء مهلته، وإلا يُردّ إليه.",
+   "kind": "text",
+   "hash": "dd2477f48bed",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.otherStarts": {
+   "en": "Someone else is paying for this child now. If you confirm, this sponsorship starts and what the other person pays goes back to them.",
+   "ar": "غيره يدفع لهذا الطفل الآن. إن أكّدت بدأت هذه الكفالة، ويُردّ إلى الآخر ما يدفعه.",
+   "kind": "text",
+   "hash": "8fbcac444bf2",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
   "components/admin/transfer-reconcile.record": {
