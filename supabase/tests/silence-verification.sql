@@ -5,6 +5,7 @@
 -- SL-2 طفلٌ عليه إيقافُ حماية لا يخرج بلا مسؤول حماية، ولا يعرف صاحب الجهة لماذا رُفض طلبه.
 -- SL-3 من جمّد لا يُستخرج من بصمة سطره.
 -- SL-4 مفتاحٌ خارجي لا يعرف أن ملفّاً مجمَّد، وما أرسله يُقيَّم بعد رفع التجميد.
+-- SL-5 لا أحد يقدّر عدد البلاغات ولا الملفّات المجمَّدة.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/transfer-fixture.sql
@@ -343,6 +344,26 @@ BEGIN
     PERFORM pg_temp.is('ما وصل يُقيَّم بعد الرفع، ' || _why, pg_temp.keys_say(_why, true), _b);
   END LOOP;
   RAISE NOTICE 'PASS — SL-4: المفتاح الخارجي لا يعرف أن الملف مجمَّد، وما أرسله يُقيَّم بعد الرفع';
+END $$;
+ROLLBACK TO sl;
+
+-- ---------------------------------------------------------------- SL-5
+-- العدد المقدَّر (count=planned) يقرؤه من له SELECT ولو حُجبت الصفوف: لا أحد يسأل عن هذين الجدولين مباشرةً.
+DO $$
+DECLARE _who TEXT; _t TEXT; _plan TEXT;
+BEGIN
+  INSERT INTO public.cc_safeguarding_officers (user_id, granted_by) VALUES (pg_temp.who('officer'), pg_temp.who('decider'));
+  FOREACH _who IN ARRAY ARRAY['sponsor', 'plain', 'officer'] LOOP
+    FOREACH _t IN ARRAY ARRAY['safeguarding_reports', 'orphan_freezes'] LOOP
+      PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.who(_who), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+      SET LOCAL ROLE authenticated;
+      _plan := NULL;
+      BEGIN EXECUTE 'EXPLAIN SELECT 1 FROM public.' || _t INTO _plan; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+      RESET ROLE;
+      IF _plan IS NOT NULL THEN RAISE EXCEPTION 'FAIL — % يقرأ عدد صفوف % مقدَّراً: %', _who, _t, _plan; END IF;
+    END LOOP;
+  END LOOP;
+  RAISE NOTICE 'PASS — SL-5: لا أحد يقدّر عدد البلاغات ولا الملفّات المجمَّدة';
 END $$;
 ROLLBACK TO sl;
 
