@@ -445,6 +445,42 @@ BEGIN
 END $$;
 ROLLBACK TO tf;
 
+-- TF-14 القرار على ما رآه صاحبه: تغيّر المبلغ والشاشة مفتوحة، فلا يُقبل ولا يُؤكَّد ولا يُقترح ما لم يره. ومن لا يرسل ما رآه يبقى كما كان.
+DO $$
+DECLARE _b UUID := pg_temp.batch(3, 50, 'WIRE-14'); _d UUID[] := pg_temp.rows_of(_b); _view TEXT; _on TEXT := (public.transfer_today() - 4)::text; _r UUID;
+BEGIN
+  PERFORM pg_temp.is('كُتب ما وصل', pg_temp.got(_b, 135, 'USD', 6), 'ok short');
+  _view := pg_temp.admin_sees(_b)->'asks'->>'view';
+  PERFORM pg_temp.is('ثم غُيّر والشاشة مفتوحة', pg_temp.got(_b, 13.5, 'USD', 6), 'ok lowered');
+  PERFORM pg_temp.want('لا يُقبل ما لم يُرَ', 'plain', format('transfer_received_accept(%L, %L, %L)', _b, 'طابق إشعار البنك 135', _view), 'stale_view');
+  PERFORM pg_temp.is('ولم يُقبل شيء', pg_temp.state(_b), 'short');
+  PERFORM pg_temp.is('ثم صُحّح', pg_temp.got(_b, 135, 'USD', 6), 'ok lowered');
+  _view := pg_temp.admin_sees(_b)->'asks'->>'view';
+  PERFORM pg_temp.is('سُلّمت أسرةٌ أكثر من نصيبها بعد أن فُتحت', pg_temp.gave(_d[1], 50, 'USD', 4), 'ok lowered');
+  PERFORM pg_temp.want('ولا يُقبل ما لم يُذكر على الشاشة', 'plain', format('transfer_received_accept(%L, %L, %L)', _b, 'طابق إشعار البنك', _view), 'stale_view');
+  _view := pg_temp.admin_sees(_b)->'asks'->>'view';
+  PERFORM pg_temp.is('ومن قرأه ثانيةً لم يتغيّر عليه شيء', pg_temp.admin_sees(_b)->'asks'->>'view', _view);
+  PERFORM pg_temp.want('يقبله', 'plain', format('transfer_received_accept(%L, %L, %L)', _b, 'طابق إشعار البنك', _view), 'ok');
+  -- التأكيد: رأى خمسين، ثم صحّحتها الجهة.
+  PERFORM pg_temp.is('صُحّح التسليم', pg_temp.gave(_d[1], 45, 'USD', 4), 'ok');
+  PERFORM pg_temp.seen(_d[1]);
+  PERFORM pg_temp.want('لا يُؤكَّد بمبلغٍ كان', 'confirmer', format('transfer_confirm_delivery(%L, NULL, 50, %L)', _d[1], _on), 'stale_view');
+  PERFORM pg_temp.want('ولا بيومٍ كان', 'confirmer', format('transfer_confirm_delivery(%L, NULL, 45, %L)', _d[1], public.transfer_today()), 'stale_view');
+  PERFORM pg_temp.want('يُؤكَّد بما يراه الآن', 'confirmer', format('transfer_confirm_delivery(%L, NULL, 45, %L)', _d[1], _on), 'ok');
+  PERFORM pg_temp.is('والثانية بلا ما رآه، كما كانت', pg_temp.gave(_d[2], 45) || ' ' || pg_temp.confirms(_d[2]), 'ok ok');
+  -- عاد من نصيب الثالثة أربعون، وينقصه خمسة.
+  _r := (pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 40, %L)', _d[3], public.transfer_today(), 'BACK-14', 'لم تُوجد الأسرة')))->>'id';
+  PERFORM pg_temp.want('أُقرّ العائد', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'وصل حسابنا'), 'ok');
+  PERFORM pg_temp.want('نقصٌ بغير ما على الشاشة', 'approver', format('transfer_shortfall_propose(%L, %L, 4)', _d[3], 'ضاع في الطريق'), 'stale_view');
+  _r := (pg_temp.as_user('approver', format('transfer_shortfall_propose(%L, %L, 5)', _d[3], 'ضاع في الطريق')))->>'id';
+  PERFORM pg_temp.is('وبما عليها يُقترح', (_r IS NOT NULL)::text, 'true');
+  PERFORM pg_temp.want('رُفض', 'confirmer', format('transfer_return_decide(%L, false, %L)', _r, 'سيعود الباقي'), 'ok');
+  PERFORM pg_temp.want('وباقي التحويل بغير ما على الشاشة', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L, 4)', _b, public.transfer_today(), 'BACK-14-2', 'عاد الباقي'), 'stale_view');
+  PERFORM pg_temp.want('وبما عليها', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L, 5)', _b, public.transfer_today(), 'BACK-14-2', 'عاد الباقي'), 'ok');
+  RAISE NOTICE 'PASS TF-14 القبول والتأكيد والنقص والباقي بما رآه صاحبها، لا بما صار بعده';
+END $$;
+ROLLBACK TO tf;
+
 -- TF-12 تحويلٌ بخمسمئة سطر: القاعدة نفسها لا تُحسب مرّةً لكلّ سطر، فلا تطول شاشةٌ على جهةٍ ولا على مدير، قبل القبول وبعده.
 DO $$
 DECLARE _b UUID; _d UUID[]; _t TIMESTAMPTZ; _ms NUMERIC; _r RECORD; _all TEXT := '';

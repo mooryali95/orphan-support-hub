@@ -58,6 +58,13 @@ CREATE FUNCTION pg_temp.turn(_who TEXT, _b UUID) RETURNS text LANGUAGE sql AS $$
 CREATE FUNCTION pg_temp.screen(_b UUID) RETURNS jsonb LANGUAGE sql AS $$ SELECT x FROM jsonb_array_elements(pg_temp.as_user('owner', 'org_transfer_batches()')->'batches') x WHERE x->>'id' = _b::text $$;
 CREATE FUNCTION pg_temp.batch_now(_b UUID) RETURNS public.transfer_batches LANGUAGE sql AS $$ SELECT b FROM public.transfer_batches b WHERE b.id = _b $$;
 
+-- كلّ قرارٍ على مبلغٍ يحمل ما على شاشة صاحبه كما تحسبه الشاشة: القبول ببصمته، والتأكيد بما سُلّم ويومه، والنقص والباقي بما يُطلب.
+CREATE FUNCTION pg_temp.sees(_who TEXT, _b UUID) RETURNS jsonb LANGUAGE sql AS $$ SELECT pg_temp.as_user(_who, format('transfer_batch_screen(%L)', _b)) $$;
+CREATE FUNCTION pg_temp.line(_j JSONB, _row UUID) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$ SELECT q->'row' FROM jsonb_array_elements(_j->'lines') q WHERE q->'row'->>'id' = _row::text $$;
+CREATE FUNCTION pg_temp.gap(_j JSONB) RETURNS numeric LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN (_j->'account'->>'leftover')::numeric > 0 THEN (_j->'account'->>'leftover')::numeric ELSE (_j->'account'->>'before_gap')::numeric END $$;
+CREATE FUNCTION pg_temp.accepts(_b UUID) RETURNS void LANGUAGE sql AS $$
+  SELECT pg_temp.does('plain', 'قُبل', format('transfer_received_accept(%L, %L, %L)', _b, 'رأيت إشعار البنك', pg_temp.sees('plain', _b)->'asks'->>'view')) $$;
 -- الجهة تكتب ما وصلها حقّاً حتى الآن.
 CREATE FUNCTION pg_temp.receives(_b UUID, _amount NUMERIC, _cur TEXT, _on DATE) RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.does('owner', 'وصل ' || _amount, format('org_batch_received(%L, %L, %L, %L)', _b, _on, _amount, _cur)) $$;
@@ -87,7 +94,7 @@ BEGIN
 END $$;
 -- المؤكِّد يفتح كلّ إيصالٍ لم يُؤكَّد ثم يؤكّد. وبعضُ الصور لا تُقرأ فيردّها، وتُصوَّر من جديد بالمبلغ واليوم نفسيهما.
 CREATE FUNCTION pg_temp.checks(_row UUID, _blurry BOOLEAN) RETURNS text LANGUAGE plpgsql AS $$
-DECLARE _p UUID; _c TEXT;
+DECLARE _p UUID; _c TEXT; _r JSONB := pg_temp.line(pg_temp.sees('confirmer', (SELECT batch_id FROM public.disbursements WHERE id = _row)), _row);
 BEGIN
   PERFORM pg_temp.seen(_row);
   FOR _p IN SELECT id FROM public.transfer_handover_parts WHERE disbursement_id = _row LOOP PERFORM pg_temp.does('confirmer', 'فتح', format('transfer_slip_open_part(%L)', _p)); END LOOP;
@@ -95,7 +102,7 @@ BEGIN
     _c := pg_temp.does('confirmer', 'صورةٌ لا تُقرأ', format('transfer_slip_refuse(%L, %L)', _row, 'التوقيع لا يُقرأ'));
     UPDATE pg_temp.te_real SET here = NULL, part = NULL WHERE row = _row AND part = (SELECT max(q.part) FROM pg_temp.te_real q WHERE q.row = _row); RETURN _c;
   END IF;
-  RETURN pg_temp.does('confirmer', 'أُكّد', format('transfer_confirm_delivery(%L)', _row), 'received_unverified', 'short_handover');
+  RETURN pg_temp.does('confirmer', 'أُكّد', format('transfer_confirm_delivery(%L, NULL, %L, %L)', _row, _r->>'handed_amount', _r->>'handed_on'), 'received_unverified', 'short_handover');
 END $$;
 
 CREATE FUNCTION pg_temp.run() RETURNS void LANGUAGE plpgsql AS $$
@@ -146,7 +153,7 @@ BEGIN
         IF FOUND THEN PERFORM pg_temp.writes(_b, _x.id, _got, _cur, _on); END IF;
       WHEN 6 THEN
         -- المدير بطيء، ولا يقبل إلا ما في إشعار البنك.
-        IF pg_temp.rnd(2) = 0 AND _bt.received_amount IN (_got, _first) AND pg_temp.turn('plain', _b) = 'accept' THEN PERFORM pg_temp.does('plain', 'قُبل', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك')); END IF;
+        IF pg_temp.rnd(2) = 0 AND _bt.received_amount IN (_got, _first) AND pg_temp.turn('plain', _b) = 'accept' THEN PERFORM pg_temp.accepts(_b); END IF;
       WHEN 7 THEN
         -- كُتب تسليمٌ ثم سُحب، ويُكتب من جديد كما وقع.
         SELECT r.* INTO _x FROM pg_temp.te_real r JOIN public.disbursements d ON d.id = r.row WHERE r.here > 0 AND d.status IN ('transferred', 'waiting_family') AND r.part = (SELECT max(q.part) FROM pg_temp.te_real q WHERE q.row = r.row)
@@ -169,7 +176,7 @@ BEGIN
     END IF;
     IF _bt.received_amount IS DISTINCT FROM _got THEN PERFORM pg_temp.receives(_b, _got, _cur, _on); _did := true; END IF;
     FOR _x IN SELECT id FROM pg_temp.te_real WHERE here IS NULL ORDER BY id LOOP PERFORM pg_temp.writes(_b, _x.id, _got, _cur, _on); _did := true; END LOOP;
-    IF pg_temp.turn('plain', _b) = 'accept' THEN PERFORM pg_temp.does('plain', 'قُبل', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك')); _did := true; END IF;
+    IF pg_temp.turn('plain', _b) = 'accept' THEN PERFORM pg_temp.accepts(_b); _did := true; END IF;
     -- شاشةُ الجهة: ما لم يُسلَّم وله نصيب، وما زاد لأسرةٍ سُلّم لها، وما نقص عن نصيبها.
     _s := pg_temp.screen(_b);
     IF _s->>'waits' IS NOT NULL THEN PERFORM pg_temp.broken('قُبل وما زال ينتظر', _s->>'waits'); END IF;
@@ -211,17 +218,18 @@ BEGIN
       IF _n = 0 THEN PERFORM pg_temp.does('confirmer', 'باقيها يُنتظر', format('transfer_family_wait(%L, %L)', _x.id, 'سافرت الأسرة'));
       ELSE
         IF _n = 1 THEN PERFORM pg_temp.does('approver', 'باقيها عاد', format('transfer_return_propose(%L, %L, %L, %L, %L)', _x.id, pg_temp.day(0), 'PART-' || _i || '-' || _x.child || '-' || current_setting('te.seed'), GREATEST(_x.rest - pg_temp.rnd(2) * _coin * 100, _coin), 'غابت الأسرة'));
-        ELSE PERFORM pg_temp.does('approver', 'باقيها نقص', format('transfer_shortfall_propose(%L, %L)', _x.id, 'أُنفق في الطريق')); END IF;
+        ELSE PERFORM pg_temp.does('approver', 'باقيها نقص', format('transfer_shortfall_propose(%L, %L, %L)', _x.id, 'أُنفق في الطريق', pg_temp.line(pg_temp.sees('approver', _b), _x.id)->>'more')); END IF;
         PERFORM pg_temp.does('confirmer', 'قُرّر الباقي', format('transfer_return_decide(%L, true, %L)', current_setting('te.last')::jsonb->>'id', 'رأيته')); END IF;
     END LOOP;
     IF pg_temp.turn('approver', _b) = 'gap' THEN
       _j := pg_temp.as_user('approver', format('transfer_batch_get(%L)', _b));
       FOR _x IN SELECT (r->>'id')::uuid AS id FROM jsonb_array_elements(_j->'lines') q CROSS JOIN LATERAL (SELECT q->'row' AS r) z WHERE (r->>'empty')::boolean
                 UNION SELECT d.id FROM public.disbursements d JOIN public.transfer_batch_lines l ON l.disbursement_id = d.id AND l.released_at IS NULL WHERE d.batch_id = _b AND d.status = 'returned' LOOP
-        _c := pg_temp.does('approver', 'نقص', format('transfer_shortfall_propose(%L, %L)', _x.id, 'رسمٌ أخذه البنك'), 'nothing_left', 'bad_state');
+        _j := pg_temp.sees('approver', _b);
+        _c := pg_temp.does('approver', 'نقص', format('transfer_shortfall_propose(%L, %L, %L)', _x.id, 'رسمٌ أخذه البنك', LEAST((pg_temp.line(_j, _x.id)->>'missing')::numeric, pg_temp.gap(_j))), 'nothing_left', 'bad_state');
         IF _c = 'ok' THEN PERFORM pg_temp.does('confirmer', 'قُرّر', format('transfer_return_decide(%L, true, %L)', current_setting('te.last')::jsonb->>'id', 'تتحمّله الندوة')); _did := true; END IF; END LOOP;
       IF pg_temp.turn('approver', _b) = 'gap' AND NOT (SELECT closed_at IS NOT NULL FROM pg_temp.batch_now(_b)) THEN
-        _c := pg_temp.does('approver', 'باقٍ', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, pg_temp.day(0), 'REST-' || _i || '-' || current_setting('te.seed'), 'أعادت الجهة الباقي'), 'rows_open', 'nothing_left');
+        _c := pg_temp.does('approver', 'باقٍ', format('transfer_remainder_propose(%L, %L, %L, %L, %L)', _b, pg_temp.day(0), 'REST-' || _i || '-' || current_setting('te.seed'), 'أعادت الجهة الباقي', pg_temp.gap(pg_temp.sees('approver', _b))), 'rows_open', 'nothing_left');
         IF _c = 'ok' THEN PERFORM pg_temp.does('confirmer', 'رأى الباقي', format('transfer_return_decide(%L, true, %L)', current_setting('te.last')::jsonb->>'id', 'رأيته في الحساب')); _did := true; END IF; END IF; END IF;
     IF NOT _did AND NOT (SELECT closed_at IS NOT NULL FROM pg_temp.batch_now(_b)) THEN
       PERFORM pg_temp.broken('E1 لا يستطيع أحدٌ أن ينهيه', (SELECT string_agg(right(d.orphan_id::text, 1) || ' ' || d.status || ' ' || COALESCE(d.handed_amount::text, '-') || ' من ' || COALESCE(u.due::text, '-'), '، ') FROM public.disbursements d LEFT JOIN public.transfer_batch_dues(_b) u ON u.id = d.id WHERE d.batch_id = _b)

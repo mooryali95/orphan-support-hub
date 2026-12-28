@@ -135,7 +135,11 @@ export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: 
           refused={refused}
           hook="accept"
           onSend={async (reason) => {
-            const done = await send(() => acceptTransferReceived({ data: { id: b.id, reason } }));
+            const done = await send(() =>
+              acceptTransferReceived({
+                data: { id: b.id, reason, ...(asks?.view && { view: asks.view }) },
+              }),
+            );
             if (done) await onDone(done.closed ? `${a.done} ${c.allClosed}` : a.done);
             return done !== null;
           }}
@@ -167,7 +171,7 @@ export function ShortfallCard({ screen, onDone }: { screen: BatchScreen; onDone:
         <ReturnForm
           target={{ batch: screen.batch.id }}
           currency={gap.currency}
-          amount={0}
+          amount={gap.amount}
           button={c.restBack}
           lead={c.recordRestLead(formatMoneyExact(gap.amount, gap.currency, locale))}
           onDone={onDone}

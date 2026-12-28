@@ -52,6 +52,7 @@ export function ReturnForm({
 }: {
   target: { row: string } | { batch: string };
   currency: string;
+  /** للصفّ: ما يُملأ به الحقل. ولباقي التحويل: ما قاله السطر الذي فوقه. */
   amount: number;
   button?: string;
   lead?: string;
@@ -88,6 +89,7 @@ export function ReturnForm({
                 ? { row: target.row, amount: typed, on: day, bankRef: ref, reason }
                 : {
                     batch: (target as { batch: string }).batch,
+                    seen: amount,
                     on: day,
                     bankRef: ref,
                     reason,
@@ -270,7 +272,17 @@ function Slip({
             data-confirm
             onClick={() =>
               void confirm
-                .send(() => confirmTransferDelivery({ data: { row: row.id } }))
+                .send(() =>
+                  confirmTransferDelivery({
+                    data: {
+                      row: row.id,
+                      ...(row.handed_amount !== null &&
+                        row.handed_on && {
+                          seen: { amount: row.handed_amount, on: row.handed_on },
+                        }),
+                    },
+                  }),
+                )
                 .then((done) => {
                   if (!done) return;
                   const text = c.confirmed(line.child);

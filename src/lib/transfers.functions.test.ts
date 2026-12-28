@@ -149,6 +149,21 @@ describe("الرفض يصل بما معه", () => {
     });
   });
 
+  it("ما كان على الشاشة يصل القاعدة لتقارنه، ومن لا يرسله يبقى كما كان", async () => {
+    says({ ok: false, code: "stale_view" });
+    await run(F.acceptTransferReceived, { id: ID, reason: "رأيته", view: "v1" });
+    expect(m.rpc.mock.lastCall?.[1]).toMatchObject({ _view: "v1" });
+    await run(F.confirmTransferDelivery, { row: ID, seen: { amount: 45, on: "2026-12-05" } });
+    expect(m.rpc.mock.lastCall?.[1]).toMatchObject({ _amount: 45, _on: "2026-12-05" });
+    await run(F.confirmTransferDelivery, { row: ID });
+    expect(m.rpc.mock.lastCall?.[1]).toEqual({ _disbursement: ID, _note: null });
+    await run(F.proposeTransferShortfall, { row: ID, reason: "رسم", seen: 5 });
+    expect(m.rpc.mock.lastCall?.[1]).toMatchObject({ _amount: 5 });
+    const rest = { batch: ID, on: "2026-12-02", bankRef: "R", reason: "سبب" };
+    await run(F.proposeTransferReturn, { ...rest, seen: 0.005 });
+    expect(m.rpc.mock.lastCall?.[1]).toMatchObject({ _amount: 0.005 });
+  });
+
   it("استثناء القاعدة برمزه، ورسالتها الطويلة لا تتسرّب", async () => {
     m.rpc.mockResolvedValueOnce({ data: null, error: { message: "not_authorised" } });
     expect(await run(F.getTransferSettings)).toMatchObject({ error: "not_authorised" });

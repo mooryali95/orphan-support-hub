@@ -436,6 +436,8 @@ export type BatchScreen = {
     over: { line_no: number; handed: number; share: number }[];
     less: number;
     empty: number;
+    /** بصمةُ ذلك كلّه: تعود مع القبول. */
+    view?: string;
   } | null;
   /** تسليماتٌ سبقت الأخير، برقم الصفّ. */
   parts?: Record<string, (HandedPart & { id: string; currency: string })[]> | null;

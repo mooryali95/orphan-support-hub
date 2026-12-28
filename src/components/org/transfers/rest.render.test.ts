@@ -89,10 +89,12 @@ describe("باقي نصيب أسرةٍ عند الجهة", () => {
     const cannot = found("data-cannot");
     expect(cannot).toHaveLength(1);
     expect(JSON.stringify(page.toJSON())).toContain("تعذّر تسليم الباقي");
-    await act(async () => cannot[0]?.props.onClick());
+    await act(async () => cannot[0]?.props["onClick"]());
     const why = page.root.findAll((n) => n.type === "input" && n.props["type"] === "radio");
-    await act(async () => why[0]?.props.onChange());
-    await act(async () => found("data-problem-form")[0]?.props.onSubmit({ preventDefault() {} }));
+    await act(async () => why[0]?.props["onChange"]());
+    await act(async () =>
+      found("data-problem-form")[0]?.props["onSubmit"]({ preventDefault() {} }),
+    );
     expect(markHandover).toHaveBeenCalledWith({
       data: { row: "r1", problem: "family_unreachable", rest: true },
     });
@@ -101,7 +103,7 @@ describe("باقي نصيب أسرةٍ عند الجهة", () => {
   it("وتصحيحُ ما سُلّم كاملاً لا يحمل زرّاً يمحوه: يُسحب من بابه", async () => {
     const { found } = await drawn({ handed_amount: 45, short: false, more: null });
     expect(found("data-org-row")[0]?.props["data-state"]).toBe("sent");
-    await act(async () => found("data-row-toggle")[0]?.props.onClick());
+    await act(async () => found("data-row-toggle")[0]?.props["onClick"]());
     expect(found("data-handover-form")).toHaveLength(1);
     expect(found("data-cannot")).toHaveLength(0);
   });
@@ -113,7 +115,7 @@ describe("باقي نصيب أسرةٍ عند الجهة", () => {
     );
     expect(found("data-org-row")[0]?.props["data-state"]).toBe("waiting");
     expect(JSON.stringify(page.toJSON())).toMatch(/25\.00/);
-    await act(async () => found("data-row-toggle")[0]?.props.onClick());
+    await act(async () => found("data-row-toggle")[0]?.props["onClick"]());
     expect(found("data-handover-form")).toHaveLength(1);
   });
 });

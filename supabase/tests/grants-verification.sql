@@ -728,14 +728,14 @@ DECLARE _allowed TEXT[] := ARRAY[
     'org_batch_late(uuid,date,numeric)', -- وصل الباقي بعد الإغلاق
     'transfer_slip_open_part(uuid)', -- إيصال تسليمٍ سبق، بفحص transfer_slip_open نفسه
     'transfer_slip_open(uuid)',
-    'transfer_confirm_delivery(uuid,text)',
+    'transfer_confirm_delivery(uuid,text,numeric,date)',
     'transfer_slip_refuse(uuid,text)', -- المؤكِّد: الإيصال لا يطابق فيعود الصفّ إلى الجهة
     'transfer_family_wait(uuid,text)',
     'transfer_return_propose(uuid,date,text,numeric,text)',
-    'transfer_remainder_propose(uuid,date,text,text)',
+    'transfer_remainder_propose(uuid,date,text,text,numeric)',
     'transfer_return_decide(uuid,boolean,text)',
-    'transfer_received_accept(uuid,text)',
-    'transfer_shortfall_propose(uuid,text)',
+    'transfer_received_accept(uuid,text,text)',
+    'transfer_shortfall_propose(uuid,text,numeric)',
     'admin_transfer_readiness()',
     'transfer_support_open(uuid)',
     -- قراءات شاشات التحويل (20261230210000)

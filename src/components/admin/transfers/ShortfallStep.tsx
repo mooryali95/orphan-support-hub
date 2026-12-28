@@ -30,8 +30,12 @@ export function ShortfallStep({
   const r = line.row;
   const missing = r?.missing ?? 0;
   if (!r || (missing <= 0 && !r.empty)) return null;
-  const propose = async (reason: string) => {
-    const done = await send(() => proposeTransferShortfall({ data: { row: r.id, reason } }));
+  const propose = async (reason: string, seen?: number) => {
+    const done = await send(() =>
+      proposeTransferShortfall({
+        data: { row: r.id, reason, ...(seen !== undefined && { seen }) },
+      }),
+    );
     if (done) await onDone(x.shortfall.saved);
     return done !== null;
   };
@@ -50,7 +54,7 @@ export function ShortfallStep({
             busy={busy}
             refused={refused}
             hook="shortfall"
-            onSend={propose}
+            onSend={(reason) => propose(reason)}
           />
         )}
       </>
@@ -61,6 +65,7 @@ export function ShortfallStep({
   const money = (n: number) => formatMoneyExact(n, cur, locale);
   const back = money((whole * 100 - missing * 100) / 100);
   const gap = gapOf(screen);
+  const asked = Math.min(missing, gap?.amount ?? 0);
   // قبل القبول لا يُقال كم ينقصه: الرقم المحسوب من المُرسل يصير غيرَه بعد القبول.
   const known = !shareUnknown(r, screen);
   return (
@@ -73,7 +78,7 @@ export function ShortfallStep({
           quiet={quiet}
           button={x.shortfall.button}
           lead={[
-            x.shortfall.lead(money(Math.min(missing, gap.amount))),
+            x.shortfall.lead(money(asked)),
             missing > gap.amount &&
               x.shortfall.part(money((missing * 100 - gap.amount * 100) / 100)),
           ]
@@ -84,7 +89,7 @@ export function ShortfallStep({
           busy={busy}
           refused={refused}
           hook="shortfall"
-          onSend={propose}
+          onSend={(reason) => propose(reason, asked)}
         />
       )}
     </>

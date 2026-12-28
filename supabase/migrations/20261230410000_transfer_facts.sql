@@ -260,7 +260,21 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'waits', 'late');
 END $$;
 
-CREATE OR REPLACE FUNCTION public.transfer_received_accept(_batch UUID, _reason TEXT)
+-- لِمَ يُسأل من يقبل، وما على شاشته: الأسر التي أخذت أكثر من نصيبها، وكم أسرةً نقص نصيبها. و`view` بصمةُ ذلك كلّه: تعود مع القبول، فلا يُقبل
+-- مبلغٌ لم يره صاحبه (`stale_view`).
+CREATE FUNCTION public.transfer_asks(_batch UUID) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT a.j || jsonb_build_object('view', md5(concat_ws('|', a.j, b.received_amount, b.received_currency, b.received_on, b.received_fx, public.transfer_rate_doubt(b.id), public.transfer_effective_total(b.id))))
+    FROM public.transfer_batches b CROSS JOIN LATERAL (
+      SELECT jsonb_build_object('why', public.transfer_waits(b.id), 'before', (SELECT (a.detail->>'before')::numeric FROM public.transfer_audit a
+                 WHERE a.entity = 'batch' AND a.entity_id = b.id AND a.action IN ('received', 'received_late') ORDER BY a.id DESC LIMIT 1),
+               'over', COALESCE(jsonb_agg(jsonb_build_object('line_no', l.line_no, 'handed', s.gone, 'share', s.first) ORDER BY l.line_no) FILTER (WHERE s.gone > s.first), '[]'::jsonb),
+               'less', count(*) FILTER (WHERE NOT s.took AND s.due < s.first AND s.due > 0), 'empty', count(*) FILTER (WHERE s.due = 0 AND s.gone = 0)) AS j
+        FROM public.transfer_batch_shares(b.id, 'accepted') s JOIN public.transfer_batch_lines l ON l.disbursement_id = s.id) a
+   WHERE b.id = _batch AND public.transfer_waits(b.id) IS NOT NULL
+$$;
+
+DROP FUNCTION public.transfer_received_accept(UUID, TEXT);
+CREATE FUNCTION public.transfer_received_accept(_batch UUID, _reason TEXT, _view TEXT DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _b public.transfer_batches; _why TEXT;
 BEGIN
@@ -271,6 +285,7 @@ BEGIN
   _why := public.transfer_waits(_batch);
   IF _why IS NULL THEN RETURN public.transfer_no('bad_state'); END IF;
   IF public.transfer_took_part(_batch) THEN RETURN public.transfer_no('same_person'); END IF;
+  IF _view IS NOT NULL AND _view IS DISTINCT FROM public.transfer_asks(_batch)->>'view' THEN RETURN public.transfer_no('stale_view'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   UPDATE public.transfer_batches SET received_ok_by = auth.uid(), received_ok_at = now(), received_ok_reason = btrim(_reason), received_asked_at = NULL WHERE id = _batch;
   PERFORM public.transfer_log('received_accept', 'batch', _batch, _b.country_code, btrim(_reason), jsonb_build_object(
@@ -515,11 +530,15 @@ $b$);
 
 -- المستحقّ محسوبٌ ممّا قالت الجهة إنه وصلها: لا يُؤكَّد عليه تسليمٌ قبل أن يُقبل. ومن سُلّم له نصيبُه كما كان يوم كُتب لا ينقصه ما زاد بعده،
 -- ومن قالت الجهة إن باقيه تعذّر يُؤكَّد له ما أخذه.
-SELECT pg_temp.patch('public.transfer_confirm_delivery(uuid, text)', $a$IF public.transfer_received_state(_b.id) = 'unverified' THEN$a$,
-  $b$IF public.transfer_waits(_b.id) IS NOT NULL THEN$b$);
-SELECT pg_temp.patch('public.transfer_confirm_delivery(uuid, text)', $a$IF _d.handed_amount < public.transfer_row_due(_disbursement) THEN$a$,
+-- و`_amount` و`_on` ما كان أمام المؤكِّد: إن صحّحت الجهة التسليم بعد أن فتحه، يراه من جديد ثم يؤكّد.
+SELECT pg_temp.patch('public.transfer_confirm_delivery(uuid, text)', $a$_note text DEFAULT NULL::text)$a$, $b$_note text DEFAULT NULL::text, _amount numeric DEFAULT NULL::numeric, _on date DEFAULT NULL::date)$b$);
+DROP FUNCTION public.transfer_confirm_delivery(UUID, TEXT);
+SELECT pg_temp.patch('public.transfer_confirm_delivery(uuid, text, numeric, date)', $a$IF public.transfer_received_state(_b.id) = 'unverified' THEN$a$,
+  $b$IF _amount <> _d.handed_amount OR _on <> _d.handed_on THEN RETURN public.transfer_no('stale_view'); END IF;
+  IF public.transfer_waits(_b.id) IS NOT NULL THEN$b$);
+SELECT pg_temp.patch('public.transfer_confirm_delivery(uuid, text, numeric, date)', $a$IF _d.handed_amount < public.transfer_row_due(_disbursement) THEN$a$,
   $b$IF EXISTS (SELECT 1 FROM public.transfer_batch_more(_b.id) m WHERE m.id = _disbursement AND m.short) THEN$b$);
-SELECT pg_temp.patch('public.transfer_confirm_delivery(uuid, text)', $a$   WHERE id = _disbursement;
+SELECT pg_temp.patch('public.transfer_confirm_delivery(uuid, text, numeric, date)', $a$   WHERE id = _disbursement;
   PERFORM public.transfer_log('confirm'$a$, $b$   WHERE id = _disbursement;
   UPDATE public.transfer_handover_parts SET confirmed_by = auth.uid(), delivered_at = now() WHERE disbursement_id = _disbursement AND confirmed_by IS NULL;
   PERFORM public.transfer_log('confirm'$b$);
@@ -643,7 +662,9 @@ SELECT pg_temp.patch('public.transfer_shortfall_gap(uuid)', $a$SELECT LEAST($a$,
   UNION ALL SELECT LEAST($b$);
 SELECT pg_temp.patch('public.transfer_shortfall_gap(uuid)', $a$   WHERE r.disbursement_id = _disbursement AND r.kind = 'return' AND r.state = 'confirmed'$a$,
   $b$   WHERE r.disbursement_id = _disbursement AND r.kind = 'return' AND r.state = 'confirmed' AND EXISTS (SELECT 1 FROM public.disbursements d WHERE d.id = _disbursement AND d.status = 'returned')$b$);
-CREATE OR REPLACE FUNCTION public.transfer_shortfall_propose(_disbursement UUID, _reason TEXT)
+-- `_amount` ما على الشاشة، هنا وفي باقي التحويل: إن صار غيرَه يراه المعتمِد من جديد قبل أن يقترحه.
+DROP FUNCTION public.transfer_shortfall_propose(UUID, TEXT);
+CREATE FUNCTION public.transfer_shortfall_propose(_disbursement UUID, _reason TEXT, _amount NUMERIC DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _d public.disbursements; _b public.transfer_batches; _code TEXT; _id UUID; _r public.transfer_returns; _n NUMERIC; _empty BOOLEAN; _part BOOLEAN; _cur TEXT;
 BEGIN
@@ -664,12 +685,18 @@ BEGIN
      AND EXISTS (SELECT 1 FROM public.transfer_batch_balance(_b.id) x WHERE x.undistributed > x.waiting) THEN RETURN public.transfer_no('received_unverified'); END IF;
   _n := public.transfer_shortfall_gap(_disbursement); _cur := COALESCE(_r.currency, _b.received_currency);
   IF NOT _empty AND _n <= 0 THEN RETURN public.transfer_no('nothing_left'); END IF;
+  IF _amount <> _n THEN RETURN public.transfer_no('stale_view'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   INSERT INTO public.transfer_returns (batch_id, disbursement_id, kind, before_receipt, amount, currency, returned_on, reason, proposed_by)
   VALUES (_b.id, _disbursement, 'shortfall', COALESCE(_r.before_receipt, false), _n, _cur, public.transfer_today(), btrim(_reason), auth.uid()) RETURNING id INTO _id;
   PERFORM public.transfer_log('shortfall_propose', 'return', _id, _b.country_code, btrim(_reason), jsonb_build_object('batch', _b.batch_no, 'amount', _n));
   RETURN jsonb_build_object('ok', true, 'id', _id, 'amount', _n, 'currency', _cur);
 END $$;
+SELECT pg_temp.patch('public.transfer_remainder_propose(uuid, date, text, text)', $a$_reason text)$a$, $b$_reason text, _amount numeric DEFAULT NULL::numeric)$b$);
+DROP FUNCTION public.transfer_remainder_propose(UUID, DATE, TEXT, TEXT);
+SELECT pg_temp.patch('public.transfer_remainder_propose(uuid, date, text, text, numeric)', $a$RETURN public.transfer_no('nothing_left'); END IF;$a$,
+  $b$RETURN public.transfer_no('nothing_left'); END IF;
+  IF _amount <> _n THEN RETURN public.transfer_no('stale_view'); END IF;$b$);
 SELECT pg_temp.patch('public.transfer_return_decide(uuid, boolean, text)', $a$    -- هنا فقط تعود الدفعة مرشّحة$a$,
   $b$    -- لم يصل من نصيبه شيء: لا يعود منه شيء، وتُرسل دفعته كلّها من جديد.
     UPDATE public.disbursements SET status = 'returned', returned_on = _r.returned_on, returned_ref = 'shortfall'
@@ -796,12 +823,7 @@ SELECT pg_temp.patch('public.admin_weekly_summary()', $a$WHERE d.status = 'waiti
 SELECT pg_temp.patch('public.transfer_batch_log(uuid)', $a$NOT IN ('authorise_refused', 'record_refused', 'handover_problem')$a$, $b$NOT IN ('authorise_refused', 'record_refused', 'handover_problem', 'handover_rest')$b$);
 SELECT pg_temp.patch('public.transfer_batch_log(uuid)', $a$WHEN q.action = 'handover_problem' THEN$a$, $b$WHEN q.action IN ('handover_problem', 'handover_rest') THEN$b$);
 -- ومن يقبل يرى قبل أن يقبل: من أخذ أكثر من نصيبه، وكم أسرةً ينقص نصيبها به، وكم طفلاً لا يبقى له شيء.
-SELECT pg_temp.patch('public.transfer_batch_screen(uuid)', $a$    -- كاتب السعر الذي قيس به ما وصل$a$, $b$    'asks', CASE WHEN public.transfer_waits(_batch) IS NOT NULL THEN (
-        SELECT jsonb_build_object('why', public.transfer_waits(_batch), 'before', (SELECT (a.detail->>'before')::numeric FROM public.transfer_audit a
-                   WHERE a.entity = 'batch' AND a.entity_id = _batch AND a.action IN ('received', 'received_late') ORDER BY a.id DESC LIMIT 1),
-                 'over', COALESCE(jsonb_agg(jsonb_build_object('line_no', l.line_no, 'handed', s.gone, 'share', s.first) ORDER BY l.line_no) FILTER (WHERE s.gone > s.first), '[]'::jsonb),
-                 'less', count(*) FILTER (WHERE NOT s.took AND s.due < s.first AND s.due > 0), 'empty', count(*) FILTER (WHERE s.due = 0 AND s.gone = 0))
-          FROM public.transfer_batch_shares(_batch, 'accepted') s JOIN public.transfer_batch_lines l ON l.disbursement_id = s.id) END,
+SELECT pg_temp.patch('public.transfer_batch_screen(uuid)', $a$    -- كاتب السعر الذي قيس به ما وصل$a$, $b$    'asks', public.transfer_asks(_batch),
     'parts', (SELECT jsonb_object_agg(q.disbursement_id, q.parts) FROM (
         SELECT p.disbursement_id, jsonb_agg(jsonb_build_object('id', p.id, 'handed_on', p.handed_on, 'amount', p.amount, 'currency', p.currency,
                  'confirmed', p.confirmed_by IS NOT NULL) ORDER BY p.part_no) AS parts
@@ -884,8 +906,12 @@ REVOKE ALL ON FUNCTION public.transfer_waits(UUID), public.transfer_batch_used(U
   public.transfer_batch_empty(UUID), public.transfer_row_empty(UUID), public.transfer_batch_more(UUID), public.transfer_handed_before(UUID), public.transfer_hold_touch(UUID),
   public.transfer_child_left(UUID), public.transfer_row_rest(UUID), public.transfer_row_split(UUID),
   public.org_batch_late(UUID, DATE, NUMERIC), public.org_add_handover(UUID, DATE, NUMERIC, TEXT, TEXT), public.org_undo_handover(UUID), public.org_rest_problem(UUID, TEXT),
+  public.transfer_asks(UUID), public.transfer_received_accept(UUID, TEXT, TEXT), public.transfer_confirm_delivery(UUID, TEXT, NUMERIC, DATE),
+  public.transfer_shortfall_propose(UUID, TEXT, NUMERIC), public.transfer_remainder_propose(UUID, DATE, TEXT, TEXT, NUMERIC),
   public.transfer_slip_open_part(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.org_batch_late(UUID, DATE, NUMERIC), public.org_add_handover(UUID, DATE, NUMERIC, TEXT, TEXT), public.org_undo_handover(UUID),
-  public.org_rest_problem(UUID, TEXT), public.transfer_slip_open_part(UUID) TO authenticated;
+  public.org_rest_problem(UUID, TEXT), public.transfer_received_accept(UUID, TEXT, TEXT), public.transfer_confirm_delivery(UUID, TEXT, NUMERIC, DATE),
+  public.transfer_shortfall_propose(UUID, TEXT, NUMERIC), public.transfer_remainder_propose(UUID, DATE, TEXT, TEXT, NUMERIC),
+  public.transfer_slip_open_part(UUID) TO authenticated;
 
 DROP FUNCTION pg_temp.patch(REGPROCEDURE, TEXT, TEXT);

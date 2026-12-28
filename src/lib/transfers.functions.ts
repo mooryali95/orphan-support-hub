@@ -87,6 +87,8 @@ const currency = z.string().regex(/^[A-Z]{3}$/);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const month = z.string().regex(/^\d{4}-\d{2}$/);
 const money = z.string().regex(MONEY_INPUT);
+/** ما كان على شاشة من يقرّر، يُقارَن ولا يُحسب به: إن صار غيرَه في القاعدة رُدّ `stale_view` ليراه أوّلاً. */
+const seen = z.number().optional();
 /** السبب يُفحص طوله في القاعدة ليعود الرفض برمزه ونصّه، لا خطأ شكل. */
 const reason = z.string().trim().max(500);
 const parse =
@@ -265,11 +267,12 @@ export const recordTransfer = createServerFn({ method: "POST" })
 /** وصل الجهةَ أقلّ ممّا أُرسل، أو بعملةٍ أخرى على غير سعر المنصّة: يقبله بسببٍ مشرفٌ لم يشارك. */
 export const acceptTransferReceived = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(parse(z.object({ id, reason })))
+  .validator(parse(z.object({ id, reason, view: z.string().max(64).optional() })))
   .handler(({ data, context }) =>
     strongCall<Done & { closed: boolean }>(context, "transfer_received_accept", {
       _batch: data.id,
       _reason: data.reason,
+      ...(data.view && { _view: data.view }),
     }),
   );
 
@@ -723,11 +726,14 @@ export const openTransferSlip = createServerFn({ method: "POST" })
 
 export const confirmTransferDelivery = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(parse(z.object({ row: id })))
+  .validator(
+    parse(z.object({ row: id, seen: z.object({ amount: z.number(), on: day }).optional() })),
+  )
   .handler(({ data, context }) =>
     strongCall<Done & { closed: boolean }>(context, "transfer_confirm_delivery", {
       _disbursement: data.row,
       _note: null,
+      ...(data.seen && { _amount: data.seen.amount, _on: data.seen.on }),
     }),
   );
 
@@ -759,7 +765,7 @@ export const proposeTransferReturn = createServerFn({ method: "POST" })
     parse(
       z.union([
         z.object({ row: id, amount: money, on: day, bankRef: z.string().trim().max(200), reason }),
-        z.object({ batch: id, on: day, bankRef: z.string().trim().max(200), reason }),
+        z.object({ batch: id, seen, on: day, bankRef: z.string().trim().max(200), reason }),
       ]),
     ),
   )
@@ -777,18 +783,23 @@ export const proposeTransferReturn = createServerFn({ method: "POST" })
           _returned_on: data.on,
           _bank_ref: data.bankRef,
           _reason: data.reason,
+          ...(data.seen !== undefined && { _amount: data.seen }),
         }),
   );
 
 /** عاد نصيب طفلٍ ناقصاً ولن يعود باقيه: المبلغ تحسبه القاعدة، ويقرّه شخصٌ آخر بـ`decideTransferReturn`. */
 export const proposeTransferShortfall = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(parse(z.object({ row: id, reason })))
+  .validator(parse(z.object({ row: id, reason, seen })))
   .handler(({ data, context }) =>
     strongCall<Done & { id: string; amount: number; currency: string }>(
       context,
       "transfer_shortfall_propose",
-      { _disbursement: data.row, _reason: data.reason },
+      {
+        _disbursement: data.row,
+        _reason: data.reason,
+        ...(data.seen !== undefined && { _amount: data.seen }),
+      },
     ),
   );
 
