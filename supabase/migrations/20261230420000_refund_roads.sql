@@ -314,7 +314,7 @@ END $fn$;
 -- ومجموعُها لا يزيد على ما خرج من البنك. الحدث المُعاد لا يغيّر شيئاً، وكسبُ المنازعة يحذف ما أخذته. تعيد: أتغيّر شيء؟
 CREATE FUNCTION public.refund_twice_note(_source UUID, _key TEXT, _amount NUMERIC, _note TEXT DEFAULT NULL)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC;
+DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC; _open BOOLEAN := true;
 BEGIN
   SELECT sum(b.amount) INTO _bank FROM public.bank_refunds b WHERE b.status = 'confirmed' AND COALESCE(b.payment_id, b.guest_support_id) = _source;
   IF _bank IS NULL THEN RETURN false; END IF;
@@ -339,10 +339,10 @@ BEGIN
            resolved_at = CASE WHEN _sum = 0 THEN COALESCE(resolved_at, now()) WHEN _sum > _was THEN NULL ELSE resolved_at END,
            resolved_by = CASE WHEN _sum = 0 THEN COALESCE(resolved_by, auth.uid()) WHEN _sum > _was THEN NULL ELSE resolved_by END,
            resolution_note = CASE WHEN _sum = 0 THEN COALESCE(resolution_note, _note, 'كسبنا المنازعة') WHEN _sum > _was THEN NULL ELSE resolution_note END
-     WHERE id = _m.id;
+     WHERE id = _m.id RETURNING status = 'open' INTO _open;
   END IF;
-  -- دفعةٌ صارت مردودة: كسبُ منازعتها يُسجَّل من هذا البند، فلا يبقى لها بندٌ ثانٍ.
-  IF _key = 'dispute' AND _x.state = 'refunded' THEN
+  -- كسبُ منازعتها يُسجَّل من هذا البند، فلا يبقى لها بندٌ ثانٍ بزرٍّ ثانٍ.
+  IF _new ? 'dispute' AND (_open OR _x.state = 'refunded') THEN
     UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'خرج المبلغ مرّتين، ومنازعتُه تُسجَّل من بنده'
      WHERE kind = 'payment_disputed' AND status = 'open' AND provider = _x.provider AND provider_payment_id = _x.ref;
   END IF;
@@ -566,9 +566,16 @@ BEGIN
       END IF;
       RETURN$n$),
     ('public.mark_provider_payment(uuid, text, text, text, text, numeric, text, text, text, timestamptz)',
-     $o$    RETURN jsonb_build_object('payments', 1, 'issues_resolved', 0, 'outcome', 'disputed',$o$,
-     $n$    PERFORM public.refund_twice_note(_p.id, 'dispute', _p.amount);
-    RETURN jsonb_build_object('payments', 1, 'issues_resolved', 0, 'outcome', 'disputed',$n$),
+     $o$'paid_since', CASE WHEN _since THEN true END)))
+    ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL DO NOTHING;
+$o$,
+     $n$'paid_since', CASE WHEN _since THEN true END)))
+    -- ومنازعةٌ ثانية بعد أن كسبنا الأولى تعود ببندها.
+    ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL
+      DO UPDATE SET status = 'open', resolved_at = NULL, resolved_by = NULL, resolution_note = NULL,
+                    provider_event_id = EXCLUDED.provider_event_id, detail = EXCLUDED.detail;
+    PERFORM public.refund_twice_note(_p.id, 'dispute', _p.amount);
+$n$),
     ('public.mark_provider_payment(uuid, text, text, text, text, numeric, text, text, text, timestamptz)',
      $o$  IF _p.status = 'refunded' THEN
     RETURN$o$,
@@ -639,6 +646,16 @@ BEGIN
   IF public.sponsorship_charge_stopped(_sponsorship) THEN PERFORM public.charge_stop_resumed(_sponsorship); END IF;
   PERFORM public.charge_mistake_notice(_sponsorship, _p.amount, _p.currency, _p.paid_at, _p.period_start);
 END $$;
+
+-- ومنازعةُ شهر الضيف التي تُسجَّل من بند «خرج مرّتين» لا تُعرض معه في صفّ المراجعة. فإن أُغلق البند وهي قائمة عادت إليه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.admin_guest_review_queue()'::regprocedure); _was TEXT := $o$             ORDER BY updated_at LIMIT 200) g)$o$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in admin_guest_review_queue'; END IF;
+  EXECUTE replace(_def, _was, $n$               AND NOT (status = 'disputed' AND EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'refund_twice' AND m.status = 'open'
+                                AND m.detail->'over' ? 'dispute' AND m.detail->>'source_id' = q.id::text))
+$n$ || _was);
+END $patch$;
 
 -- ٨) ما بقي من دفعةٍ رُدّ بعضُها ----------------------------------------------------------------------------------
 -- «دعمٌ قائم» ما لم نَعِد بردّه. والموعودُ بردّه قيد الردّ، بلا موعد. ولا يُقال شيءٌ عن باقي دفعةٍ منازَعة أو تنتظر المراجعة.

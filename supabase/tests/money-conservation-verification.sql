@@ -806,6 +806,13 @@ BEGIN
                 ELSE LEAST(v.bank_confirmed, GREATEST(v.bank_confirmed + COALESCE((SELECT sum(b.amount) FROM pg_temp.mc_told_back b WHERE b.source = v.source), 0) - v.paid, 0)) END AS want FROM pg_temp.mc_now v) q
    WHERE q.said <> q.want OR q.items <> (q.want > 0)::int;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C9 ما خرج مرّتين', _bad); END IF;
+  -- ومنازعةٌ واحدة بندٌ واحد مفتوح ما دامت قائمة، أوّلَ مرّةٍ نوزعت أو بعد أن كسبنا قبلها: يُسجَّل كسبُها منه ولا يُسجَّل من بندين.
+  SELECT string_agg('p' || q.n || ' ' || q.state || ' ' || q.items || ' بند', ' ؛ ') INTO _bad FROM (
+    SELECT v.n, v.state, v.state = 'disputed' OR EXISTS (SELECT 1 FROM pg_temp.mc_fought f WHERE f.source = v.source) AS fought,
+           (SELECT count(*) FROM public.money_issues i WHERE i.status = 'open' AND (i.kind = 'payment_disputed' AND i.detail->>'payment_id' = v.source::text
+              OR i.kind = 'refund_twice' AND i.detail->'over' ? 'dispute' AND i.detail->>'source_id' = v.source::text)) AS items FROM pg_temp.mc_now v WHERE v.kind = 'payment') q
+   WHERE q.items <> q.fought::int;
+  IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C9 منازعةٌ ليست في بندٍ واحد', _bad); END IF;
   -- C2 لكلّ دفعةٍ بعينها: المعتمد منها وما في التحويلات والموعود وما رُدّ باليد لا يتجاوز المدفوع. وما ردّه المزوّد بعد أن
   -- أُنفق تتحمّله الندوة، فلا يُنقص ما في دفعةٍ أخرى من الكفالة نفسها ولا يُطلب منها.
   SELECT string_agg('p' || v.n || ': معتمدٌ ' || v.spent || ' وتحويلٌ ' || v.line_amount || ' وموعودٌ ' || GREATEST(v.promised, v.bank_recorded) || ' ورُدّ باليد ' || v.bank_confirmed

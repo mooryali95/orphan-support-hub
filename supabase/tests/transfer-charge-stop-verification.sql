@@ -1117,7 +1117,8 @@ BEGIN
   PERFORM pg_temp.want('5 رآه آخر', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
   PERFORM pg_temp.must(pg_temp.twice(_src) = 50 AND (SELECT count(*) = 1 AND sum(amount) = 50 FROM public.sponsorship_refund_events WHERE payment_id = _src AND kind = 'refund')
     AND (SELECT refunded_amount = 50 FROM public.sponsorship_payments WHERE id = _src), '5: خرج مرّتين ولم يُقَل، أو قُيّد مرّتين');
-  -- رُدّ بعضها من البنك ثم نازعها كلَّها: يُقال ما خرج مرّتين، وكسبُها يعيدها بما بقي من وعدها.
+  -- رُدّ بعضها من البنك ثم نازعها كلَّها: يُقال ما خرج مرّتين، وكسبُها يعيدها بما بقي من وعدها. ومنازعةٌ واحدة بندٌ واحد: تُسجَّل من بند
+  -- ما خرج مرّتين وحده، فإن أُغلق باليد وهي قائمة بقي لشهر الضيف صفُّه في المراجعة.
   FOR _n IN 7..8 LOOP
     IF _n = 7 THEN _s := pg_temp.month_held(7); _src := pg_temp.paid_of(_s);
     ELSE
@@ -1130,8 +1131,14 @@ BEGIN
     IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-7', NULL, 'disputed', NULL, 'evt-7', 'dp-7', 'USD');
     ELSE PERFORM public.mark_guest_payment(_src, 'disputed', NULL, _ref, 'evt-8', 'dp-8', 'USD'); END IF;
     PERFORM pg_temp.must(pg_temp.twice(_src) = 20 AND NOT pg_temp.inbox_has(_i), _n || ': نازعها كلَّها وقد رددنا بعضها: ' || pg_temp.twice(_src));
-    IF _n = 7 THEN PERFORM pg_temp.want('7 كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', pg_temp.issue(_s, 'payment_disputed'), 'حُسمت المنازعة لنا'), 'ok');
-    ELSE PERFORM pg_temp.want('8 كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', pg_temp.issue(_s, 'refund_twice'), 'حُسمت المنازعة لنا'), 'ok'); END IF;
+    PERFORM pg_temp.must(pg_temp.issues(_s, 'payment_disputed') = 0 AND pg_temp.as_user('plain', 'admin_guest_review_queue()')::text NOT LIKE '%' || _src || '%', _n || ': منازعةٌ واحدة في موضعين، ولكلٍّ زرُّ كسبها');
+    _t := pg_temp.issue(_s, 'refund_twice');
+    PERFORM pg_temp.must(pg_temp.shown(_t) = 'refund_twice_disputed', _n || ': بندُها بلا زرّ كسبها: ' || pg_temp.shown(_t));
+    IF _n = 8 THEN
+      PERFORM pg_temp.must(pg_temp.hand_close(_t) = 'closed' AND pg_temp.as_user('plain', 'admin_guest_review_queue()')::text LIKE '%' || _src || '%', '8: أُغلق بندُها وهي قائمة فلم يبقَ لها موضع');
+      UPDATE public.money_issues SET status = 'open' WHERE id = _t;
+    END IF;
+    PERFORM pg_temp.want(_n || ' كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', _t, 'حُسمت المنازعة لنا'), 'ok');
     PERFORM pg_temp.must(pg_temp.twice(_src) = 0 AND (SELECT state = 'paid' AND refunded = 20 FROM public.paid_sums WHERE source_id = _src)
       AND pg_temp.tf_due(_i) = 30 AND pg_temp.inbox_has(_i), _n || ': كسبناها ولم يعد ما بقي من وعدها');
   END LOOP;
@@ -1317,6 +1324,34 @@ BEGIN
     PERFORM pg_temp.must(pg_temp.twice(_src) = 18.79 AND pg_temp.inbox_has(pg_temp.issue(_s, 'refund_twice')) AND (SELECT refunded = 50 AND state = 'refunded' FROM public.paid_sums WHERE source_id = _src), _n || ': لا أحد يراه بعد دور الساعة');
   END LOOP;
   RAISE NOTICE 'PASS — CS-43: ما خرج مرّتين لا يتوقّف على ترتيب أخباره';
+END $$;
+ROLLBACK TO t;
+-- CS-44 منازعةٌ ثانية على دفعةٍ كسبنا منازعتها الأولى تعود إلى الصندوق ببندها، ويُسجَّل كسبُها منه كما سُجّلت الأولى. وخبرُها المُعاد
+-- لا يفتح شيئاً. وشهرُ الضيف يعود إلى صفّ مراجعته.
+DO $$
+DECLARE _s UUID := pg_temp.sp(1, interval '20 days'); _p UUID := pg_temp.paid_of(_s); _n INTEGER; _i UUID; _q TEXT;
+        _g UUID := pg_temp.tf_claimed_guest(pg_temp.child(2), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+BEGIN
+  _q := format('SELECT public.mark_provider_payment(%L, %L, %L, NULL, %%L, NULL, %%L, %%L)', _s, 'fake', 'pay-1-1');
+  FOR _n IN 1..3 LOOP
+    EXECUTE format(_q, 'disputed', 'evt-44-' || _n, 'dp-44-' || _n);
+    _i := pg_temp.issue(_s, 'payment_disputed');
+    PERFORM pg_temp.must((SELECT status = 'disputed' FROM public.sponsorship_payments WHERE id = _p) AND _i IS NOT NULL AND pg_temp.inbox_has(_i), _n || ': دفعةٌ منازَعة ولا بندَ لها');
+    PERFORM pg_temp.must((SELECT resolved_at IS NULL AND resolved_by IS NULL AND resolution_note IS NULL AND provider_event_id = 'evt-44-' || _n FROM public.money_issues WHERE id = _i), _n || ': بقي في البند ما قيل عن المنازعة السابقة');
+    IF _n = 1 THEN EXECUTE format(_q, 'dispute_won', 'evt-44w-1', 'dw-44-1');
+    ELSE PERFORM pg_temp.want(_n || ' كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', _i, 'حُسمت المنازعة لنا'), 'ok'); END IF;
+    EXECUTE format(_q, 'disputed', 'evt-44-' || _n, 'dp-44-' || _n);
+    PERFORM pg_temp.must(pg_temp.issues(_s, 'payment_disputed') = 0 AND (SELECT status = 'paid' FROM public.sponsorship_payments WHERE id = _p), _n || ': كسبناها وبقيت');
+  END LOOP;
+  _q := format('SELECT public.mark_guest_payment(%L, %%L, NULL, %L, %%L, %%L, %L)', _g, (SELECT provider_payment_id FROM public.guest_supports WHERE id = _g), 'USD');
+  FOR _n IN 1..3 LOOP
+    EXECUTE format(_q, 'disputed', 'evt-44g-' || _n, 'dp-44g-' || _n);
+    PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_guest_review_queue()')::text LIKE '%' || _g || '%', _n || ': شهرُ ضيفٍ منازَع لا يراه أحد');
+    PERFORM pg_temp.want(_n || ' كسبنا الضيف', 'finance', format('admin_guest_review_resolve(%L, %L, %L)', _g, 'dispute_won', 'حُسمت لنا'), 'ok');
+    EXECUTE format(_q, 'disputed', 'evt-44g-' || _n, 'dp-44g-' || _n);
+    PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_guest_review_queue()')::text NOT LIKE '%' || _g || '%' AND (SELECT status = 'claimed' FROM public.guest_supports WHERE id = _g), _n || ': كسبناه وبقي في الصفّ');
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-44: منازعةٌ ثانية لها بندُها';
 END $$;
 ROLLBACK TO t;
 ROLLBACK;
