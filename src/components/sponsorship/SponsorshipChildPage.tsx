@@ -195,10 +195,10 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   const s: MySponsorship | undefined = list?.sponsorships.find((x) => x.id === sponsorshipId);
   const { data: verification } = usePublicVerification(orphanId ?? "");
 
-  /** يُدفع له الآن: لم يسبقه غيره ولم يصل تحويله (`my_requests`). */
-  const payable = s ? mayPay(s) : l?.sponsorship.status === "pending_payment";
   /** طلبٌ لم تبدأ به كفالة: جملةُ حاله وحدها، بلا شهورٍ ولا «دفعةٍ قادمة» بجانبها. */
-  const request = l?.request ?? s?.request;
+  const request = l?.request;
+  /** والزرّ من الجملة نفسها، لا من القائمة: قد تغيب أو تكون أقدم، فتقول الصفحة «لا تدفع» وتحتها «ادفع الآن». */
+  const payable = !!l && mayPay({ status: l.sponsorship.status, request });
   const pastDueMonth = usePastDue()[sponsorshipId] ?? null;
   const pay = useDataFn("sponsor.pay", startCheckout);
   const [paying, setPaying] = useState(false);
@@ -274,14 +274,14 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
     cancelEffectiveAt: s?.cancel_effective_at ?? null,
   });
   const statementYear = lead.statementYear;
-  const waiting = paying || (Boolean(s) && payable && !demo && !payPanel.loaded);
-  const payPanelOf = payable && s && !demo && (
+  const waiting = paying || (payable && !demo && !payPanel.loaded);
+  const payPanelOf = payable && !demo && (
     <Suspense fallback={null}>
       <LazyPayRoutePanel
         audience="account"
-        amount={Number(s.amount) || 0}
-        currency={s.currency}
-        recurring={s.type === "monthly"}
+        amount={Number(sp.amount) || 0}
+        currency={sp.currency}
+        recurring={sp.type === "monthly"}
         onMethod={setPayChoice}
         onState={setPayPanel}
       />

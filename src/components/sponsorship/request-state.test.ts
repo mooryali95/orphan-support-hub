@@ -273,6 +273,27 @@ describe("طلبٌ لم يبدأ: الجملة نفسها أينما فتحه، 
       });
     }
 
+  // قائمة الكفالات بجانب السجلّ قراءةٌ ثانية: قد لا تصل، وقد تسبقه أو يسبقها.
+  it("صفحة الكفالة: الجملة والزرّ من حالٍ واحدة، ولو غابت القائمة أو كانت أقدم", async () => {
+    for (const locale of ["ar", "en"] as const)
+      for (const state of Object.keys(REQUESTS) as State[])
+        for (const [name, list] of [
+          ["غابت", undefined],
+          ["أقدم", mine(state === "may_pay" ? "taken" : "may_pay")],
+          ["بلا حال", { ...mine("may_pay"), request: undefined } as unknown as MySponsorship],
+        ] as const) {
+          const l = ledger(mine(state), [month({})], REQUESTS[state]);
+          const t = await text(
+            createElement(SponsorshipChildPage, { sponsorshipId: ID }),
+            list,
+            locale,
+            (qc) => qc.setQueryData(["ledger", ID], { ok: true, ledger: l }),
+          );
+          expect(t, `${state} ${locale} ${name}`).toMatch(SAYS[state][locale]);
+          expect(PAY.test(t), `${state} ${locale} ${name}`).toBe(state === "may_pay");
+        }
+  });
+
   it("وكفالةٌ جارية وصل لشهرٍ منها مالٌ لم يُقيَّد: شهرُها يقول ما وصل، لا «تعذّر الدفع»", async () => {
     const s = {
       ...mine("ended"),
