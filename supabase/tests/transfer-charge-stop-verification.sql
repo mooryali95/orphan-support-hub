@@ -1419,4 +1419,51 @@ BEGIN
   RAISE NOTICE 'PASS — CS-44: منازعةٌ ثانية لها بندُها';
 END $$;
 ROLLBACK TO t;
+-- CS-45 ضغط صاحبها «تابع» وضاع الجواب، فضغط ثانيةً، أو عاد الحجز قبل أن يُعرف: يُحكم بأوّل ضغطةٍ لم يُرفض طلبُها رفضاً صريحاً. ما خُصم
+-- بعدها شهرٌ وافق عليه، ولو وصل خبرُه بعد الضغطة الثانية. وما خُصم قبلها وقد طلبنا الإيقاف خطأٌ يُردّ، ولو عاد الحجز بعدها مرّةً ومرّة.
+-- ومضى وقتٌ على كلّ ما في صفّ الإيقاف، لا على الضغطة وحدها:
+CREATE FUNCTION pg_temp.passes(_s UUID, _by INTERVAL) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE (SELECT format('UPDATE public.transfer_charge_stops SET %s WHERE sponsorship_id = %L', string_agg(format('%1$I = %1$I - %2$L::interval', a.attname, _by), ', '), _s)
+             FROM pg_attribute a WHERE a.attrelid = 'public.transfer_charge_stops'::regclass AND a.attnum > 0 AND NOT a.attisdropped AND a.atttypid = 'timestamptz'::regtype);
+  UPDATE public.transfer_charge_stops SET wrong_before = (SELECT range_agg(tstzrange(lower(r) - _by, upper(r) - _by)) FROM unnest(wrong_before) r) WHERE sponsorship_id = _s AND NOT isempty(wrong_before);
+  UPDATE public.sponsorship_billing SET provider_status_at = provider_status_at - _by WHERE sponsorship_id = _s;
+END $$;
+-- يضغط فيجيب المزوّد بهذا، ثم يمضي وقت.
+CREATE FUNCTION pg_temp.press(_s UUID, _answer TEXT, _by INTERVAL DEFAULT '0') RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _j JSONB := public.charge_resume_begin(_s, pg_temp.who('sponsor'));
+BEGIN
+  PERFORM pg_temp.must((_j->>'ok')::boolean, 'رُفضت ضغطته: ' || _j::text);
+  PERFORM public.mark_charge_pause_result((_j->>'stop')::uuid, 'resume', _answer, 'timeout'); PERFORM pg_temp.passes(_s, _by);
+END $$;
+DO $$
+DECLARE _r RECORD; _s UUID; _j JSONB; _a TEXT; _d RECORD; _ref TEXT;
+BEGIN
+  -- الأجوبة بترتيبها، وبين كلّ ضغطتين عشر دقائق. `check` سُئل المزوّد عنها فقال ما زال موقوفاً، و`hold` عاد الحجز
+  -- بعدها فطُلب الإيقاف من جديد، و`lift` رُفع ومضت خمس.
+  FOR _r IN SELECT * FROM (VALUES
+    ('{error,ok}'::text[], interval '9 minutes', false), ('{error,error,ok}', interval '19 minutes', false), ('{error,unsupported,ok}', interval '19 minutes', false),
+    ('{error,ok}', interval '13 minutes', true),
+    ('{unsupported,ok}', interval '9 minutes', true), ('{error,check,ok}', interval '9 minutes', true), ('{error,check,unsupported,ok}', interval '9 minutes', true),
+    ('{error,hold}', interval '15 minutes', true), ('{error,hold}', interval '9 minutes', false), ('{error,hold,lift,error,hold}', interval '29 minutes', true),
+    ('{error,hold,lift,error,hold}', interval '20 minutes', false), ('{error,hold,lift,error,hold}', interval '13 minutes', true), ('{error,hold,lift,error,hold}', interval '9 minutes', false)) v(answers, ago, wrong) LOOP
+    BEGIN
+      _s := pg_temp.stopped(1); PERFORM pg_temp.passes(_s, '2 hours'); PERFORM pg_temp.thaw(1); PERFORM pg_temp.hour();
+      FOREACH _a IN ARRAY _r.answers LOOP
+        IF _a = 'check' THEN
+          SELECT * INTO STRICT _d FROM public.charge_pauses_due(); PERFORM public.mark_charge_pause_result(_d.stop_id, 'resume', 'unchanged');
+        ELSIF _a = 'hold' THEN
+          PERFORM pg_temp.freeze(1); PERFORM pg_temp.must(pg_temp.hour('ok') = 1 AND (pg_temp.stop(_s)).state = 'stopped', _r.answers::text || ': عاد الحجز ولم يُطلب إيقافه');
+        ELSIF _a = 'lift' THEN PERFORM pg_temp.thaw(1); PERFORM pg_temp.hour(); PERFORM pg_temp.passes(_s, '5 minutes');
+        ELSE PERFORM pg_temp.press(_s, _a, CASE _a WHEN 'ok' THEN interval '0' ELSE interval '10 minutes' END); END IF;
+      END LOOP;
+      _j := public.record_provider_charge(_s, 'fake', 'ev-45', 'pay-45', NULL, 'sub-1', 50, 'USD', now() - _r.ago);
+      PERFORM pg_temp.must(_j->>'outcome' = 'recorded' AND (_j->>'held')::boolean = _r.wrong AND pg_temp.issues(_s, 'refund_due') = _r.wrong::int
+        AND (pg_temp.told(_s) LIKE '%sponsorship_charge_mistake%') = _r.wrong, _r.answers::text || ' قبل ' || _r.ago || ': ' || _j::text || ' وقيل: ' || pg_temp.told(_s));
+      RAISE EXCEPTION 'undo' USING ERRCODE = 'CS045';
+    EXCEPTION WHEN SQLSTATE 'CS045' THEN NULL; END;
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-45: يُحكم بأوّل ضغطةٍ لم تُرفض، ولا يمحوها حجزٌ عاد';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;

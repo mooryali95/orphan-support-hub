@@ -14,6 +14,7 @@
 --   C6 حسابُ ما لم يُصرف في النظرة العامّة هو الأماكن نفسها.
 --   C7 ما يقرؤه الكافل عن كلّ دفعةٍ في سجلّه وفي البحث برقمها هو صفُّها، ومجموعُ سجلّه وملخّصُ شهره هو جداول الدفع.
 --   C8 ما وصل ولا كفالةَ تأخذه (ضيفٌ لم يطالب، وخصمٌ ثانٍ عليه، وردٌّ لا يُعرف لأيّ دفعة) في قائمةٍ واحدة من قوائم الإدارة.
+--   C9 ما خرج إلى صاحبه مرّتين بندٌ واحد بمبلغه. ومنازعةٌ لم تُحسم لها موضعٌ واحد يُقبل فيه تسجيلُ كسبها، ومهما أُغلق غيرُه باليد.
 -- وكلّ عمليةٍ هنا تنجح مرّةً على الأقلّ في التشغيل الكامل، وإلا سقط: عمليةٌ لا تنجح أبداً لا تفحص شيئاً.
 -- عند الفشل تُطبع البذرة والخطوات. وبذرةٌ واحدة تُعاد هكذا: psql -v seed=17 -f supabase/tests/money-conservation-verification.sql
 \set ON_ERROR_STOP on
@@ -380,6 +381,56 @@ BEGIN
     IF _j->>'payment_id' IS NULL THEN RETURN pg_temp.said(_j); END IF;
     INSERT INTO pg_temp.mc_wrong VALUES ((_j->>'payment_id')::uuid);
     RETURN pg_temp.keep('payment', (_j->>'payment_id')::uuid, _x.id, 'card', 'pay-' || _t) || ' ' || COALESCE(_x.charge_amount, _x.amount) || CASE _n WHEN 1 THEN ' بالخطأ ووصل بعد نهايتها' ELSE ' بالخطأ' END;
+  WHEN 'press' THEN
+    -- أُوقف خصمه ثم زال سببه، فضغط صاحبها «تابع» وضاع الجواب أو رُفض، وضغط ثانيةً، أو عاد الحجز بينهما. ثم وصل خبرُ خصمٍ متأخّراً، من
+    -- أيّ دقيقةٍ منذ طُلب إيقافه: يُحكم بأوّل ضغطةٍ لم تُرفض صريحاً، وإن رُفضت كلُّها فبآخرها. والشاهد ساعةُ الاختبار لا صفُّ الإيقاف.
+    DECLARE _open TIMESTAMPTZ; _first TIMESTAMPTZ; _last TIMESTAMPTZ; _wrong BOOLEAN := false; _spent INTEGER := 0; _w TSTZRANGE[] := '{}'; _by INTEGER; _does TEXT;
+    BEGIN
+      FOR _k IN 1 .. 2 LOOP
+        SELECT s.*, m.n INTO _x FROM public.sponsorships s JOIN pg_temp.mc_src m ON m.s = s.id WHERE m.road = 'card' AND s.status IN ('active', 'paused') AND s.provider_subscription_id IS NOT NULL AND s.cancel_requested_at IS NULL ORDER BY hashtextextended(m.n::text, _r) LIMIT 1;
+        EXIT WHEN _x.id IS NOT NULL OR _k = 2; _pre := pg_temp.first('card');
+      END LOOP;
+      IF _x.id IS NULL THEN RETURN COALESCE(_pre, '') || '-'; END IF;
+      _t := pg_temp.one('ok', 'error ok', 'error ok', 'error error ok', 'unsupported ok', 'error check ok', 'error unsupported ok', 'error', 'error hold', 'error hold', 'error check hold', 'error hold lift error ok');
+      FOREACH _does IN ARRAY string_to_array('hold lift ' || _t, ' ') LOOP
+        _by := 10;
+        IF _does = 'hold' THEN
+          IF NOT EXISTS (SELECT 1 FROM public.orphan_freezes WHERE orphan_id = _x.orphan_id) THEN PERFORM pg_temp.as_user('officer', format('admin_orphan_freeze(%L, %L)', _x.orphan_id, 'مراجعة')); END IF;
+          INSERT INTO public.sponsorship_billing (sponsorship_id, provider, next_charge_on) VALUES (_x.id, _x.provider, now()) ON CONFLICT (sponsorship_id) DO UPDATE SET next_charge_on = now();
+          PERFORM public.transfer_charge_stop_tick(); PERFORM public.mark_charge_pause_result(d.stop_id, 'pause', 'ok') FROM public.charge_pauses_due() d WHERE d.action = 'pause';
+          IF _open IS NOT NULL THEN _w := _w || tstzrange(_open, GREATEST(_open, COALESCE(_first, _last, 'infinity') - interval '2 minutes')); END IF;
+          SELECT t.id, t.wrong_from INTO _p, _open FROM public.transfer_charge_stops t WHERE t.sponsorship_id = _x.id AND t.state = 'stopped';
+          IF _p IS NULL THEN RETURN COALESCE(_pre, '') || '-'; END IF;
+          _open := COALESCE(_open, 'infinity'); _first := NULL; _last := NULL; _by := 60;
+        ELSIF _does = 'lift' THEN
+          PERFORM pg_temp.as_user('officer', format('admin_transfer_exclusion_lift(%L, %L)', z.id, 'زال سببه')) FROM (SELECT id FROM public.transfer_exclusions WHERE lifted_at IS NULL AND reason <> 'refund_due') z;
+          PERFORM pg_temp.as_user('officer', format('admin_orphan_unfreeze(%L)', z.orphan_id)) FROM (SELECT orphan_id FROM public.orphan_freezes) z; PERFORM public.transfer_charge_stop_tick();
+        ELSIF _does = 'check' THEN
+          PERFORM public.mark_charge_pause_result(d.stop_id, 'resume', 'unchanged') FROM public.charge_pauses_due() d WHERE d.action = 'check_resume' AND d.stop_id = _p; _first := NULL;
+        ELSE
+          _j := public.charge_resume_begin(_x.id, _x.sponsor_id);
+          IF NOT (_j->>'ok')::boolean THEN RETURN concat(_pre, 'p', _x.n, ' رُفض ', pg_temp.said(_j)); END IF;
+          PERFORM public.mark_charge_pause_result(_p, 'resume', _does, 'timeout');
+          _last := now(); IF _does <> 'unsupported' THEN _first := COALESCE(_first, now()); END IF;
+        END IF;
+        -- ومضى وقتٌ على صفوف إيقافها كلِّها وعلى الشاهد معها.
+        UPDATE public.transfer_charge_stops SET created_at = created_at - make_interval(mins => _by), asked_at = asked_at - make_interval(mins => _by), wrong_from = wrong_from - make_interval(mins => _by), stopped_at = stopped_at - make_interval(mins => _by),
+               released_at = released_at - make_interval(mins => _by), resume_asked_at = resume_asked_at - make_interval(mins => _by), pressed_at = pressed_at - make_interval(mins => _by), updated_at = updated_at - make_interval(mins => _by),
+               wrong_before = COALESCE((SELECT range_agg(tstzrange(lower(b) - make_interval(mins => _by), upper(b) - make_interval(mins => _by))) FROM unnest(wrong_before) b), '{}') WHERE sponsorship_id = _x.id;
+        _open := _open - make_interval(mins => _by); _first := _first - make_interval(mins => _by); _last := _last - make_interval(mins => _by); _spent := _spent + _by;
+        _w := ARRAY(SELECT tstzrange(lower(b) - make_interval(mins => _by), upper(b) - make_interval(mins => _by)) FROM unnest(_w) b);
+      END LOOP;
+      -- ونصفُها في الدقائق التي تلي أوّل ضغطةٍ لم تُرفض، قبل ما بعدها.
+      _by := pg_temp.rnd(2) * (1 + pg_temp.rnd(8)); _at := now() - make_interval(mins => CASE WHEN _by > 0 AND _first IS NOT NULL THEN (extract(epoch FROM now() - _first) / 60)::int - _by ELSE pg_temp.rnd(_spent) END, secs => 30);
+      _wrong := _at <@ ANY (_w || tstzrange(_open, GREATEST(_open, COALESCE(_first, _last, 'infinity') - interval '2 minutes')));
+      _cur := 'k' || pg_temp.rnd(1000000) || '-' || _x.id;
+      _j := public.record_provider_charge(_x.id, 'fake', 'ev-' || _cur, 'pay-' || _cur, NULL, _x.provider_subscription_id, COALESCE(_x.charge_amount, _x.amount), COALESCE(_x.charge_currency, _x.currency), _at, _at);
+      IF _j->>'payment_id' IS NULL THEN RETURN concat(_pre, 'p', _x.n, ' ', pg_temp.said(_j)); END IF;
+      IF EXISTS (SELECT 1 FROM public.transfer_exclusions e WHERE e.payment_id = (_j->>'payment_id')::uuid AND e.mistake) IS DISTINCT FROM _wrong THEN
+        PERFORM pg_temp.broken('C5 خصمٌ حُكم عليه بغير ضغطته', concat('p', _x.n, ' ', _t, ' وخُصم قبل ', now() - _at, CASE WHEN _wrong THEN ' ولم يُعدّ خطأ' ELSE ' وعُدّ خطأ' END)); END IF;
+      IF _wrong THEN INSERT INTO pg_temp.mc_wrong VALUES ((_j->>'payment_id')::uuid); END IF;
+      RETURN concat(_pre, pg_temp.keep('payment', (_j->>'payment_id')::uuid, _x.id, 'card', 'pay-' || _cur), ' ', COALESCE(_x.charge_amount, _x.amount), ' بعد ', _t, CASE WHEN _wrong THEN ' بالخطأ' END);
+    END;
   WHEN 'settle' THEN
     _a := (ARRAY[0, 1.62])[1 + pg_temp.rnd(2)]; _t := pg_temp.said(pg_temp.settle_all(_a)); RETURN CASE WHEN _t = 'bad_rows' THEN '-' ELSE _a || ' ' || _t END;
   WHEN 'refund_part', 'refund_full', 'dispute', 'dispute_won' THEN
@@ -1378,8 +1429,8 @@ DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := 
           'freeze', 'month', 'month', 'decide', 'decide', 'decide', 'decide', 'decide', 'bank_out', 'bank_out', 'bank_out', 'bank_out', 'bank_out', 'bank_seen', 'bank_seen', 'bank_seen', 'dispute_won', 'dispute_won'];
         -- وعدٌ على بطاقةٍ يُردّ من البنك، وما خرج مرّتين.
         _card TEXT[] := ARRAY['bank_card', 'bank_card', 'bank_card', 'twice', 'twice', 'twice'];
-        -- وبندٌ يُغلق باليد. وبذورُ ما قبله على خطواتها.
-        _hand TEXT[] := ARRAY['hand_close', 'hand_close', 'hand_close', 'hand_close'];
+        -- وبندٌ يُغلق باليد، وضغطةٌ يضيع جوابها. وبذورُ ما قبلهما على خطواتها.
+        _hand TEXT[] := ARRAY['hand_close', 'hand_close', 'hand_close', 'hand_close', 'press', 'press', 'press', 'press'];
         _mix TEXT[]; _mode INTEGER; _never TEXT; _gaps INTEGER := 0; _twice INTEGER := 0; _seed INTEGER; _from INTEGER := current_setting('mc.from')::int; _to INTEGER := current_setting('mc.to')::int;
         -- بذورٌ كشفت خطأً من قبل خارج المئتين الأولى: تُعاد في كلّ تشغيلٍ كامل قبل غيرها.
         -- وتبقى خطواتُها كما كانت يوم كشفته: ما زيد من العمليات بعدها لا يُسحب فيها (`mc.old`).
@@ -1405,7 +1456,7 @@ BEGIN
                       WHEN _i = 1 THEN CASE _mode WHEN 1 THEN 'setting' ELSE pg_temp.one('card', 'bank', 'setting', 'guest') END WHEN _i = 2 THEN pg_temp.one('card', 'bank')
                       ELSE pg_temp.one('setting', 'setting', 'draft', 'guest', 'bank') END;
           _log[_i] := _op; PERFORM set_config('mc.op', _op, true), set_config('mc.i', _i::text, true), set_config('mc.did', '', true); _res := COALESCE(pg_temp.act(_op), '-'); _log[_i] := _op || ' ' || _res;
-          IF _op IN ('hand', 'confirm', 'undo', 'spend', 'bank_card', 'twice', 'hand_close') THEN _res := regexp_replace(_res, '^.* ؛ ', ''); END IF;
+          IF _op IN ('hand', 'confirm', 'undo', 'spend', 'bank_card', 'twice', 'hand_close', 'press') THEN _res := regexp_replace(_res, '^.* ؛ ', ''); END IF;
           _moved := _res <> '-' AND (_res !~ 'رُفض|يكفله|خرج' OR _op = 'send' AND _res ~ 'تجهيز ok' OR _op = 'move' AND _res ~ '^. إلى'
             -- نصفُها الأوّل وقع فهي خطوةٌ تمّت: لا يُسحب بعدها غيرُها فيُنسب إليه ما غيّرته هي.
             OR _op = 'leave_gap' AND _res ~ '(^| ؛ )([0-9] إلى|إعداد [^؛]* ok)');

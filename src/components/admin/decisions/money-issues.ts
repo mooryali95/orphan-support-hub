@@ -48,7 +48,7 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       charge_stop_lifted_told:
         "قيل للكافل إن خصمه الشهري توقّف، ثم عاد لدى المزوّد ولم يؤكّد إيقافه ثانيةً، وقد زال سبب إيقافه. تأكّد من لوحة المزوّد أن الاشتراك موقوف، ثم اكتب ما وجدت. ولا يعود الخصم إلا حين يضغط الكافل «تابع الكفالة».",
       refund_twice:
-        "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، ثم من مزوّد الدفع أو بمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. تأكّد من كشف الحساب ومن لوحة المزوّد، ثم اكتب ما وجدت وما فُعل. والمنازعة التي لم تُحسم تُسجَّل نتيجتها في بندها هي، ولمن دفع بلا حساب في «دعمٌ بلا حساب يحتاج مراجعة».",
+        "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، ومن مزوّد الدفع أو بمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. تأكّد من كشف الحساب ومن لوحة المزوّد، ثم اكتب ما وجدت وما فُعل. والمنازعة التي لم تُحسم تُسجَّل نتيجتها في بندها هي، ولمن دفع بلا حساب في «دعمٌ بلا حساب يحتاج مراجعة».",
       refund_twice_disputed:
         "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، وبمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. إن حكم المزوّد لصالحنا فسجّل كسبها هنا، فقد عاد الثاني إلينا. وإن حكم لصاحب البطاقة فسجّل خسارتها واكتب ما فُعل لاسترداده. ولا تغلق البند قبل حكمه.",
     } as Record<string, string>,
@@ -101,7 +101,7 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       charge_stop_lifted_told:
         "The sponsor was told that the monthly charge stopped. It then came back at the provider, which has not confirmed stopping it again, and the reason for the stop is gone. Check on the provider's dashboard that the subscription is paused, then write what you found. The charge comes back only when the sponsor presses “Continue the sponsorship”.",
       refund_twice:
-        "This amount went back to the sponsor twice: by a transfer from our bank, and then by the payment provider or by a dispute at their bank. The second one was not recorded and the sponsor was not told. Check the bank statement and the provider's dashboard, then write what you found and what was done. The result of an open dispute is recorded in its own item, or for someone who paid without an account under “Guest support needing review”.",
+        "This amount went back to the sponsor twice: by a transfer from our bank, and by the payment provider or a dispute at their bank. The second one was not recorded and the sponsor was not told. Check the bank statement and the provider's dashboard, then write what you found and what was done. The result of an open dispute is recorded in its own item, or for someone who paid without an account under “Guest support needing review”.",
       refund_twice_disputed:
         "This amount went back to the sponsor twice: by a transfer from our bank, and by a dispute at their bank. The second one was not recorded and the sponsor was not told. If the provider rules for us, record it here: the second amount came back to us. If it rules for the card holder, record the loss and write what was done to get it back. Do not close the item before the ruling.",
     } as Record<string, string>,

@@ -15175,10 +15175,10 @@
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.refund_twice": {
-   "en": "This amount went back to the sponsor twice: by a transfer from our bank, and then by the payment provider or by a dispute at their bank. The second one was not recorded and the sponsor was not told. Check the bank statement and the provider's dashboard, then write what you found and what was done. The result of an open dispute is recorded in its own item, or for someone who paid without an account under “Guest support needing review”.",
-   "ar": "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، ثم من مزوّد الدفع أو بمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. تأكّد من كشف الحساب ومن لوحة المزوّد، ثم اكتب ما وجدت وما فُعل. والمنازعة التي لم تُحسم تُسجَّل نتيجتها في بندها هي، ولمن دفع بلا حساب في «دعمٌ بلا حساب يحتاج مراجعة».",
+   "en": "This amount went back to the sponsor twice: by a transfer from our bank, and by the payment provider or a dispute at their bank. The second one was not recorded and the sponsor was not told. Check the bank statement and the provider's dashboard, then write what you found and what was done. The result of an open dispute is recorded in its own item, or for someone who paid without an account under “Guest support needing review”.",
+   "ar": "عاد هذا المبلغ إلى الكافل مرّتين: بتحويلٍ من بنكنا، ومن مزوّد الدفع أو بمنازعةٍ لدى بنكه. لم يُقيَّد الثاني ولم يُقل للكافل. تأكّد من كشف الحساب ومن لوحة المزوّد، ثم اكتب ما وجدت وما فُعل. والمنازعة التي لم تُحسم تُسجَّل نتيجتها في بندها هي، ولمن دفع بلا حساب في «دعمٌ بلا حساب يحتاج مراجعة».",
    "kind": "text",
-   "hash": "5b10e9499d87",
+   "hash": "a91c306602be",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.refund_twice_disputed": {

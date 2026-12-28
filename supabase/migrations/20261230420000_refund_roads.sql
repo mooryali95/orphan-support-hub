@@ -646,19 +646,39 @@ END $patch$;
 -- ٧) بأيّ وقتٍ يُحكم على خصم -------------------------------------------------------------------------------------
 -- ما أُرّخ من دقيقتين قبل ضغطة صاحبه «تابع» فصاعداً خُصم بموافقته: ساعة المزوّد لا تطابق ساعتنا. وما سبقها وقد طلبنا الإيقاف
 -- خطأ، وصل خبرُه قبل الضغطة أو بعدها، أو بعد أن عاد خصمها، أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ. فراغ: لا إيقاف.
+-- والضغطةُ أوّلُ ما لم يُرفض طلبُه رفضاً صريحاً (`pressed_at`): من ضاع جوابُها قد تكون وصلت، فلا تؤخّرها ضغطةٌ بعدها
+-- (`resume_asked_at` آخرُها). و`wrong_before` ما بين طلبٍ سابق وضغطته حين يعود الحجز فيُطلب الإيقاف من جديد في الصفّ نفسه.
+ALTER TABLE public.transfer_charge_stops ADD COLUMN pressed_at TIMESTAMPTZ, ADD COLUMN wrong_before TSTZMULTIRANGE NOT NULL DEFAULT '{}';
 CREATE OR REPLACE FUNCTION public.charge_stop_verdict(_sponsorship UUID, _at TIMESTAMPTZ) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  -- إيقافٌ انقضى بعودة خصمها لا يقول إلا هذا: أوقع الخصم بين طلبه والضغطة؟
-  SELECT CASE WHEN EXISTS (SELECT 1 FROM public.transfer_charge_stops r WHERE r.sponsorship_id = _sponsorship AND r.state = 'restarted'
-                              AND _at >= r.wrong_from AND _at < r.resume_asked_at - interval '2 minutes') THEN 'mistake'
-    ELSE (SELECT CASE WHEN t.state IN ('released', 'ended') AND _at >= t.resume_asked_at - interval '2 minutes' THEN 'consented'
+  WITH t AS (SELECT r.*, LEAST(r.pressed_at, r.resume_asked_at) - interval '2 minutes' AS agreed FROM public.transfer_charge_stops r WHERE r.sponsorship_id = _sponsorship)
+  -- إيقافٌ انقضى بعودة خصمها، أو بعودة حجزها، لا يقول إلا هذا: أوقع الخصم بين طلبه والضغطة؟
+  SELECT CASE WHEN EXISTS (SELECT 1 FROM t WHERE _at <@ t.wrong_before OR (t.state = 'restarted' AND _at >= t.wrong_from AND _at < t.agreed)) THEN 'mistake'
+    ELSE (SELECT CASE WHEN t.state IN ('released', 'ended') AND _at >= t.agreed THEN 'consented'
                       WHEN _at >= t.wrong_from THEN 'mistake'
                       WHEN t.state <> 'ended' THEN 'before' END
-            FROM public.transfer_charge_stops t JOIN public.sponsorships s ON s.id = t.sponsorship_id
-           WHERE t.sponsorship_id = _sponsorship AND t.state <> 'restarted'
-             AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
+            FROM t JOIN public.sponsorships s ON s.id = t.sponsorship_id
+           WHERE t.state <> 'restarted' AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
            ORDER BY t.state = 'ended', t.created_at DESC, t.wrong_from DESC NULLS LAST LIMIT 1) END
 $$;
+DO $patch$
+DECLARE _r RECORD; _def TEXT;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES
+    ('public.charge_resume_begin(uuid, uuid)', 'SET resume_asked_at = now(),', 'SET resume_asked_at = now(), pressed_at = COALESCE(pressed_at, now()),'),
+    ('public.mark_charge_pause_result(uuid, text, text, text)', 'SET unanswered = NULL, updated_at = now() WHERE id = _stop AND unanswered = _action;',
+     'SET unanswered = NULL, updated_at = now(), pressed_at = CASE _action WHEN ''pause'' THEN pressed_at END WHERE id = _stop AND unanswered = _action;'),
+    ('public.mark_charge_pause_result(uuid, text, text, text)', 'error = left(COALESCE(_error, _result), 500), updated_at = now(),',
+     'error = left(COALESCE(_error, _result), 500), updated_at = now(), pressed_at = CASE WHEN _result = ''unsupported'' THEN NULLIF(pressed_at, resume_asked_at) ELSE pressed_at END,'),
+    ('public.transfer_charge_stop_tick(integer)', 'resume_asked_at = NULL, unanswered = NULL,',
+     $n$resume_asked_at = NULL, pressed_at = NULL, unanswered = NULL,
+           wrong_before = CASE WHEN wrong_from < LEAST(pressed_at, resume_asked_at) - interval '2 minutes' THEN wrong_before + tstzmultirange(tstzrange(wrong_from, LEAST(pressed_at, resume_asked_at) - interval '2 minutes')) ELSE wrong_before END,$n$)
+  ) v(f, was, new) LOOP
+    _def := pg_get_functiondef(_r.f::regprocedure);
+    IF (length(_def) - length(replace(_def, _r.was, ''))) <> length(_r.was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in %: %', _r.f, left(_r.was, 60); END IF;
+    EXECUTE replace(_def, _r.was, _r.new);
+  END LOOP;
+END $patch$;
 -- خصمٌ بالخطأ سبق ضغطته ووصل خبرُه بعدها يُردّ، ولا يقول شيئاً عن طلب العودة الذي ينتظر جوابه، ولا عن إيقافٍ جديد جاء بعده.
 CREATE OR REPLACE FUNCTION public.charge_stop_mistake(_sponsorship UUID, _payment UUID) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
