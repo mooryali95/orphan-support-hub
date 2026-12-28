@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9440,
+ "count": 9441,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -39115,6 +39115,13 @@
    "kind": "template",
    "params": 1,
    "hash": "58849cf1f114",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.late": {
+   "en": "Its monthly charge is stopped",
+   "ar": "خصمها الشهري متوقّف",
+   "kind": "text",
+   "hash": "ac3c73ea46d9",
    "file": "src/components/sponsorship/state-words.ts"
   },
   "components/sponsorship/state-words.once": {
