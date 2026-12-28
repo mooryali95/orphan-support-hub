@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
@@ -326,9 +326,15 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   const resolve = useServerFn(resolveMoneyIssue);
   const disputeWon = useServerFn(markDisputeWon);
   const issueKind = useServerFn(getMoneyIssueKind);
-  const { data: kind, isPending } = useQuery({
-    queryKey: ["money-issue-kind", item.id],
+  // نوعُه يُقرأ من جديد حين يتغيّر البند، فلا يُعرض زرُّ حالٍ مضت.
+  const {
+    data: kind,
+    isPending,
+    isPlaceholderData: rereading,
+  } = useQuery({
+    queryKey: ["money-issue-kind", item.id, item.view ?? ""],
     queryFn: () => issueKind({ data: { id: item.id } }),
+    placeholderData: keepPreviousData,
   });
   const qc = useQueryClient();
   const [note, setNote] = useState("");
@@ -337,11 +343,14 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   const act = async (won: boolean) => {
     setBusy(true);
     setProblem(null);
-    const data = { id: item.id, note: note.trim() };
+    const data = { id: item.id, note: note.trim(), ...(item.view && { view: item.view }) };
     const res = await (won ? disputeWon({ data }) : resolve({ data })).catch(() => null);
+    // تغيّر البند والورقة مفتوحة: يُقرأ من جديد، فيقرّر القارئ على ما يراه الآن لا على ما كان.
+    if (res?.error === "stale_view") await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
     setBusy(false);
     if (!res?.ok) {
-      const moved = res && { gone: c.gone, changed: c.changed }[res.error as "gone"];
+      const moved =
+        res && { stale_view: c.stale, gone: c.gone, changed: c.changed }[res.error as "gone"];
       return setProblem(moved ?? (won ? c.wonFailed : c.closeFailed));
     }
     toast.success(won ? c.wonSaved : c.closed);
@@ -364,6 +373,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
       </div>
     );
   const disputed = kind === "payment_disputed" || kind === "refund_twice_disputed";
+  const ready = !busy && !rereading && note.trim().length >= 3;
   const spinner = busy ? (
     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
   ) : (
@@ -399,11 +409,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
           </div>
           <div className="flex flex-wrap gap-2">
             {disputed && (
-              <Button
-                className="min-h-11"
-                disabled={busy || note.trim().length < 3}
-                onClick={() => act(true)}
-              >
+              <Button className="min-h-11" disabled={!ready} onClick={() => act(true)}>
                 {spinner}
                 {c.won}
               </Button>
@@ -411,7 +417,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
             <Button
               variant={disputed ? "outline" : "default"}
               className="min-h-11"
-              disabled={busy || note.trim().length < 3}
+              disabled={!ready}
               onClick={() => act(false)}
             >
               {spinner}

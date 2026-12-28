@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9446,
+ "count": 9448,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2414,6 +2414,13 @@
    "ar": "حُفظ القرار",
    "kind": "text",
    "hash": "1644ceef59ec",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.stale": {
+   "en": "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
+   "ar": "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
+   "kind": "text",
+   "hash": "119f571526c6",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.status.claimed": {
@@ -15207,6 +15214,13 @@
    "ar": "خسرنا المنازعة",
    "kind": "text",
    "hash": "62971a81a9b2",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.stale": {
+   "en": "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
+   "ar": "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
+   "kind": "text",
+   "hash": "119f571526c6",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.unknown": {

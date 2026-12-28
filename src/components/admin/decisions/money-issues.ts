@@ -62,6 +62,7 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     closed: "أُغلق البند",
     wonSaved: "سُجّل كسب المنازعة",
     closeFailed: "تعذّر إغلاق البند. حاول من جديد.",
+    stale: "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
     gone: "أُغلق هذا البند قبل أن تكتب. حدّث الصفحة لترى حاله.",
     changed: "تغيّر حال هذا البند بعد أن فتحته، ولا يُغلق باليد الآن. حدّث الصفحة.",
     wonFailed: "تعذّر تسجيل كسب المنازعة. حاول من جديد.",
@@ -115,6 +116,8 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
     closed: "The item is closed",
     wonSaved: "The dispute is recorded as won",
     closeFailed: "The item could not be closed. Try again.",
+    stale:
+      "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
     gone: "This item closed before you wrote. Refresh the page to see where it stands.",
     changed:
       "This item changed after you opened it, and it cannot be closed by hand now. Refresh the page.",

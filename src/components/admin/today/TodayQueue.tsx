@@ -556,7 +556,7 @@ export function TodayQueue({
             {open && (
               <Suspense fallback={<PanelSkeleton />}>
                 <Detail
-                  item={open.item}
+                  item={items.find((x) => x.key === open.item.key) ?? open.item}
                   reject={open.reject}
                   demo={demo}
                   busy={settle.isPending}

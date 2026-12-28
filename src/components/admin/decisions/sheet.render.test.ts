@@ -111,7 +111,7 @@ it("ما يُغلقه خبرُ المزوّد وحده لا زرَّ يُغلق�
   const item = { kind: "money_issue", id: "m1", title: "", subtitle: "", created_at: "" } as const;
   const sheet = (kind: string) => {
     const qc = new QueryClient();
-    qc.setQueryData(["money-issue-kind", "m1"], kind);
+    qc.setQueryData(["money-issue-kind", "m1", ""], kind);
     return read(createElement(DecisionPanel, { item, onDone: () => {} }), qc);
   };
   for (const kind of ["second_subscription", "charge_stop_failed"]) {

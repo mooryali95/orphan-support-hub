@@ -17,7 +17,7 @@ const names = (sql: string) => [...sql.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]
 const stored = names(last(/money_issues_kind_check CHECK \(kind IN \(([\s\S]*?)\)\);/g)).filter(
   (k) => k !== "charge_held_month" && k !== "refund_due",
 );
-/** وما تقسمه القاعدة منها بحاله (`admin_money_issue_kind`)، ويُفحص حيث يُحسب: CS-35 وCS-37. */
+/** وما تقسمه القاعدة منها بحاله (`money_issue_shown`)، ويُفحص حيث يُحسب: CS-35 وCS-37. */
 const shown = ["charge_stop_lifted_quiet", "charge_stop_lifted_told", "refund_twice_disputed"];
 const kinds = [...stored, ...shown];
 
@@ -29,18 +29,20 @@ it("قائمةُ ما يُغلق وحده هي قائمةُ ما ترفض الق
 });
 
 it("ما تقسمه القاعدة بحاله هو ما له شرحٌ هنا، ورفضُ الإغلاق يُقال بسببه", () => {
-  const sql = last(/CREATE FUNCTION public\.admin_money_issue_kind\(([\s\S]*?)\$fn\$;/g);
+  const sql = last(/CREATE FUNCTION public\.money_issue_shown\(([\s\S]*?)\$fn\$;/g);
   const lifted = last(/CREATE FUNCTION public\.charge_stop_lifted\(([\s\S]*?)\$fn\$;/g);
   const made = [
     ...[...lifted.matchAll(/(?:THEN|ELSE) '([a-z]+)'/g)].map((m) => `charge_stop_lifted_${m[1]}`),
     ...[...sql.matchAll(/THEN '(_[a-z]+)'/g)].map((m) => `refund_twice${m[1]}`),
   ];
   expect(made.sort()).toEqual([...shown].sort());
-  expect([refusedClose("P0002"), refusedClose("55000"), refusedClose("22023")]).toEqual([
+  const said = (code: string, message = "") => refusedClose({ code, message });
+  expect([said("P0002"), said("22023", "not_an_open_dispute"), said("55000")]).toEqual([
+    "gone",
     "gone",
     "changed",
-    null,
   ]);
+  expect([said("22023", "stale_view"), said("22023")]).toEqual(["stale_view", null]);
 });
 
 describe.each(["ar", "en"] as const)("شرح البند المالي (%s)", (lang) => {
