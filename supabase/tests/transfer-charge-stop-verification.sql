@@ -1177,9 +1177,10 @@ END $$;
 ROLLBACK TO t;
 
 -- CS-39 ساعة المزوّد تسبق ساعتنا أو تتأخّر عنها قليلاً: ما أُرّخ بدقيقتين قبل ضغطته «تابع الكفالة» خُصم بموافقته، ويعود به خصمُها.
--- وما سبق ذلك وقد طلبنا الإيقاف خطأٌ يُردّ، وصل خبرُه قبل ضغطته أو بعدها أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ.
+-- وما سبق ذلك وقد طلبنا الإيقاف خطأٌ يُردّ، وصل خبرُه قبل ضغطته أو بعدها، أو بعد أن عاد خصمها، أو أُوقف ثانيةً، أو انتهت. وما سبق طلبَنا
+-- شهرٌ عاديّ.
 DO $$
-DECLARE _s UUID; _n INTEGER := 0; _r RECORD; _j JSONB; _press TIMESTAMPTZ := now() - interval '10 minutes';
+DECLARE _s UUID; _n INTEGER := 0; _r RECORD; _j JSONB; _again BOOLEAN; _press TIMESTAMPTZ := now() - interval '10 minutes';
 BEGIN
   FOR _r IN SELECT * FROM (VALUES (interval '119 seconds', 'consented'), (interval '0', 'consented'), (interval '121 seconds', 'mistake'),
                                   (interval '3 hours', 'before')) v(early, want) LOOP
@@ -1196,6 +1197,23 @@ BEGIN
     UPDATE public.transfer_charge_stops SET state = 'ended', updated_at = now() WHERE sponsorship_id = _s;
     PERFORM pg_temp.must((public.charge_stop_verdict(_s, _press - _r.early) = 'mistake') IS NOT DISTINCT FROM (CASE WHEN _r.want = 'mistake' THEN true WHEN _r.want = 'before' THEN NULL ELSE false END),
       _r.early || ': انتهت فتغيّر حكمُه: ' || COALESCE(public.charge_stop_verdict(_s, _press - _r.early), 'لا شيء'));
+    -- وعاد خصمها وتأكّد، ثم أُوقف ثانيةً: الحكم نفسه، ولا يغيّر خبرٌ قديم حالها.
+    FOREACH _again IN ARRAY CASE _r.want WHEN 'mistake' THEN ARRAY[false, true] ELSE ARRAY[false] END LOOP
+      _n := _n + 1; _s := pg_temp.stopped(_n);
+      UPDATE public.transfer_charge_stops SET wrong_from = now() - interval '2 hours', released_at = now() - interval '1 hour', state = 'released', resume_asked_at = _press, created_at = now() - interval '3 hours' WHERE sponsorship_id = _s;
+      UPDATE public.sponsorship_billing SET provider_status_at = now() - interval '4 hours' WHERE sponsorship_id = _s;
+      PERFORM public.charge_stop_resumed(_s);
+      IF _again THEN
+        INSERT INTO public.transfer_charge_stops (sponsorship_id, provider, provider_subscription_id, state, wrong_from, stopped_at)
+        VALUES (_s, 'fake', 'sub-' || _n, 'stopped', now() - interval '1 minute', now() - interval '1 minute');
+        UPDATE public.sponsorships SET status = 'paused' WHERE id = _s;
+      END IF;
+      _j := public.record_provider_charge(_s, 'fake', 'ev-39-' || _n, 'pay-39-' || _n, NULL, 'sub-' || _n, 50, 'USD', _press - _r.early);
+      PERFORM pg_temp.must(_j->>'outcome' = 'recorded' AND (_j->>'held')::boolean = (_r.want = 'mistake') AND pg_temp.issues(_s, 'refund_due') = (_r.want = 'mistake')::int,
+        _r.early || ': عاد خصمها' || CASE WHEN _again THEN ' وأُوقف ثانيةً' ELSE '' END || ' فتغيّر حكمُه: ' || _j::text);
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = CASE WHEN _again THEN 'stopped' ELSE 'restarted' END AND pg_temp.status(_s) = CASE WHEN _again THEN 'paused' ELSE 'active' END,
+        _r.early || '/' || _again || ': خبرٌ قديم غيّر حالها: ' || (pg_temp.stop(_s)).state || ' ' || pg_temp.status(_s));
+    END LOOP;
   END LOOP;
   RAISE NOTICE 'PASS — CS-39: يُحكم بضغطته وبهامش دقيقتين للساعة';
 END $$;

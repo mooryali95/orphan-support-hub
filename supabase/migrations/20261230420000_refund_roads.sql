@@ -625,25 +625,29 @@ END $patch$;
 
 -- ٧) بأيّ وقتٍ يُحكم على خصم -------------------------------------------------------------------------------------
 -- ما أُرّخ من دقيقتين قبل ضغطة صاحبه «تابع» فصاعداً خُصم بموافقته: ساعة المزوّد لا تطابق ساعتنا. وما سبقها وقد طلبنا الإيقاف
--- خطأ، وصل خبرُه قبل الضغطة أو بعدها أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ. فراغ: لا إيقاف.
+-- خطأ، وصل خبرُه قبل الضغطة أو بعدها، أو بعد أن عاد خصمها، أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ. فراغ: لا إيقاف.
 CREATE OR REPLACE FUNCTION public.charge_stop_verdict(_sponsorship UUID, _at TIMESTAMPTZ) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE WHEN t.state IN ('released', 'ended') AND _at >= t.resume_asked_at - interval '2 minutes' THEN 'consented'
-              WHEN _at >= t.wrong_from THEN 'mistake'
-              WHEN t.state <> 'ended' THEN 'before' END
-    FROM public.transfer_charge_stops t JOIN public.sponsorships s ON s.id = t.sponsorship_id
-   WHERE t.sponsorship_id = _sponsorship AND t.state <> 'restarted'
-     AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
-   ORDER BY t.state = 'ended', t.created_at DESC, t.wrong_from DESC NULLS LAST LIMIT 1
+  -- إيقافٌ انقضى بعودة خصمها لا يقول إلا هذا: أوقع الخصم بين طلبه والضغطة؟
+  SELECT CASE WHEN EXISTS (SELECT 1 FROM public.transfer_charge_stops r WHERE r.sponsorship_id = _sponsorship AND r.state = 'restarted'
+                              AND _at >= r.wrong_from AND _at < r.resume_asked_at - interval '2 minutes') THEN 'mistake'
+    ELSE (SELECT CASE WHEN t.state IN ('released', 'ended') AND _at >= t.resume_asked_at - interval '2 minutes' THEN 'consented'
+                      WHEN _at >= t.wrong_from THEN 'mistake'
+                      WHEN t.state <> 'ended' THEN 'before' END
+            FROM public.transfer_charge_stops t JOIN public.sponsorships s ON s.id = t.sponsorship_id
+           WHERE t.sponsorship_id = _sponsorship AND t.state <> 'restarted'
+             AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
+           ORDER BY t.state = 'ended', t.created_at DESC, t.wrong_from DESC NULLS LAST LIMIT 1) END
 $$;
--- خصمٌ بالخطأ سبق ضغطته ووصل خبرُه بعدها يُردّ، ولا يقول شيئاً عن طلب العودة الذي ينتظر جوابه.
+-- خصمٌ بالخطأ سبق ضغطته ووصل خبرُه بعدها يُردّ، ولا يقول شيئاً عن طلب العودة الذي ينتظر جوابه، ولا عن إيقافٍ جديد جاء بعده.
 CREATE OR REPLACE FUNCTION public.charge_stop_mistake(_sponsorship UUID, _payment UUID) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _p public.sponsorship_payments;
 BEGIN
   SELECT * INTO STRICT _p FROM public.sponsorship_payments WHERE id = _payment;
   PERFORM public.refund_due_open(_sponsorship, 'payment', _payment, true);
-  IF public.sponsorship_charge_stopped(_sponsorship) THEN PERFORM public.charge_stop_resumed(_sponsorship); END IF;
+  IF EXISTS (SELECT 1 FROM public.transfer_charge_stops t WHERE t.sponsorship_id = _sponsorship AND t.state NOT IN ('restarted', 'ended')
+              AND NOT (t.state = 'released' AND t.resume_asked_at IS NOT NULL) AND _p.paid_at >= t.wrong_from) THEN PERFORM public.charge_stop_resumed(_sponsorship); END IF;
   PERFORM public.charge_mistake_notice(_sponsorship, _p.amount, _p.currency, _p.paid_at, _p.period_start);
 END $$;
 
