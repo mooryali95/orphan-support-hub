@@ -61,7 +61,12 @@ function measure(sel) {
         parseFloat(getComputedStyle(el).fontSize) < 13,
     )
     .map(name);
-  return { over: document.documentElement.scrollWidth - innerWidth, small, tiny };
+  // clientWidth لا innerWidth: هذا يتّسع مع الصفحة في محاكاة الهاتف فيُخفي ما نقيسه.
+  return {
+    over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    small,
+    tiny,
+  };
 }
 
 async function run(browser, base, names, { lang, vp }) {
@@ -718,6 +723,23 @@ async function codes() {
   return { TRANSFER_CODES: [...list.matchAll(/"([a-z_0-9]+)"/g)].map((m) => m[1]) };
 }
 
+/** نموذج البحث في سجلات الإدارة عند 320: أضيقُ هاتفٍ تعرضه المنصّة، والصفحة لا تنزلق جانبياً. */
+async function narrowSearch(browser, base, lang) {
+  const world = new World({ lang, kids: 3, stage: "officer" });
+  const viewport = { width: 320, height: 640 };
+  const ctx = await openAs(browser, { base, names, world, who: "approver", lang, viewport });
+  const page = withTimeouts(await ctx.newPage());
+  for (const tab of ["orphans", "sponsorships", "rec_offices"]) {
+    await page.goto(`${base}/admin?tab=${tab}`, { waitUntil: "load" });
+    await page.locator("main form[role=search]").first().waitFor();
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    if (over > 0) failures.push(`${lang} 320 ${tab}: sideways scroll ${over}px`);
+  }
+  await ctx.close();
+}
+
 const server = await ensureServer();
 const names = serverFnNames();
 const browser = await chromium.launch();
@@ -735,6 +757,10 @@ const walk = async () => {
       `${one.lang} ${one.vp.width} today: ${String(e.stack ?? e).slice(0, 700)}`,
     ])),
   );
+  if (one.vp.width < 768)
+    await narrowSearch(browser, server.base, one.lang).catch((e) =>
+      failures.push(`${one.lang} 320 search: ${String(e.stack ?? e).slice(0, 700)}`),
+    );
   console.log(`  ${one.lang} ${one.vp.width}: ${Math.round((Date.now() - t) / 1000)}s`);
   return walk();
 };

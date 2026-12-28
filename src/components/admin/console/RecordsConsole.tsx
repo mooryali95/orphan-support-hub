@@ -1187,7 +1187,7 @@ export function RecordsConsole({
         )}
         <form
           role="search"
-          className="ms-auto flex items-center gap-2"
+          className="ms-auto flex max-w-full items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             setPage(0);
@@ -1199,7 +1199,7 @@ export function RecordsConsole({
             placeholder={entity.searchHint}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="h-11 w-64 max-w-full"
+            className="h-11 w-64 min-w-0"
           />
           <Button
             type="submit"
