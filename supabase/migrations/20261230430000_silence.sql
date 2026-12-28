@@ -998,3 +998,18 @@ BEGIN
     EXECUTE replace(_def, _p.old, _p.new);
   END LOOP;
 END $patch$;
+
+-- §10) حدُّ نموذج التواصل كان يعدّ البلاغ مع الرسائل العاديّة، فمن جرّب بريد غيره ورُدّ عرف أنّه كتب ولا يجد له المديرُ رسالة.
+-- البلاغ يُعدّ وحده، بالحدّ الذي لصفحة /safeguarding (عشرةٌ في الساعة لكلّ شبكة)، ولا يُردّ بعدد ما وصل من عنوانه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.public_contact_submit(text,text,text,text,text,text,text,integer)'::regprocedure);
+  _old TEXT := $a$  IF NOT public.cc_intake_allow('form_ip', _ip_hash, 5)
+     OR NOT public.cc_intake_allow('form_email', _h, 3) THEN
+$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: public_contact_submit'; END IF;
+  EXECUTE replace(_def, _old, $b$  -- والبلاغ يُعدّ وحده، ولا يُعدّ لبريده: ردُّه يدلّ عليه.
+  IF (_category = 'safeguarding' AND NOT public.cc_intake_allow('report_ip', _ip_hash, 10))
+     OR (_category <> 'safeguarding' AND (NOT public.cc_intake_allow('form_ip', _ip_hash, 5) OR NOT public.cc_intake_allow('form_email', _h, 3))) THEN
+$b$);
+END $patch$;

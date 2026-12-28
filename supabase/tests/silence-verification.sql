@@ -619,6 +619,20 @@ BEGIN
     IF pg_temp.as_user('plain', format(_w, _member))::text LIKE '%' || _hidden || '%' THEN RAISE EXCEPTION 'FAIL — % تدلّ على البلاغ', _w; END IF;
   END LOOP;
   PERFORM pg_temp.is('والمسؤول يرى الصفّين', jsonb_array_length(pg_temp.look('officer', 'sl-reports@example.test'))::text, '2');
+  -- وحدُّ الرسائل لا يدلّ عليه: من كتب بلاغاتٍ من عنوانه تُقبل أوّلُ رسالةٍ عاديّة بعدها كما لو لم يكتب، من شبكته ومن غيرها، والبلاغ
+  -- لا يُردّ بعدد ما وصل من عنوانه.
+  FOR _i IN 1..4 LOOP
+    PERFORM public.public_contact_submit('sl-limit@example.test', 'safeguarding', 'LK', 'أمرٌ مقلق', 'بلاغٌ من نموذج التواصل', 'ar', repeat('c3', 32));
+  END LOOP;
+  FOREACH _w IN ARRAY ARRAY['sl-limit@example.test', 'sl-quiet@example.test'] LOOP
+    FOR _i IN 1..4 LOOP
+      BEGIN
+        PERFORM public.public_contact_submit(_w, 'payment', 'LK', 'سؤال', 'سؤالٌ عن وصول الدفعة', 'ar', CASE _w WHEN 'sl-limit@example.test' THEN repeat('c3', 32) ELSE repeat('d4', 32) END);
+        IF _i = 4 THEN RAISE EXCEPTION 'FAIL — %: رسالةٌ رابعة في ساعةٍ قُبلت', _w; END IF;
+      EXCEPTION WHEN program_limit_exceeded THEN IF _i < 4 THEN RAISE EXCEPTION 'FAIL — %: رسالته % رُدّت، فعُرف أنّه كتب قبلها', _w, _i; END IF;
+      END;
+    END LOOP;
+  END LOOP;
   RAISE NOTICE 'PASS — SL-8: من كتب من النموذج يُعثر عليه مقنّعاً، والعنوان الواحد معلَّم بلا دمج، والبلاغ لا يُعثر عليه';
 END $$;
 ROLLBACK TO sl;
