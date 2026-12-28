@@ -361,7 +361,7 @@ END $$;
 
 -- ١٢) ما رآه صاحب الطلب لا يكتبه متصفّحه بعد ذلك، ومن يزيد كفالته لا يأخذ ما يكفله غيره.
 DO $$
-DECLARE _k INTEGER; _c UUID := pg_temp.child('12'); _a UUID; _b UUID; _r JSONB; _ok BOOLEAN := false;
+DECLARE _k INTEGER; _c UUID := pg_temp.child('12'); _a UUID; _b UUID; _r JSONB; _ok BOOLEAN := false; _t TEXT;
 BEGIN
   _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 60)::uuid; _b := pg_temp.fo_ask(pg_temp.who('badr'), _c, 40)::uuid;
   PERFORM pg_temp.fo_open(_b, 'bank');
@@ -392,6 +392,17 @@ BEGIN
     PERFORM pg_temp.need((SELECT amount = 100 AND excess_at_creation = CASE _k WHEN 3 THEN 40 ELSE 0 END FROM public.sponsorships WHERE id = _a) AND (SELECT funded_monthly FROM public.orphans WHERE id = _c) = 100
       AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _a) AND pg_temp.told(_a, 'sponsorship_need_fell') = 0, 'كفالتُه تقرأ أقلّ ممّا يُخصم منه', _k || (SELECT row_to_json(s)::text FROM public.sponsorships s WHERE id = _a));
   END LOOP;
+
+  -- وكلُّ نوعٍ من الطلبات، انتهت صفحتُه قبل أن يغيّر مبلغه أو لم تنتهِ، وعُرف ما رآه عليها أو فُتحت قبل القاعدة: ما دفعه يُقيَّد وهو مبلغه.
+  FOREACH _t IN ARRAY ARRAY['monthly', 'partial', 'one_time'] LOOP FOR _k IN 0..3 LOOP
+    _a := pg_temp.fo_ask(pg_temp.who('ali'), pg_temp.child('12' || _t || _k), 100, 0, _t)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
+    IF _k % 2 = 1 THEN PERFORM pg_temp.fo_old(_a); END IF;
+    IF _k >= 2 THEN PERFORM pg_temp.fo_pass('26 hours'); END IF;
+    PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_change_amount(%L, 60)', _a));
+    BEGIN _r := pg_temp.fo_card(_a, 'p12' || _t || _k, now(), 100); EXCEPTION WHEN OTHERS THEN _r := jsonb_build_object('error', SQLERRM); END;
+    PERFORM pg_temp.need(_r->>'outcome' = 'recorded' AND (SELECT status = 'active' AND amount = 100 AND excess_at_creation = 0 AND NOT exceeds_gap FROM public.sponsorships WHERE id = _a)
+      AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _a), 'مالٌ وصل ولم يُقيَّد كما هو', _t || ' ' || _k || ' ' || _r::text);
+  END LOOP; END LOOP;
 
   -- ومن اختار زيادةً على طفلٍ مكفول لا يدفع لطفلٍ صار كلُّه لضيف: زيادتُه ليست مكاناً.
   _c := pg_temp.child('13');

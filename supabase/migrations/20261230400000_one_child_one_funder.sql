@@ -239,8 +239,8 @@ BEGIN
   END IF;
   NEW.exceeds_gap := _over > 0;
   NEW.excess_at_creation := _over;
-  -- والضيف يربط بعد أيامٍ من دفعه: ما زاد عمّا رآه حين دفع يُقال له كما يُقال للعضو (`request_started`).
-  IF _guest IS NOT NULL AND _over - (SELECT GREATEST(NEW.amount - g.need_seen, 0) FROM public.guest_supports g WHERE g.id = _guest::uuid) >= public.pay_unit(NEW) THEN
+  -- والضيف يربط بعد أيامٍ من دفعه: ما زاد عمّا رآه حين دفع يُقال له كما يُقال للعضو (`request_started`). وما لا يُعرف ما رآه لا يُقال إنه نقص.
+  IF _guest IS NOT NULL AND _over - (SELECT GREATEST(NEW.amount - COALESCE(g.need_seen, _room), 0) FROM public.guest_supports g WHERE g.id = _guest::uuid) >= public.pay_unit(NEW) THEN
     PERFORM public.need_fell_notice(NEW.id, NEW.sponsor_id, NEW.orphan_id, _over);
   END IF;
   RETURN NEW;
@@ -263,7 +263,7 @@ BEGIN
   END IF;
   -- وما أنقصه يُنقص الزيادة التي اختارها.
   UPDATE public.sponsorships SET amount = _amount, excess_at_creation = GREATEST(excess_at_creation - GREATEST(_s.amount - _amount, 0), 0),
-         exceeds_gap = exceeds_gap AND excess_at_creation > _s.amount - _amount WHERE id = _sponsorship;
+         exceeds_gap = COALESCE(excess_at_creation, 0) > GREATEST(_s.amount - _amount, 0) WHERE id = _sponsorship;
   -- وصفحةُ بطاقةٍ فُتحت بالمبلغ القديم تُترك: ما يُفتح بعدها بالمبلغ الجديد.
   UPDATE public.sponsorship_payments SET status = 'failed', failure_reason = 'amount_changed', idempotency_key = idempotency_key || ':amount:' || id
    WHERE sponsorship_id = _sponsorship AND status = 'pending' AND COALESCE(provider, 'manual') <> 'manual';$b$)) v(fn, old, new) LOOP
@@ -415,16 +415,18 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
 $$;
 
 -- دفع من صفحةٍ فتحها ثم غيّر مبلغ طلبه: ما رآه عليها ودفعه، وما يُخصم كلّ شهر، هو مبلغه، لا رقمٌ يخالفه ويكمّله غيره. وما زاد
--- عن حاجة الطفل يومها رآه. وإن أخذ غيره ما ترك عاد ماله كلّه.
+-- عن حاجة الطفل يومها رآه (وما لا يُعرف ما رآه فحاجةُ اليوم). وإن أخذ غيره ما ترك عاد ماله كلّه. وصفحتُه هي ما طُلب فيها هذا
+-- المبلغ، أيّاً كان نوع الطلب وما جرى لها بعد: تُدفع مفتوحةً ومنتهية.
 CREATE FUNCTION public.request_as_paid(_s public.sponsorships, _amount numeric, _currency text) RETURNS public.sponsorships
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
-DECLARE _need NUMERIC;
+DECLARE _over NUMERIC;
 BEGIN
   IF _s.status <> 'pending_payment' OR _s.charge_amount IS NOT NULL OR _amount = _s.amount THEN RETURN _s; END IF;
-  SELECT p.need_seen INTO _need FROM public.sponsorship_payments p
-   WHERE p.sponsorship_id = _s.id AND p.failure_reason = 'amount_changed' AND p.amount = _amount AND p.currency = _currency ORDER BY p.created_at DESC LIMIT 1;
+  SELECT GREATEST(_amount - COALESCE(p.need_seen, o.monthly_need), 0) INTO _over
+    FROM public.sponsorship_payments p JOIN public.orphans o ON o.id = _s.orphan_id
+   WHERE p.sponsorship_id = _s.id AND p.amount = _amount AND p.currency = _currency ORDER BY p.created_at DESC LIMIT 1;
   IF NOT FOUND THEN RETURN _s; END IF;
-  UPDATE public.sponsorships SET amount = _amount, excess_at_creation = GREATEST(_amount - _need, 0), exceeds_gap = _amount > _need WHERE id = _s.id RETURNING * INTO _s;
+  UPDATE public.sponsorships SET amount = _amount, excess_at_creation = _over, exceeds_gap = _over > 0 WHERE id = _s.id RETURNING * INTO _s;
   RETURN _s;
 END $$;
 
@@ -813,13 +815,14 @@ BEGIN
     IF _x.guest IS NULL THEN SELECT f.code = 'ok' INTO _fits FROM public.request_fit(_x.req) f;
     ELSE _fits := public.guest_child_free(_x.orphan_id, _x.guest); END IF;
     CONTINUE WHEN NOT _fits OR public.child_hold_until(_x.orphan_id, _x.sponsor_id, _x.device, _x.kind) IS NULL;
-    IF _x.guest IS NULL THEN
-      UPDATE public.sponsorship_payments SET held_until = _until, need_seen = (SELECT monthly_need FROM public.orphans WHERE id = _x.orphan_id) WHERE id = _x.id;
+    IF _x.guest IS NULL THEN UPDATE public.sponsorship_payments SET held_until = _until WHERE id = _x.id;
     ELSE UPDATE public.guest_supports SET held_until = _until WHERE id = _x.guest; END IF;
   END LOOP;
-  -- وضيفٌ دفع أو فتح صفحته قبل القاعدة ولم يربط: ما ينقص من الآن يُقال له.
+  -- وكلّ صفحةٍ فُتحت قبل القاعدة ولم يبدأ طلبُها، ولو انتهت أو أُغلقت: ما ينقص من الآن يُقال لمن يدفعها. والضيف كالعضو حتى يربط.
+  UPDATE public.sponsorship_payments p SET need_seen = o.monthly_need FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+   WHERE s.id = p.sponsorship_id AND s.status = 'pending_payment';
   UPDATE public.guest_supports g SET need_seen = o.monthly_need FROM public.orphans o
-   WHERE o.id = g.orphan_id AND g.kind = 'child_monthly' AND g.status IN ('pending_payment', 'paid');
+   WHERE o.id = g.orphan_id AND g.kind = 'child_monthly' AND g.sponsorship_id IS NULL;
   -- وطفلٌ بقي منه ما لا يُدفع اكتمل من الآن.
   PERFORM public.child_funding_apply(o.id) FROM public.orphans o WHERE o.status = 'approved' AND o.funded_monthly > 0 AND public.child_left(o.id, o.funded_monthly) <= 0;
 END $backfill$;

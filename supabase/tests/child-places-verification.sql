@@ -1,8 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════
 -- طفلٌ واحد وكافلٌ واحد لكلّ جزء (20261230400000): تتابعاتٌ عشوائية مبذورة، والقاعدة تُفحص بعد كلّ خطوة
 -- ═══════════════════════════════════════════════════════════════
--- أعضاءٌ وضيوفٌ على طفلٍ أو طفلين أو خمسة: طلبٌ وصفحةُ بطاقةٍ وتحويلٌ يُعلَن ويُسجَّل ويُسحب ويُؤكَّد، وضيفٌ يفتح ويدفع
--- ويربط، وخبرُ خصمٍ يتأخّر، وحاجةٌ تتغيّر، وإلغاءٌ وإنهاء، ووقتٌ يمضي. وبعد كلّ خطوة، من الجداول نفسها لا من الدالّة المفحوصة:
+-- أعضاءٌ وضيوفٌ على طفلٍ أو طفلين أو خمسة: طلبٌ شهريّ أو لجزءٍ أو لمرّةٍ وصفحةُ بطاقةٍ وتحويلٌ يُعلَن ويُسجَّل ويُسحب ويُؤكَّد، وضيفٌ يفتح ويدفع
+-- ويربط، وخبرُ خصمٍ يتأخّر، وحاجةٌ تتغيّر، وإلغاءٌ وإنهاء، ووقتٌ يمضي، وصفحاتٌ فُتحت قبل القاعدة لا يُعرف ما رآه أصحابها. وبعد كلّ خطوة، من الجداول نفسها لا من الدالّة المفحوصة:
 --   أ  لا تُكفل حاجة طفلٍ فوقها بصمت: كلّ زيادةٍ رآها صاحبها واختارها، أو نقصت الحاجة وكُتبت وقيلت.
 --   ب  من قيل له «ادفع الآن» يُقبل ماله لو وصل الآن، ومن رُدّ عن الباب كان على الطفل غيرُه حقّاً.
 --   ج  كلّ مالٍ وصل له مكانٌ واحد: شهرٌ مقيَّد، أو شهرٌ محجوز لضيف، أو بندٌ يُردّ. وما أُعلن يُسجَّل دائماً.
@@ -48,6 +48,8 @@ CREATE TEMP TABLE cp_door (n INTEGER PRIMARY KEY, owner TEXT, kid UUID, src UUID
 CREATE TEMP TABLE cp_money (ref TEXT PRIMARY KEY, src UUID, kid UUID, what TEXT);
 CREATE TEMP TABLE cp_was (s UUID PRIMARY KEY);
 CREATE TEMP TABLE cp_ok (op TEXT PRIMARY KEY, n INTEGER);
+-- نوعُ كلّ طلبٍ خُصم عليه وحالُ صفحته يومها، ممّا وقع في هذا التتابع.
+CREATE TEMP TABLE cp_shape (shape TEXT PRIMARY KEY);
 
 -- عددٌ من البذرة وحدها. وفي `ORDER BY` يُؤخذ مرّةً واحدة بـ`(SELECT …)`: لكلّ صفٍّ عددٌ يجعل البذرة تختلف باختلاف خطّة القاعدة.
 CREATE FUNCTION pg_temp.rnd(_n INTEGER) RETURNS integer LANGUAGE plpgsql AS $$
@@ -97,9 +99,11 @@ DECLARE _true TEXT := pg_temp.true_cause(_r); _code TEXT; _p public.sponsorship_
 BEGIN
   _code := pg_temp.fo_open(_r.s, _kind);
   IF _code <> _true THEN PERFORM pg_temp.broken('ب جوابُ الباب', 'ر' || _r.n || ' قيل ' || _code || ' والحقّ ' || _true); END IF;
-  IF _code = 'ok' AND NOT _r.once THEN
+  IF _code = 'ok' THEN
     SELECT * INTO _p FROM public.sponsorship_payments WHERE sponsorship_id = _r.s AND status = 'pending' AND id NOT IN (SELECT src FROM pg_temp.cp_door) ORDER BY created_at DESC LIMIT 1;
-    PERFORM pg_temp.door(_r.who, _r.kid, _p.id, _kind, _p.held_until);
+    -- ومن يعطي مرّةً لا يحجز، وصفحتُه تُدفع كغيرها.
+    IF _r.once THEN INSERT INTO pg_temp.cp_door SELECT count(*) + 1, _r.who, _r.kid, _p.id, _kind, now() FROM pg_temp.cp_door;
+    ELSE PERFORM pg_temp.door(_r.who, _r.kid, _p.id, _kind, _p.held_until); END IF;
   END IF;
   RETURN _code;
 END $$;
@@ -130,7 +134,7 @@ BEGIN
     -- رأى الصفحة الآن، أو رآها قبل أن يتغيّر ما عليها.
     _seen := GREATEST(_n - GREATEST(pg_temp.need_of(_kid) - pg_temp.others(_kid, pg_temp.who(_who), NULL), 0), 0);
     IF pg_temp.rnd(4) = 0 THEN _seen := 0; END IF;
-    _t := pg_temp.fo_ask(pg_temp.who(_who), _kid, _n, _seen, CASE pg_temp.rnd(5) WHEN 0 THEN 'one_time' WHEN 1 THEN 'partial' ELSE 'monthly' END);
+    _t := pg_temp.fo_ask(pg_temp.who(_who), _kid, _n, _seen, COALESCE(NULLIF(current_setting('cp.type'), ''), CASE pg_temp.rnd(5) WHEN 0 THEN 'one_time' WHEN 1 THEN 'partial' ELSE 'monthly' END));
     IF NOT pg_temp.is_id(_t) THEN
       IF _t LIKE '%uq_sponsorship%' THEN RETURN '-له طلب'; END IF;
       IF _t NOT IN ('child_reserved', 'request_too_big') OR pg_temp.others(_kid, pg_temp.who(_who), NULL) = 0 THEN PERFORM pg_temp.broken('ب رُدّ بلا سبب', _who || ' ' || _n || ' رأى ' || _seen || ': ' || _t); END IF;
@@ -145,17 +149,19 @@ BEGIN
     _t := pg_temp.open_door(_r, _op); RETURN CASE WHEN _t = 'ok' THEN '' ELSE '-' END || 'ر' || _r.n || ' ' || _t;
   WHEN 'charge', 'charge_late' THEN
     -- صفحةٌ فُتحت يوماً ودُفعت: الآن ولو انقضى حجزها، أو في يومها ولم يصل خبرُه إلا الآن.
-    SELECT r.*, d.n AS d, d.at, d.src AS page INTO _x FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s JOIN public.sponsorship_payments p ON p.sponsorship_id = r.s JOIN pg_temp.cp_door d ON d.src = p.id AND d.kind = 'card'
-     WHERE p.status IN ('pending', 'failed') AND d.at > now() - interval '6 days' AND NOT EXISTS (SELECT 1 FROM pg_temp.cp_money m WHERE m.ref = 'ch' || d.n) ORDER BY r.n::text = current_setting('cp.want') DESC, (p.failure_reason IS NOT DISTINCT FROM 'amount_changed' AND s.status = 'pending_payment') DESC, hashtextextended(d.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
+    SELECT r.*, d.n AS d, d.at, d.src AS page, p.provider_checkout_id AS co,
+           s.type || CASE WHEN s.status = 'cancelled' THEN ' closed' WHEN p.failure_reason LIKE '%amount%' THEN ' amount' WHEN p.failure_reason IS NOT NULL THEN CASE WHEN p.amount <> s.amount THEN ' expired amount' ELSE ' expired' END WHEN p.held_until IS NULL AND NOT r.once THEN ' old' ELSE ' open' END AS shape INTO _x FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s JOIN public.sponsorship_payments p ON p.sponsorship_id = r.s JOIN pg_temp.cp_door d ON d.src = p.id AND d.kind = 'card'
+     WHERE p.status IN ('pending', 'failed') AND d.at > now() - interval '6 days' AND NOT EXISTS (SELECT 1 FROM pg_temp.cp_money m WHERE m.ref = 'ch' || d.n) ORDER BY r.n::text = current_setting('cp.want') DESC, (p.amount <> s.amount AND s.status = 'pending_payment') DESC, hashtextextended(d.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _x.n IS NULL THEN RETURN '-'; END IF;
     SELECT * INTO _r FROM pg_temp.cp_req WHERE n = _x.n;
-    -- يُخصم ما على الصفحة التي دفعها، وإن غيّر مبلغه بعد أن فتحها: وهو مبلغه من الآن، وما زاد عن حاجة الطفل يومها رآه.
+    -- يُخصم ما على الصفحة التي دفعها، وإن غيّر مبلغه بعد أن فتحها: وهو مبلغه من الآن، وما زاد عن حاجة الطفل يومها رآه. وما لا يُعرف ما رآه فحاجةُ اليوم.
     SELECT p.amount INTO _n FROM public.sponsorship_payments p WHERE p.id = _x.page;
     IF _n <> _r.amount AND (SELECT status = 'pending_payment' FROM public.sponsorships WHERE id = _r.s) THEN
-      UPDATE pg_temp.cp_req SET amount = _n, chosen = GREATEST(_n - (SELECT need FROM pg_temp.cp_door WHERE src = _x.page), 0) WHERE n = _r.n RETURNING * INTO _r; END IF;
+      UPDATE pg_temp.cp_req SET amount = _n, chosen = GREATEST(_n - COALESCE((SELECT need FROM pg_temp.cp_door WHERE src = _x.page), pg_temp.need_of(_r.kid)), 0) WHERE n = _r.n RETURNING * INTO _r; END IF;
     _at := CASE _op WHEN 'charge' THEN now() ELSE LEAST(_x.at + make_interval(hours => pg_temp.rnd(24)), now()) END; _t := 'ch' || _x.d;
     _back := pg_temp.must_return(_r, _at);
-    _j := pg_temp.fo_card(_r.s, _t, _at, _n);
+    _j := pg_temp.fo_card(_r.s, _t, _at, _n, CASE pg_temp.rnd(2) WHEN 0 THEN _x.co END);
+    INSERT INTO pg_temp.cp_shape VALUES (_x.shape) ON CONFLICT DO NOTHING;
     IF COALESCE(_j->>'reason', _j->>'outcome') <> (CASE WHEN _back THEN 'charge_after_end' ELSE 'recorded' END) THEN
       PERFORM pg_temp.broken('أ حكمُ الخصم', 'ر' || _r.n || ' دُفع ' || _at || ' وقيل ' || _j::text); END IF;
     INSERT INTO pg_temp.cp_money VALUES (_t, _r.s, _r.kid, CASE WHEN _back THEN 'back' ELSE 'kept' END);
@@ -195,16 +201,25 @@ BEGIN
   WHEN 'need' THEN
     _n := pg_temp.one('50', '60', '100', '150')::numeric; UPDATE public.orphans SET monthly_need = _n WHERE id = _kid; RETURN 'حاجة ' || (SELECT n FROM pg_temp.cp_kid WHERE id = _kid) || ' ' || _n;
   WHEN 'amount' THEN
-    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status IN ('pending_payment', 'active') AND s.provider_subscription_id IS NULL AND NOT r.once ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
+    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status IN ('pending_payment', 'active') AND s.provider_subscription_id IS NULL ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
     IF _r.n IS NULL THEN RETURN '-'; END IF;
     -- وكثيراً ما تكون صفحته مفتوحةً حين يغيّره، ثم يدفع منها.
     IF pg_temp.rnd(3) > 0 AND (SELECT status = 'pending_payment' FROM public.sponsorships WHERE id = _r.s) THEN PERFORM pg_temp.open_door(_r, 'card'); END IF;
     _n := pg_temp.one('30', '60', '100')::numeric; _seen := (SELECT amount FROM public.sponsorships WHERE id = _r.s);
-    _back := _n > _seen AND _n - GREATEST(pg_temp.need_of(_r.kid) - pg_temp.others(_r.kid, pg_temp.who(_r.who), NULL), 0) >= 1;
+    _back := NOT _r.once AND _n > _seen AND _n - GREATEST(pg_temp.need_of(_r.kid) - pg_temp.others(_r.kid, pg_temp.who(_r.who), NULL), 0) >= 1;
     _j := pg_temp.fo_as(pg_temp.who(_r.who), format('sponsor_change_amount(%L, %s)', _r.s, _n));
     IF _j->>'code' = 'request_too_big' IS DISTINCT FROM _back AND (_back OR _j ? 'code') AND _j->>'state' IS DISTINCT FROM '55000' THEN PERFORM pg_temp.broken('أ تغيير المبلغ', 'ر' || _r.n || ' إلى ' || _n || ' ' || _j::text); END IF;
     IF _j ? 'changed' THEN UPDATE pg_temp.cp_req SET amount = _n, chosen = GREATEST(chosen - GREATEST(_seen - _n, 0), 0) WHERE n = _r.n; END IF;
     RETURN CASE WHEN _j ? 'changed' THEN '' ELSE '-' END || 'ر' || _r.n || ' ' || _n;
+  WHEN 'old' THEN
+    -- ما فُتح قبل القاعدة: طلبٌ بكلّ صفحاته (وقد غيّر مبلغه يومها)، أو ضيف.
+    SELECT r.* INTO _r FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s AND s.status = 'pending_payment' ORDER BY r.n::text = current_setting('cp.want') DESC, hashtextextended(r.n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
+    SELECT * INTO _g FROM pg_temp.cp_guest ORDER BY hashtextextended(n::text, (SELECT pg_temp.rnd(1000))) LIMIT 1;
+    IF _g.n IS NOT NULL AND (_r.n IS NULL OR pg_temp.rnd(3) = 0) THEN PERFORM pg_temp.fo_old(_g.g); UPDATE pg_temp.cp_door SET until = NULL, need = NULL WHERE src = _g.g; RETURN 'ض' || _g.n; END IF;
+    IF _r.n IS NULL THEN RETURN '-'; END IF;
+    IF pg_temp.rnd(2) = 0 AND NOT EXISTS (SELECT 1 FROM public.manual_transfer_recordings WHERE sponsorship_id = _r.s) THEN _n := pg_temp.one('30', '60', '100')::numeric; UPDATE pg_temp.cp_req SET amount = _n WHERE n = _r.n; END IF;
+    PERFORM pg_temp.fo_old(_r.s, _n);
+    UPDATE pg_temp.cp_door SET until = NULL, need = NULL WHERE src IN (SELECT id FROM public.sponsorship_payments WHERE sponsorship_id = _r.s); RETURN 'ر' || _r.n || COALESCE(' ' || _n, '');
   WHEN 'guest' THEN
     _t := COALESCE(NULLIF(current_setting('cp.who'), ''), pg_temp.one('d1', 'd2', 'd3'));
     _back := pg_temp.others(_kid, NULL, pg_temp.of_device(_t)) > 0;
@@ -228,7 +243,7 @@ BEGIN
     _j := pg_temp.fo_as((SELECT id FROM pg_temp.cp_who WHERE 'cp-' || tag || '@example.test' = _g.email), format('claim_guest_support(%L)', pg_temp.fo_token(_g.g)));
     IF COALESCE((_j->>'ok')::boolean, false) IS NOT TRUE THEN PERFORM pg_temp.broken('ج ضيفٌ دفع ولا يُربط', 'ض' || _g.n || ' ' || _j::text); END IF;
     -- أ) والضيف كالعضو: نقصت الحاجة عمّا رآه حين فتح صفحته فيُقال له مرّة، وتُكتب الزيادة. وما لم تنقص لا يُقال فيه شيء.
-    FOR _x IN SELECT s.id, s.exceeds_gap, s.amount - pg_temp.need_of(_g.kid) AS over, LEAST(d.need, s.amount) - pg_temp.need_of(_g.kid) >= 1 AS fell, (SELECT count(*) FROM public.notifications n WHERE n.entity_id = s.id AND n.entity = 'sponsorship_need_fell') AS told
+    FOR _x IN SELECT s.id, s.exceeds_gap, s.amount - pg_temp.need_of(_g.kid) AS over, COALESCE(LEAST(d.need, s.amount) - pg_temp.need_of(_g.kid) >= 1 AND d.need IS NOT NULL, false) AS fell, (SELECT count(*) FROM public.notifications n WHERE n.entity_id = s.id AND n.entity = 'sponsorship_need_fell') AS told
                 FROM public.sponsorships s JOIN pg_temp.cp_door d ON d.src = _g.g WHERE s.id = (_j->>'sponsorship_id')::uuid LOOP
       IF _x.told <> _x.fell::int OR _x.exceeds_gap <> (_x.over >= 1) THEN PERFORM pg_temp.broken('أ كُفل فوق حاجته بصمت', 'ض' || _g.n || ' زاد ' || _x.over || ' وقيل له ' || _x.told); END IF;
     END LOOP;
@@ -257,6 +272,15 @@ BEGIN
       _t := _t || pg_temp.act(CASE WHEN _ways[_n] LIKE 'd%' THEN pg_temp.one('guest_pay', 'guest_late') ELSE pg_temp.one('charge', 'charge_late', 'record') END) || ' ';
       PERFORM pg_temp.check_all();
     END LOOP;
+    PERFORM set_config('cp.want', '', true), set_config('cp.kid', '', true); RETURN _t;
+  WHEN 'story' THEN
+    -- صفحةٌ واحدة من أوّلها حتى تُدفع: كلُّ نوعٍ من الطلبات بكلّ ما يجري لصفحته، والبذرة تختار.
+    _i := current_setting('cp.seed')::int % 18; PERFORM set_config('cp.kid', _kid::text, true), set_config('cp.want', '', true), set_config('cp.type', (ARRAY['monthly', 'partial', 'one_time'])[1 + _i % 3], true);
+    _t := pg_temp.act('ask'); PERFORM set_config('cp.type', '', true);
+    IF _t NOT LIKE '-%' THEN
+      PERFORM set_config('cp.want', (SELECT max(n) FROM pg_temp.cp_req)::text, true); _t := _t || ' ' || pg_temp.act('card');
+      IF _i / 3 IN (1, 3) THEN PERFORM pg_temp.pass('25 hours'); _t := _t || ' 25 hours'; END IF;
+      _t := _t || ' ' || COALESCE(pg_temp.act(CASE _i / 3 WHEN 2 THEN 'amount' WHEN 3 THEN 'amount' WHEN 4 THEN 'cancel' WHEN 5 THEN 'old' END), '') || ' ' || pg_temp.act(pg_temp.one('charge', 'charge_late')); END IF;
     PERFORM set_config('cp.want', '', true), set_config('cp.kid', '', true); RETURN _t;
   WHEN 'greedy' THEN
     -- واحدٌ يفتح على كلّ الأطفال ولا يدفع: ثلاثةٌ يُحجزون، وما بعدهم يُفتح ولا يُغلق على غيره.
@@ -290,6 +314,9 @@ BEGIN
   _o := pg_temp.others(_r.kid, _s.sponsor_id, NULL, _in);
   RETURN _o = 'Infinity' OR _o > 0 AND _r.amount - GREATEST(GREATEST(pg_temp.need_of(_r.kid), _need) - _o, 0) - _r.chosen >= 1;
 END $$;
+-- دفعةٌ رُفع لمديرٍ أن مبلغها غيرُ المتّفق عليه.
+CREATE FUNCTION pg_temp.mismatch(_payment UUID) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM public.money_issues WHERE kind = 'amount_mismatch' AND detail->>'payment_id' = _payment::text) $$;
 CREATE FUNCTION pg_temp.confirm(_r pg_temp.cp_req) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _j JSONB; _back BOOLEAN; _m public.manual_transfer_recordings; _at TIMESTAMPTZ;
 BEGIN
@@ -327,10 +354,10 @@ BEGIN
   SELECT string_agg(k.n || ' ' || o.funded_monthly, ',') INTO _t FROM pg_temp.cp_kid k JOIN public.orphans o ON o.id = k.id
    WHERE o.funded_monthly <> COALESCE((SELECT sum(s.amount) FROM public.sponsorships s WHERE s.orphan_id = k.id AND s.type <> 'one_time' AND s.status IN ('active', 'paused')), 0);
   IF _t IS NOT NULL THEN PERFORM pg_temp.broken('أ المموَّل غيرُ كفالاته', _t); END IF;
-  -- وكفالةٌ بدأت بتحويلٍ ثم دُفعت لها صفحةٌ قديمة أيضاً: بندٌ لمدير، لا مبلغٌ يتبدّل.
+  -- وكفالةٌ بدأت بدفعةٍ بمبلغها ثم دُفعت لها صفحةٌ أخرى بغيره: بندٌ لمديرٍ باسم الدفعة، لا مبلغٌ يتبدّل.
   SELECT string_agg('ر' || r.n || ' ' || s.amount || ' ويُخصم ' || p.amount, ',') INTO _t FROM pg_temp.cp_req r JOIN public.sponsorships s ON s.id = r.s
     JOIN public.sponsorship_payments p ON p.sponsorship_id = s.id AND p.status = 'paid' AND p.provider = 'fake' WHERE p.amount <> s.amount
-     AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments b JOIN public.money_issues i ON i.sponsorship_id = b.sponsorship_id AND i.kind = 'amount_mismatch' WHERE b.sponsorship_id = s.id AND b.status = 'paid' AND b.provider = 'manual');
+     AND NOT (pg_temp.mismatch(p.id) AND EXISTS (SELECT 1 FROM public.sponsorship_payments b WHERE b.sponsorship_id = s.id AND b.status = 'paid' AND NOT pg_temp.mismatch(b.id)));
   IF _t IS NOT NULL THEN PERFORM pg_temp.broken('أ كفالةٌ تقرأ غيرَ ما يُخصم منها', _t); END IF;
   -- ج) كلّ مالٍ وصل في مكانٍ واحد، وكما قيل حين وصل.
   SELECT string_agg(m.ref || ' ' || m.what || ' ' || paid || '/' || due || '/' || held, ',') INTO _t FROM pg_temp.cp_money m
@@ -370,7 +397,7 @@ CREATE FUNCTION pg_temp.try_paying() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE _x RECORD; _j JSONB; _r pg_temp.cp_req; _why TEXT;
 BEGIN
   FOR _x IN SELECT r.n, r.s, r.who, d.kind, d.n AS d, NULL::uuid AS g FROM pg_temp.cp_door d JOIN public.sponsorship_payments p ON p.id = d.src AND p.status = 'pending' JOIN pg_temp.cp_req r ON r.s = p.sponsorship_id
-              JOIN public.sponsorships s ON s.id = r.s AND s.status = 'pending_payment' WHERE d.until > now() AND NOT r.once AND NOT EXISTS (SELECT 1 FROM public.manual_transfer_recordings m WHERE m.sponsorship_id = r.s)
+              JOIN public.sponsorships s ON s.id = r.s AND s.status = 'pending_payment' WHERE (d.until > now() OR r.once) AND NOT EXISTS (SELECT 1 FROM public.manual_transfer_recordings m WHERE m.sponsorship_id = r.s)
             UNION ALL SELECT g.n, NULL, NULL, 'guest', d.n, g.g FROM pg_temp.cp_door d JOIN pg_temp.cp_guest g ON g.g = d.src JOIN public.guest_supports s ON s.id = g.g AND s.status = 'pending_payment' WHERE d.until > now() LOOP
     _why := NULL;
     BEGIN
@@ -423,7 +450,7 @@ DECLARE _seed INTEGER; _i INTEGER; _n INTEGER; _op TEXT; _r TEXT; _bad INTEGER :
         _org UUID := (SELECT org_id FROM public.transfer_settings WHERE status = 'active' AND country_code = 'SN' LIMIT 1);
 BEGIN
   FOR _seed IN _from.._to LOOP
-    PERFORM set_config('cp.seed', _seed::text, true), set_config('cp.k', '0', true), set_config('cp.log', '', true), set_config('cp.want', '', true), set_config('cp.kid', '', true), set_config('cp.who', '', true);
+    PERFORM set_config('cp.seed', _seed::text, true), set_config('cp.k', '0', true), set_config('cp.log', '', true), set_config('cp.want', '', true), set_config('cp.kid', '', true), set_config('cp.who', '', true), set_config('cp.type', '', true);
     _ops := '{}';
     BEGIN
       WITH k AS (INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code, org_id)
@@ -432,8 +459,8 @@ BEGIN
       _i := 0; _n := 10 + pg_temp.rnd(12);
       FOR _tries IN 1..90 LOOP
         EXIT WHEN _i >= _n;
-        _op := pg_temp.one('ask', 'ask', 'ask', 'ask', 'card', 'card', 'card', 'card', 'bank', 'bank', 'charge', 'charge', 'charge', 'charge', 'charge_late', 'charge_late', 'record', 'record', 'confirm', 'confirm', 'withdraw', 'end', 'cancel', 'need', 'amount',
-                             'guest', 'guest', 'guest_pay', 'guest_pay', 'guest_late', 'claim', 'claim', 'pass', 'pass', 'race', 'race', 'race', 'greedy');
+        _op := CASE WHEN _tries = 3 THEN 'story' ELSE pg_temp.one('ask', 'ask', 'ask', 'ask', 'card', 'card', 'card', 'card', 'bank', 'bank', 'charge', 'charge', 'charge', 'charge', 'charge_late', 'charge_late', 'record', 'record', 'confirm', 'confirm', 'withdraw', 'end', 'cancel', 'need', 'amount', 'old', 'old',
+                             'guest', 'guest', 'guest_pay', 'guest_pay', 'guest_late', 'claim', 'claim', 'pass', 'pass', 'race', 'race', 'race', 'greedy') END;
         -- نصفُ الخطوات على آخر طلبٍ أو ضيف: ما يقع للواحد مرّتين يقع كثيراً.
         PERFORM set_config('cp.want', CASE pg_temp.rnd(2) WHEN 0 THEN (SELECT max(n) FROM pg_temp.cp_req)::text END, true);
         _r := pg_temp.act(_op);
@@ -444,6 +471,7 @@ BEGIN
       _ops := _ops || ARRAY(SELECT CASE WHEN ref LIKE 'ch%' THEN 'charge_back' WHEN ref LIKE 'BK%' THEN 'bank_back' ELSE 'guest_back' END FROM pg_temp.cp_money WHERE what = 'back')
                    || ARRAY(SELECT 'need_fell' FROM public.notifications n JOIN pg_temp.cp_req r ON r.s = n.entity_id WHERE n.entity = 'sponsorship_need_fell')
                    || ARRAY(SELECT 'old_page' FROM public.sponsorship_payments p JOIN pg_temp.cp_door d ON d.src = p.id JOIN pg_temp.cp_money m ON m.ref = 'ch' || d.n WHERE p.failure_reason LIKE 'amount_changed%')
+                   || ARRAY(SELECT shape FROM pg_temp.cp_shape)
                    || ARRAY(SELECT 'need_fell_guest' FROM public.notifications n JOIN public.guest_supports g ON g.sponsorship_id = n.entity_id WHERE n.entity = 'sponsorship_need_fell');
       PERFORM pg_temp.settle();
       RAISE EXCEPTION 'undo' USING ERRCODE = 'CP008';
@@ -457,7 +485,9 @@ BEGIN
   END LOOP;
   IF _bad > 0 THEN RAISE EXCEPTION 'FAIL — % من بذور % إلى % خالفت القاعدة', _bad, _from, _to; END IF;
   SELECT string_agg(o, ' ') INTO _said FROM unnest(ARRAY['ask', 'card', 'bank', 'charge', 'charge_late', 'record', 'confirm', 'withdraw', 'end', 'cancel', 'need', 'amount', 'guest', 'guest_pay', 'guest_late', 'claim', 'pass', 'race']
-    || CASE WHEN _from = 1 THEN ARRAY['charge_back', 'bank_back', 'guest_back', 'need_fell', 'need_fell_guest', 'old_page'] END) o WHERE NOT EXISTS (SELECT 1 FROM pg_temp.cp_ok WHERE op = o);
+    || CASE WHEN _from = 1 THEN ARRAY['charge_back', 'bank_back', 'guest_back', 'need_fell', 'need_fell_guest', 'old_page', 'old']
+      -- وكلُّ نوعٍ من الطلبات خُصم عليه وصفحتُه في كلّ حال.
+      || ARRAY(SELECT t || ' ' || h FROM unnest(ARRAY['monthly', 'partial', 'one_time']) t, unnest(ARRAY['open', 'expired', 'amount', 'expired amount', 'closed', 'old']) h WHERE t <> 'one_time' OR h <> 'old') END) o WHERE NOT EXISTS (SELECT 1 FROM pg_temp.cp_ok WHERE op = o);
   IF _said IS NOT NULL AND _to - _from >= 99 THEN RAISE EXCEPTION 'FAIL — عمليةٌ لا تنجح أبداً لا تفحص شيئاً: %', _said; END IF;
   RAISE NOTICE 'PASS — البذور % إلى %: % خطوة في % ثانية، والقاعدة قائمة بعد كلّ خطوة (%)', _from, _to, _steps, round(extract(epoch FROM clock_timestamp() - _t0)), (SELECT string_agg(op || ' ' || n, '، ' ORDER BY op) FROM pg_temp.cp_ok);
 END $run$;
