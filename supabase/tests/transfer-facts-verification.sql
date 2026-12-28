@@ -567,6 +567,32 @@ BEGIN
 END $$;
 ROLLBACK TO tf;
 
+-- TF-19 سُلّم المال ورُدّت صورته: لا يُكتب أنه عاد، فتُرسل دفعةٌ أخذتها أسرتها. حتى يُصوَّر من جديد، أو تقول الجهة إنه لم يُسلَّم.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-19'); _d UUID[] := pg_temp.rows_of(_b); _back TEXT;
+BEGIN
+  _back := format('transfer_return_propose(%L, %L, %L, 50, %L)', _d[1], public.transfer_today(), 'BACK-19', 'قيل إنه عاد');
+  PERFORM pg_temp.is('سُلّمت خمسون ورُدّت صورتها', concat_ws(' ', pg_temp.got(_b, 100, 'USD', 5), pg_temp.gave(_d[1], 50, 'USD', 3), pg_temp.blurred(_d[1]), pg_temp.fact(_d[1])), 'ok ok ok [] 50.00');
+  PERFORM pg_temp.want('فلا يُكتب أنها عادت', 'approver', _back, 'handover_marked');
+  PERFORM pg_temp.is('ولا يُدعى إليها من يقرّر نقصاً', pg_temp.code('approver', format('transfer_shortfall_propose(%L, %L)', _d[1], 'لن يعود')) || ' ' || pg_temp.turns(_b), 'bad_state - - -');
+  PERFORM pg_temp.is('قالت الجهة إنها لم تُسلَّم', pg_temp.code('owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _d[1], 'family_unreachable')), 'ok');
+  PERFORM pg_temp.want('فتُكتب عائدة', 'approver', _back, 'ok');
+  RAISE NOTICE 'PASS TF-19 ما سُلّم ورُدّت صورته لا يُكتب أنه عاد';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-20 ملفّ التحويلات: يومُ المبلغ كلّه آخرُ يومٍ سُلّم فيه، لا يومُ ما كُتب آخراً. وبجانبه كلّ تسليمٍ بيومه ومبلغه ومن أكّده.
+DO $$
+DECLARE _b UUID := pg_temp.batch(1, 50, 'WIRE-20'); _d UUID[] := pg_temp.rows_of(_b); _t DATE := public.transfer_today(); _r JSONB;
+BEGIN
+  PERFORM pg_temp.is('سُلّمت 15 قبل يومين، ثم كُتبت 35 سُلّمت قبل ستّة', concat_ws(' ', pg_temp.got(_b, 50, 'USD', 8), pg_temp.gave(_d[1], 15, 'USD', 2), pg_temp.again(_d[1], 35, 'USD', 6), pg_temp.opened(_d[1]), pg_temp.confirms(_d[1])), 'ok ok ok 1 ok closed');
+  _r := (SELECT x FROM jsonb_array_elements(pg_temp.as_user('plain', format('admin_transfer_export(%L, %L, %L)', 'LK', _t - 60, _t))->'rows') x WHERE x->>'batch_no' = (SELECT batch_no FROM public.transfer_batches WHERE id = _b));
+  PERFORM pg_temp.is('اليوم والمبلغ', _r->>'handed_on' || ' ' || (_r->>'handed_amount'), (_t - 2) || ' 50.00');
+  PERFORM pg_temp.is('ولكلّ تسليمٍ يومُه', _r->>'handed_parts', format('%s 35.00 t•••@example.test; %s 15.00 t•••@example.test', _t - 6, _t - 2));
+  RAISE NOTICE 'PASS TF-20 في الملفّ يومُ التسليم الأخير، وكلّ تسليمٍ بيومه';
+END $$;
+ROLLBACK TO tf;
+
 -- TF-12 تحويلٌ بخمسمئة سطر: القاعدة نفسها لا تُحسب مرّةً لكلّ سطر، فلا تطول شاشةٌ على جهةٍ ولا على مدير، قبل القبول وبعده.
 DO $$
 DECLARE _b UUID; _d UUID[]; _t TIMESTAMPTZ; _ms NUMERIC; _r RECORD; _all TEXT := '';

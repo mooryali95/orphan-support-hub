@@ -985,6 +985,7 @@ export class World {
         if (d.reason.length < 5) return no("reason_required");
         const line = b.lines.find((l) => l.row.id === d.row);
         if (!line && d.seen !== this.balance().leftover) return no("stale_view");
+        if (line?.row.refused_sum != null) return no("handover_marked");
         if (line) line.row.return_pending = true;
         this.returns.push({
           id: uuid("66", this.returns.length + 1),

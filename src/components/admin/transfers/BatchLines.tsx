@@ -366,6 +366,7 @@ function LineItem({
     can.propose_return &&
     (r.status === "transferred" || r.status === "waiting_family") &&
     r.handed_on === null &&
+    !r.slip_refused &&
     !r.return_pending;
   const before = b.status === "draft" || b.status === "submitted";
   const holds: HoldTarget[] = [];

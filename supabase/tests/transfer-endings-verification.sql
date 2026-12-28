@@ -115,7 +115,11 @@ BEGIN
   FOR _p IN SELECT id FROM public.transfer_handover_parts WHERE disbursement_id = _row LOOP PERFORM pg_temp.does('confirmer', 'فتح', format('transfer_slip_open_part(%L)', _p)); END LOOP;
   IF _blurry THEN
     _c := pg_temp.does('confirmer', 'صورةٌ لا تُقرأ', format('transfer_slip_refuse(%L, %L)', _row, 'التوقيع لا يُقرأ'));
-    UPDATE pg_temp.te_real SET here = NULL, part = NULL WHERE row = _row AND part = (SELECT max(q.part) FROM pg_temp.te_real q WHERE q.row = _row); RETURN _c;
+    UPDATE pg_temp.te_real SET here = NULL, part = NULL WHERE row = _row AND part = (SELECT max(q.part) FROM pg_temp.te_real q WHERE q.row = _row);
+    -- والمال خرج من يد الجهة: لا يُكتب أنه عاد.
+    IF pg_temp.does('approver', 'يُقال إنه عاد', format('transfer_return_propose(%L, %L, %L, %L, %L)', _row, pg_temp.day(0), 'GONE-' || left(_row::text, 8), _r->>'handed_amount', 'قيل إنه عاد'), 'handover_marked') = 'ok' THEN
+      PERFORM pg_temp.broken('عاد مالٌ أخذته أسرته'); END IF;
+    RETURN _c;
   END IF;
   RETURN pg_temp.does('confirmer', 'أُكّد', format('transfer_confirm_delivery(%L, NULL, %L, %L)', _row, _r->>'handed_amount', _r->>'handed_on'), 'received_unverified', 'short_handover');
 END $$;
