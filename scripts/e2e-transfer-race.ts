@@ -375,6 +375,14 @@ async function main() {
 
     console.log("▸ قرارُ الشهر وخبرُ المزوّد");
     /** كفالةٌ محتجزة منذ شهر: دفعةٌ ببطاقة، وشهرٌ أوّل دفعه صاحبها بلا حساب، وبندٌ ينتظر مديراً. */
+    /** دورُ الساعة يسأل عن مالها، فيعود ببنده. */
+    const heldIssue = async (s: string, cur: string) => {
+      await setup`select public.charge_held_month_tick()`;
+      const [{ issue } = {}] = await setup`select id as issue from public.money_issues
+        where sponsorship_id = ${s} and kind = 'charge_held_month' and status = 'open'`;
+      if (!issue) throw new Error(`العتاد: لا بند لكفالة ${cur}`);
+      return issue as string;
+    };
     const monthHeld = async (cur: string) => {
       const p = await paid(1, cur);
       const g = await guest(1, cur);
@@ -387,11 +395,7 @@ async function main() {
         await tx`insert into public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at)
                  values (pg_temp.child(1), 'سببٌ لا يُعرض', 'documents', pg_temp.who('officer'), now() - interval '35 days') on conflict do nothing`;
       });
-      await setup`select public.charge_held_month_tick()`;
-      const [{ issue } = {}] = await setup`select id as issue from public.money_issues
-        where sponsorship_id = ${s} and kind = 'charge_held_month' and status = 'open'`;
-      if (!issue) throw new Error(`العتاد: لا بند لكفالة ${cur}`);
-      return { p, g, s: s as string, issue: issue as string };
+      return { p, g, s: s as string, issue: await heldIssue(s as string, cur) };
     };
     type Held = Awaited<ReturnType<typeof monthHeld>>;
     /** يقرأ البند ثم يقرّر على ما رآه، كما تفعل شاشته. */
@@ -485,8 +489,8 @@ async function main() {
     );
 
     console.log("▸ مبلغُ ما يُردّ: ردُّ المزوّد وإلغاءُ تخصيصٍ معاً");
-    /** دفعةٌ أُنفق منها عشرةٌ في سجلّ الدعم، ثم قُرّر ردّ الباقي: ثلاثون. */
-    const promisedPart = async (cur: string) => {
+    /** دفعةٌ سُجّل منها عشرةٌ في سجلّ الدعم قبل أن يبدأ التحويل، ومالُها محجوز يُسأل عنه: ثلاثون إن اعتُمدت `approved`، وإلا أربعون. */
+    const partSpent = async (cur: string, approved: boolean) => {
       const h = await monthHeld(cur);
       await retire();
       const kept = await left.begin(async (tx) => {
@@ -494,7 +498,7 @@ async function main() {
           ...["sponsorship", h.s, "LK", null, null, null, "كولومبو", "other", "وصفٌ للاختبار"],
           ...["10", cur, today],
         ]);
-        const y = await as(tx, "plain", "admin_fund_allocation_approve", [r["id"], "راجعت السند"]);
+        const y = approved ? await approve(r["id"] as string)(tx) : r;
         if (!y.ok) throw new Error(`لم يُعتمد التخصيص: ${JSON.stringify([r, y])}`);
         return r;
       });
@@ -503,9 +507,16 @@ async function main() {
         await tx`update public.transfer_settings set status = 'active'
                   where id = (select id from public.transfer_settings order by decided_at desc limit 1)`;
       });
+      return { ...h, issue: await heldIssue(h.s, cur), spent: kept["id"] as string };
+    };
+    const approve = (id: string) => (tx: Tx) =>
+      as(tx, "plain", "admin_fund_allocation_approve", [id, "راجعت السند"]);
+    /** ثم قُرّر ردّ الباقي: ثلاثون. */
+    const promisedPart = async (cur: string) => {
+      const h = await partSpent(cur, true);
       const said = await left.begin(decide(h));
       if (!said.ok) throw new Error(`لم يُقرَّر الردّ: ${JSON.stringify(said)}`);
-      return { ...h, spent: kept["id"] as string };
+      return h;
     };
     type Part = Awaited<ReturnType<typeof promisedPart>>;
     const back5 = (h: Part) => (tx: Tx) =>
@@ -534,6 +545,36 @@ async function main() {
       if ((await owed(m)) !== null) throw new Error(`FAIL — ${JSON.stringify(await owed(m))}`);
     }
     check(true, "أربع جولاتٍ بلا ترتيب: لا مبلغ قديماً في الصندوق");
+
+    console.log("▸ مبلغُ ما يُسأل عنه: اعتمادُ تخصيصٍ وردُّ المزوّد معاً، واعتمادُه والقرارُ معاً");
+    /** ما في الصندوق هو ما في مال الكفالة الآن، أو لا بند ولا مال. */
+    const sheet = async (h: Part) => {
+      const [x] = await setup`select
+          (select amount::float8 from public.money_issues where sponsorship_id = ${h.s} and kind = 'charge_held_month' and status = 'open') as said,
+          (select sum(amount)::float8 from public.sponsorship_unsent(${h.s}) where not undecided) as due`;
+      return x!["said"] === x!["due"] ? null : x;
+    };
+    for (let i = 0; i < 4; i += 1) {
+      const a = await partSpent(i % 2 ? "PHP" : "VND", false);
+      const run = await together(approve(a.spent), back5(a));
+      if (!run[0].ok || (await sheet(a)) !== null)
+        throw new Error(`FAIL — ${JSON.stringify([run, await sheet(a)])}`);
+    }
+    check(true, "أربع جولات: البند بما بقي بعد الاعتماد والردّ");
+    const first = await partSpent("PHP", false);
+    const [ok1, stale] = await overlap(approve(first.spent), decide(first));
+    check(
+      ok1.ok && stale["code"] === "stale_view" && (await sheet(first)) === null,
+      "اعتُمد أوّلاً: قرارُ من رأى المبلغ القديم يقف، والبند بما بقي",
+      [ok1, stale, await sheet(first)],
+    );
+    const second = await partSpent("VND", false);
+    const [ok2, no] = await overlap(decide(second), approve(second.spent));
+    check(
+      ok2.ok && no["code"] === "refund_promised",
+      "وُعد بالردّ أوّلاً: لا يُعتمد صرفٌ من موعود",
+      [ok2, no],
+    );
 
     console.log("▸ ترتيبُ الأقفال: الطفل، ثم كفالته، ثم دفعاتها");
     /**
