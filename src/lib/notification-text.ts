@@ -258,11 +258,11 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "other:guest_claim_late": {
         title: "Your sponsorship is linked, and its monthly charge is stopped",
-        body: "Continue it from My impact before {day} to keep the child, or it ends. If you were not the one who linked it, contact us.",
+        body: "The child is kept for you until {day}, and you continue it from My impact before then. If it is not continued, it ends. If it cannot be continued, or you were not the one who linked it, contact us.",
       },
       "other:sponsorship_not_resumed": {
         title: "The child is no longer held for you",
-        body: "The monthly sponsorship was not resumed in time, so it ended. What you paid is recorded in My impact.",
+        body: "The time passed and the monthly charge did not return, so the sponsorship ended. What you paid is recorded in My impact. If you have a question, write to us.",
       },
       report_published: {
         title: "A new impact report is published",

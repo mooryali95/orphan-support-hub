@@ -42,15 +42,23 @@ export async function requestRefusal(admin: unknown, sponsorshipId: string) {
   return door.code === "ok" ? null : placeRefusal({ message: door.code, details: door.left });
 }
 
+/** `agreed`: مبلغها وعملتها ما زالا ما دفعه ضيفاً. `payer_country`: الدولة التي دفع منها يومها. */
+type ClaimedLate = { continue_by: string; agreed: boolean; payer_country: string | null };
+
 /**
- * كفالةٌ رُبطت بحسابٍ بعد مهلتها وقد أُلغي اشتراكها (`claimed_late_until`): الطفل محفوظٌ لصاحبها إلى
- * موعدٍ، ويتابعها باشتراكٍ جديد بمبلغها وعملتها كما بدأت. قراءةٌ فاشلة إغلاقٌ آمن.
+ * كفالةٌ رُبطت بحسابٍ بعد مهلتها وقد أُلغي اشتراكها (`claimed_late`، ومنها `continue_by` على
+ * الشاشة): الطفل محفوظٌ لصاحبها إلى يومٍ، ويتابعها باشتراكٍ جديد. null = لا تُتابَع.
  */
-export async function mayContinueLate(admin: unknown, sponsorshipId: string): Promise<boolean> {
-  const { data, error } = await untypedRpc(admin).rpc("claimed_late_until", {
+export async function claimedLate(
+  admin: unknown,
+  sponsorshipId: string,
+): Promise<ClaimedLate | null | "failed"> {
+  const { data, error } = await untypedRpc(admin).rpc("claimed_late", {
     _sponsorship: sponsorshipId,
   });
-  return !error && typeof data === "string";
+  if (error || !Array.isArray(data)) return "failed";
+  const row = data[0] as ClaimedLate | undefined;
+  return row?.continue_by ? row : null;
 }
 
 /** ما ترفضه حوارس القاعدة عند تسجيل كفالة، بجملته: رمزٌ بلا جملة يقرؤه الكافل رمزاً. */

@@ -36,7 +36,7 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
       success: {
         title: "استلمنا دفعتك",
         label: "تمّت",
-        text: "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر. تجد إيصالها في «أثري».",
+        text: "سُجّلت الدفعة في سجلّنا. تجد إيصالها في «أثري».",
         next: "اذهب إلى كفالاتي",
       },
       pending: {
@@ -83,7 +83,7 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
       success: {
         title: "We received your payment",
         label: "Completed",
-        text: 'The payment is recorded, and the sponsorship starts this month. Its receipt is in "My impact".',
+        text: 'The payment is recorded. Its receipt is in "My impact".',
         next: "Go to my sponsorships",
       },
       pending: {

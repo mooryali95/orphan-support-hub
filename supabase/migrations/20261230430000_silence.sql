@@ -7,7 +7,7 @@
 -- ١) ضيفٌ دفع أوّل شهرٍ وطفله ما زال محفوظاً له: يربطه بحسابه فيجده، مهما كان على ملفّه ساعةَ الربط.
 -- الجواب والحروف واحدة، على الملفّ شيءٌ أم لا. ومن ربط في مهلته بقي له اشتراكه: كفالةٌ كغيرها منذ تلك اللحظة، والتجميد
 -- والحجز يوقفان خصمها كما يوقفان خصم أيّ كافل (`transfer_charge_stop_tick`)، والتعارض والتنبيه لا يوقفانه. ومن ربط بعد
--- المهلة وقد أُلغي اشتراكه: كفالةٌ تنتظر متابعته إلى نهاية الحجز (`claimed_late_until`). ولا يصير شهرُه دعماً عامّاً إلا إذا
+-- المهلة وقد أُلغي اشتراكه: كفالةٌ تنتظر متابعته إلى نهاية الحجز (`claimed_late`). ولا يصير شهرُه دعماً عامّاً إلا إذا
 -- انقضى الحجز، أو غادر الطفل، أو سبقه إليه غيرُه.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.golden_accepts_new_support(_orphan uuid)
@@ -197,22 +197,29 @@ BEGIN
       'تجدها وما دفعته في «أثري». إن لم تكن أنت من ربطها فتواصل معنا.', '/dashboard', 'guest_support', _g.id);
     RETURN jsonb_build_object('ok', true, 'code', 'claimed_child', 'sponsorship_id', _sp, 'receipt_no', _g.receipt_no);
   END IF;
-  -- أُلغي اشتراكه عند المهلة: يُقال له ما حدث، وإلى متى يُحفظ له الطفل، وأين يتابع.
+  -- أُلغي اشتراكه عند المهلة: يُقال له ما حدث، وإلى متى يُحفظ له الطفل، وأين يتابع. ولا يُلام إن لم تُتابَع: قد يكون المانع منّا.
   PERFORM public.notify(_uid, 'other', 'رُبطت كفالتك، وخصمها الشهري متوقّف',
-    'تابعها من «أثري» قبل ' || public.notice_day(public.cc_local_day(_g.reserved_until))
-      || ' ليبقى الطفل لك، وإلا انتهت. إن لم تكن أنت من ربطها فتواصل معنا.', '/dashboard', 'guest_claim_late', _g.id);
+    'الطفل محفوظ لك حتى ' || public.notice_day(public.cc_local_day(_g.reserved_until))
+      || '، وتتابعها من «أثري» قبل ذلك. وإن لم تُتابَع انتهت. إن تعذّرت المتابعة أو لم تكن أنت من ربطها فتواصل معنا.', '/dashboard', 'guest_claim_late', _g.id);
   RETURN jsonb_build_object('ok', true, 'code', 'resume_needed', 'sponsorship_id', _sp, 'receipt_no', _g.receipt_no);
 END $function$;
 
--- كفالةٌ رُبطت بعد مهلتها وقد أُلغي اشتراكها: إلى متى يستطيع صاحبها أن يتابعها باشتراكٍ جديد (`startCheckout`). فارغٌ لغيرها.
-CREATE FUNCTION public.claimed_late_until(_sponsorship UUID) RETURNS timestamptz
+-- كفالةٌ رُبطت بعد مهلتها وقد أُلغي اشتراكها: سطرٌ لها، ولا شيء لغيرها. الحكم كلّه هنا، ومنه وحده يقرأ صاحبُها موعدَه
+-- (`my_giving_state`)، وتُفتح صفحة دفعها (`startCheckout`)، ويُعرف أن رفض بطاقته ليس شهراً متعثّراً، وتنتهي مدّتها.
+-- `continue_by`: آخر يومٍ تُتابَع فيه، ما دام الحجز قائماً أو له صفحةُ بطاقةٍ مفتوحة ما زالت تقبل منه. فارغٌ حين مضى،
+--   وحين طُلب إنهاؤها. `agreed`: مبلغها وعملتها ما زالا ما دفعه ضيفاً. `payer_country`: الدولة التي دفع منها يومها.
+CREATE FUNCTION public.claimed_late(_sponsorship UUID) RETURNS TABLE (continue_by date, agreed boolean, payer_country text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
-  SELECT g.reserved_until FROM public.guest_supports g JOIN public.sponsorships s ON s.id = g.sponsorship_id
+  SELECT CASE WHEN s.cancel_requested_at IS NULL AND s.cancel_effective_at IS NULL AND u.at > now() THEN public.cc_local_day(u.at) END,
+         COALESCE(s.charge_amount, s.amount) = g.paid_amount AND COALESCE(s.charge_currency, s.currency) = g.paid_currency, g.payer_country
+    FROM public.sponsorships s JOIN public.guest_supports g ON g.sponsorship_id = s.id
+   CROSS JOIN LATERAL (SELECT GREATEST(g.reserved_until, (SELECT max(p.created_at) + public.child_hold_for('card') FROM public.sponsorship_payments p
+           WHERE p.sponsorship_id = s.id AND p.status = 'pending')) AS at) u
    WHERE s.id = _sponsorship AND s.status = 'paused' AND s.provider_subscription_id IS NULL AND s.paused_until IS NULL
-     AND g.kind = 'child_monthly' AND g.status = 'claimed' AND g.reserved_until > now()
+     AND g.kind = 'child_monthly' AND g.status = 'claimed' AND g.reserved_until IS NOT NULL
 $fn$;
-REVOKE ALL ON FUNCTION public.claimed_late_until(UUID) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claimed_late_until(UUID) TO service_role;
+REVOKE ALL ON FUNCTION public.claimed_late(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claimed_late(UUID) TO service_role;
 
 -- وموعدُها في حال عطائه، وفي مفتاحٍ وحده: `charge` كما كان لمن يقرؤه.
 DO $patch$
@@ -221,7 +228,7 @@ DECLARE _def TEXT := pg_get_functiondef('public.my_giving_state()'::regprocedure
 BEGIN
   IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: my_giving_state'; END IF;
   EXECUTE replace(_def, _old, _old || $b$
-             || COALESCE((SELECT jsonb_build_object('continue_by', public.cc_local_day(u)) FROM public.claimed_late_until(s.id) u WHERE u IS NOT NULL), '{}'::jsonb)$b$);
+             || COALESCE((SELECT jsonb_build_object('continue_by', l.continue_by) FROM public.claimed_late(s.id) l WHERE l.continue_by IS NOT NULL), '{}'::jsonb)$b$);
 END $patch$;
 
 -- وبطاقةٌ رُفضت في صفحة متابعتها: لا شهرَ متعثّراً ولا بطاقةَ تُحدَّث، فلم تعد جاريةً بعد. يعيد المحاولة من الصفحة نفسها.
@@ -231,9 +238,43 @@ DECLARE _def TEXT := pg_get_functiondef((SELECT p.oid FROM pg_proc p WHERE p.pro
 $a$;
 BEGIN
   IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: record_provider_failure'; END IF;
-  EXECUTE replace(_def, _old, $b$  IF public.sponsorship_ended_at(_s, now()) OR public.claimed_late_until(_s.id) IS NOT NULL THEN
+  EXECUTE replace(_def, _old, $b$  IF public.sponsorship_ended_at(_s, now()) OR EXISTS (SELECT 1 FROM public.claimed_late(_s.id)) THEN
 $b$);
 END $patch$;
+
+-- اشتراكٌ جديد وصل على كفالة، من أيّ طريقٍ كتبه. طُلب إنهاؤها أو انتهت: يُطلب إلغاؤه لدى المزوّد فوراً، وما دُفع به شهرٌ
+-- كغيره. وإلا فقد عادت جارية، ولو سبق خبرُ الاشتراك خبرَ خصمه فقيل للخصم إنه قديم.
+CREATE FUNCTION public.new_subscription_follows() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF NEW.status IN ('cancelled', 'completed') OR NEW.cancel_requested_at IS NOT NULL OR NEW.cancel_effective_at IS NOT NULL THEN
+    NEW.provider_cancel_state := 'pending'; NEW.provider_cancel_mode := 'immediate';
+    NEW.provider_cancel_error := NULL; NEW.provider_cancel_attempts := 0;
+  ELSIF NEW.status = 'paused' AND OLD.provider_subscription_id IS NULL AND NEW.paused_until IS NULL
+        AND NOT EXISTS (SELECT 1 FROM public.sponsorship_billing b WHERE b.sponsorship_id = NEW.id AND b.provider_status = 'paused') THEN
+    NEW.status := 'active';
+  END IF;
+  RETURN NEW;
+END $fn$;
+REVOKE ALL ON FUNCTION public.new_subscription_follows() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER trg_new_subscription_follows BEFORE UPDATE OF provider_subscription_id ON public.sponsorships FOR EACH ROW
+  WHEN (NEW.provider_subscription_id IS NOT NULL AND NEW.provider_subscription_id IS DISTINCT FROM OLD.provider_subscription_id)
+  EXECUTE FUNCTION public.new_subscription_follows();
+
+-- «ولن يُخصم منك شيء»: لا تُقال واشتراكُ الكفالة ما زال ينتظر إلغاءً لم يؤكّده المزوّد، إلا ساعةَ يُطلب الإلغاء.
+CREATE OR REPLACE FUNCTION public.no_more_charges(_sponsorship uuid, _say text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT CASE WHEN EXISTS (SELECT 1 FROM public.money_issues
+                            WHERE sponsorship_id = _sponsorship AND kind = 'second_subscription' AND status = 'open')
+                OR EXISTS (SELECT 1 FROM public.sponsorships s WHERE s.id = _sponsorship AND s.provider_subscription_id IS NOT NULL
+                            AND (s.provider_cancel_state = 'failed' OR (s.provider_cancel_state = 'pending' AND s.provider_cancel_mode = 'immediate'))
+                            AND COALESCE(s.cancel_requested_at, s.ended_at) < now())
+              THEN '' ELSE _say END;
+$function$;
 
 -- وخصمٌ ثانٍ على بطاقته بعد أن ربط: يُقال لحسابه السطر الذي يُقال لكلّ خصمٍ بالخطأ، إلا أن يكون قد رُدّ قبل أن يصل خبرُه.
 DO $patch$
@@ -268,12 +309,8 @@ BEGIN
       FROM public.guest_supports g
       JOIN public.sponsorships s ON s.id = g.sponsorship_id
       JOIN public.orphans o ON o.id = s.orphan_id
-     WHERE g.kind = 'child_monthly' AND g.status = 'claimed'
-       AND g.reserved_until IS NOT NULL AND g.reserved_until <= now()
-       AND s.status = 'paused' AND s.provider_subscription_id IS NULL AND s.paused_until IS NULL
-       -- فتح صفحة الدفع قبل نهاية المدّة: ما دامت تقبل منه لا تنتهي كفالته من تحته.
-       AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = s.id AND p.status = 'pending'
-                        AND p.created_at > now() - public.child_hold_for('card'))
+     WHERE g.kind = 'child_monthly' AND g.status = 'claimed' AND g.reserved_until <= now()
+       AND EXISTS (SELECT 1 FROM public.claimed_late(s.id) l WHERE l.continue_by IS NULL)
      ORDER BY g.reserved_until
      LIMIT GREATEST(_limit, 0)
      FOR NO KEY UPDATE OF o, s, g SKIP LOCKED
@@ -281,10 +318,11 @@ BEGIN
     UPDATE public.sponsorships
        SET status = 'cancelled', ended_at = now(), end_reason = COALESCE(end_reason, 'not_resumed')
      WHERE id = _r.sponsorship_id;
+    PERFORM public.close_pending_payments(_r.sponsorship_id, 'sponsorship_cancelled');
     UPDATE public.guest_supports SET reserved_until = NULL, updated_at = now() WHERE id = _r.guest_id;
     PERFORM public.notify(_r.sponsor_id, 'other', 'انتهت مدّة حفظ الطفل لك',
-      -- ولا يُقال إن الطفل عاد متاحاً ولا أين يذهب شهرُه: قد يكون ملفّه موقوفاً، والسطر واحدٌ للجميع.
-      'لم تُستأنف الكفالة الشهرية قبل نهاية المدّة فانتهت. ما دفعته مسجَّلٌ في «أثري».',
+      -- ولا يُقال إن الطفل عاد متاحاً ولا أين يذهب شهرُه، ولا إن صاحبها لم يتابعها: قد يكون ملفّه موقوفاً، والسطر واحدٌ للجميع.
+      'انقضت المدّة ولم يعد الخصم الشهري، فانتهت الكفالة. ما دفعته مسجَّلٌ في «أثري». وإن كان لك سؤالٌ فراسلنا.',
       '/dashboard', 'sponsorship_not_resumed', _r.sponsorship_id);
     _n := _n + 1;
   END LOOP;

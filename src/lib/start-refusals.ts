@@ -6,6 +6,7 @@
  * الرمز عقدٌ بين نسختين: يُضاف إليه ولا يُعاد استعماله لمعنىً آخر.
  * المتصفّح لا يحمّل هذا الملف إلا حين يأتي رفض (`src/lib/refusal-text.ts`).
  */
+import { formatDate } from "@/lib/format";
 import { copyOf, defineCopy, type Locale } from "@/lib/locale";
 
 const COPY = defineCopy("lib/start-refusals", {
@@ -77,6 +78,9 @@ const COPY = defineCopy("lib/start-refusals", {
     sponsorship_not_found: "لا توجد كفالة بهذا المعرّف",
     sponsorship_ended: "هذه الكفالة منتهية",
     sponsorship_not_due: "هذه الكفالة لا تنتظر دفعاً",
+    // كفالةٌ رُبطت بعد مهلتها: جملةٌ واحدة لكلّ ما يمنع متابعتها الآن
+    late_not_now: (day: string) =>
+      `لا يمكن إتمام المتابعة الآن. إن لم تُتابَع الكفالة قبل ${day} انتهت، وما دفعته محفوظ في سجلّك. أعد المحاولة لاحقاً أو راسلنا.`,
     sponsorship_amount_range: "مبلغ الكفالة خارج الحدود المسموح بها",
     method_not_offered:
       "طريقة الدفع التي اخترتها غير متاحة الآن لبلدك بهذا المبلغ والعملة. اختر طريقةً أخرى أو أعد المحاولة لاحقاً.",
@@ -177,6 +181,8 @@ const COPY = defineCopy("lib/start-refusals", {
     sponsorship_not_found: "No sponsorship was found with this reference.",
     sponsorship_ended: "This sponsorship has ended.",
     sponsorship_not_due: "This sponsorship is not waiting for a payment.",
+    late_not_now: (day: string) =>
+      `The sponsorship cannot be continued right now. If it is not continued before ${day}, it ends, and what you paid is kept in your record. Try again later, or write to us.`,
     sponsorship_amount_range: "The sponsorship amount is outside the allowed limits.",
     method_not_offered:
       "The payment method you chose is not available right now for your country at this amount and currency. Choose another method, or try again later.",
@@ -223,13 +229,17 @@ export type Refusal = { error: string; code: RefusalCode; args?: string[] };
 
 const isCode = (code: string): code is RefusalCode => Object.hasOwn(COPY.ar, code);
 
-function say(words: Words, code: RefusalCode, args: readonly string[]): string {
-  const w = words[code] as string | ((...a: readonly string[]) => string);
-  return typeof w === "function" ? w(...args) : w;
+/** يومٌ في الجملة («2027-02-08») يُكتب كما يكتبه قارئها. */
+const spoken = (arg: string, locale: Locale) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(arg) ? formatDate(arg, locale) : arg;
+
+function say(code: RefusalCode, args: readonly string[], locale: Locale): string {
+  const w = copyOf(COPY, locale)[code] as string | ((...a: readonly string[]) => string);
+  return typeof w === "function" ? w(...args.map((a) => spoken(a, locale))) : w;
 }
 
 export function refuse(code: RefusalCode, ...args: string[]): Refusal {
-  return { error: say(COPY.ar, code, args), code, ...(args.length ? { args } : {}) };
+  return { error: say(code, args, "ar"), code, ...(args.length ? { args } : {}) };
 }
 
 /** النصّ العربي لرمزٍ من القاعدة، أو لبديله إن لم يُعرف. */
@@ -243,5 +253,5 @@ export function sentenceOf(
   args: readonly string[] | undefined,
   locale: Locale,
 ): string | null {
-  return isCode(code) ? say(copyOf(COPY, locale), code, args ?? []) : null;
+  return isCode(code) ? say(code, args ?? [], locale) : null;
 }

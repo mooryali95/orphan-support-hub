@@ -35,7 +35,7 @@ const COPY = defineCopy("components/sponsorship/ChargeStop", {
     late: {
       title: "الخصم الشهري لهذه الكفالة متوقّف",
       text: (day: string) =>
-        `الطفل محفوظ لك حتى ${day}. تابع الكفالة قبل ذلك، وإلا انتهت. وما دفعته محفوظ في سجلّك.`,
+        `الطفل محفوظ لك حتى ${day}. إن لم تُتابَع الكفالة قبل ذلك انتهت. وما دفعته محفوظ في سجلّك.`,
     },
     // موقوفةٌ بلا موعد ولم نوقفها نحن: من صفحة مزوّد الدفع أو لوحته
     on: { title: "هذه الكفالة موقوفة الآن", text: "لا شيء مطلوب منك." },
@@ -67,7 +67,7 @@ const COPY = defineCopy("components/sponsorship/ChargeStop", {
     late: {
       title: "The monthly charge for this sponsorship is stopped",
       text: (day: string) =>
-        `The child is kept for you until ${day}. Continue the sponsorship before then, or it ends. What you paid is kept in your record.`,
+        `The child is kept for you until ${day}. If the sponsorship is not continued before then, it ends. What you paid is kept in your record.`,
     },
     on: { title: "This sponsorship is paused now", text: "Nothing is needed from you." },
     button: "Continue the sponsorship",
@@ -92,7 +92,9 @@ type Refused = keyof (typeof COPY)["ar"]["refused"];
 type Words = { title: string; text: string };
 
 /** ما يُقال لكفالةٍ موقوفة بلا موعد، ولا شيء قبل أن تُعرف حالها. */
-function useStopWords(sponsorshipId: string): { words: Words; released: boolean } | null {
+function useStopWords(
+  sponsorshipId: string,
+): { words: Words; released: boolean; late?: true } | null {
   const c = useCopy(COPY);
   const locale = useLocale();
   const states = useChargeStates();
@@ -101,7 +103,7 @@ function useStopWords(sponsorshipId: string): { words: Words; released: boolean 
   const state = states[sponsorshipId] ?? "on";
   if (state !== "late") return { words: c[state], released: state === "released" };
   const text = c.late.text(formatDate(day, locale));
-  return { words: { title: c.late.title, text }, released: true };
+  return { words: { title: c.late.title, text }, released: true, late: true };
 }
 
 /** نصٌّ في بطاقة الطفل: الحال بلا زرّ، والزرّ في «يحتاج إجراءك» وفي صفحة الكفالة. */
@@ -138,7 +140,8 @@ export function ChargeStopNotice({ sponsorshipId, name, amount }: Subject) {
             <ContinueButton sponsorshipId={sponsorshipId} name={name} amount={amount} />
           </div>
         )}
-        {!stop.released && <ContactLine />}
+        {/* من له موعدٌ قد يكون مانعُه منّا: يعرف من يراسل قبل أن يمضي. */}
+        {(!stop.released || stop.late) && <ContactLine />}
       </div>
     </section>
   );
@@ -239,6 +242,7 @@ function ContinueButton({ sponsorshipId, name, amount }: Subject) {
             {(refused || payRefused) && (
               <p className="mt-3">{refused ? c.refused[refused] : payRefused}</p>
             )}
+            {payRefused && <ContactLine />}
           </div>
           <DialogFooter className="mt-6 gap-2">
             <Button

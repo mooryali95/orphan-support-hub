@@ -2,7 +2,8 @@
 -- ما لا يُقال لأحد، وضيفٌ يحفظ طفله — إثبات (20261230430000)
 -- =====================================================================
 -- SL-1 ضيفٌ دفع أوّل شهر، على ملفّ طفله مانعٌ ساعةَ الربط أو لا شيء: جوابٌ واحد، والكفالة جاريةٌ كغيرها. ومن ربط بعد مهلته
---      تنتظره كفالته إلى نهاية الحجز، ويتابعها باشتراكٍ جديد.
+--      تنتظره كفالته إلى نهاية الحجز، ويتابعها باشتراكٍ جديد. وحياتُها كلّها بخطواتٍ عشوائيةٍ مبذورة: ما يراه وما يُكتب له وما
+--      لدى المزوّد وما دُفع يتّفق بعد كلّ خطوة. وحدها: `SET sl.first = 17; SET sl.lives = 1;` ثم `\i` هذا الملفّ.
 -- SL-2 طفلٌ عليه إيقافُ حماية لا يخرج بلا مسؤول حماية، ولا يعرف صاحب الجهة لماذا رُفض طلبه.
 -- SL-3 من جمّد لا يُستخرج من بصمة سطره.
 -- SL-4 مفتاحٌ خارجي لا يعرف أن ملفّاً مجمَّد، وما أرسله يُقيَّم بعد رفع التجميد.
@@ -32,9 +33,9 @@ INSERT INTO sl_causes VALUES
   ('تنبيه حرج', $q$ INSERT INTO public.data_alerts (orphan_id, field, code, severity) VALUES (pg_temp.child(1), 'birth_date', 'age_shift', 'critical') $q$,
    $q$ UPDATE public.data_alerts SET status = 'false_positive', resolved_at = now() WHERE orphan_id = pg_temp.child(1) $q$),
   ('حجز على الطفل', $q$ INSERT INTO public.transfer_exclusions (orphan_id, reason, note, created_by) VALUES (pg_temp.child(1), 'amount', 'نراجع سطراً', pg_temp.who('approver')) $q$,
-   $q$ UPDATE public.transfer_exclusions SET lifted_at = now(), lifted_by = pg_temp.who('decider'), lift_reason = 'الكشف سليم' WHERE orphan_id = pg_temp.child(1) $q$),
+   $q$ UPDATE public.transfer_exclusions SET lifted_at = now(), lifted_by = pg_temp.who('decider'), lift_reason = 'الكشف سليم' WHERE orphan_id = pg_temp.child(1) AND lifted_at IS NULL $q$),
   ('حجز على الجهة', $q$ INSERT INTO public.transfer_exclusions (org_id, reason, note, created_by) VALUES (pg_temp.org_a(), 'amount', 'نراجع سطراً', pg_temp.who('approver')) $q$,
-   $q$ UPDATE public.transfer_exclusions SET lifted_at = now(), lifted_by = pg_temp.who('decider'), lift_reason = 'الكشف سليم' WHERE org_id = pg_temp.org_a() $q$),
+   $q$ UPDATE public.transfer_exclusions SET lifted_at = now(), lifted_by = pg_temp.who('decider'), lift_reason = 'الكشف سليم' WHERE org_id = pg_temp.org_a() AND lifted_at IS NULL $q$),
   ('ملفٌّ أُعيد إلى المراجعة', $q$ UPDATE public.orphans SET status = 'submitted' WHERE id = pg_temp.child(1) $q$,
    $q$ UPDATE public.orphans SET status = 'approved' WHERE id = pg_temp.child(1) $q$),
   ('طوارئ في بلده', $q$ UPDATE public.countries SET status = 'emergency' WHERE code = 'LK' $q$,
@@ -151,7 +152,7 @@ BEGIN
         END LOOP;
       END LOOP;
       -- المتأخّر يُقال له الموعد نفسه في الجواب والحرف وحال عطائه. ومن ربط في مهلته لا يُطلب منه شيء.
-      IF _late <> (split_part(_first, E'\n', 1) ~ 'continue_by' AND split_part(_first, E'\n', 1) LIKE '%قبل ' || public.notice_day(public.cc_local_day(now() - interval '40 minutes' + interval '39 days')) || '%') THEN
+      IF _late <> (split_part(_first, E'\n', 1) ~ 'continue_by' AND split_part(_first, E'\n', 1) LIKE '%حتى ' || public.notice_day(public.cc_local_day(now() - interval '40 minutes' + interval '39 days')) || '%') THEN
         RAISE EXCEPTION 'FAIL — موعدُ المتابعة: %', _first; END IF;
       IF _first ~ 'متاح|يبقى دعماً' THEN RAISE EXCEPTION 'FAIL — نهاية المدّة تقول عن الطفل ما قد لا يصحّ: %', _first; END IF;
     END LOOP;
@@ -326,6 +327,212 @@ BEGIN
     END;
   END LOOP;
   RAISE NOTICE 'PASS — SL-1: الربط لا يمسّ عطاء صاحبه بدفعةٍ واحدة، ويحلّ محلّ طلبه الذي لم يُدفع';
+END $$;
+
+-- حياةُ من ربط بعد مهلته كلُّها، بخطواتٍ عشوائيةٍ مبذورة: يطلب إنهاءها، ويفتح صفحة دفعها كما تفتحها `startCheckout`، ويدفعها، وتُرفض
+-- بطاقته، ويمضي الوقت ويمرّ المُطابِق، ويُكتب على الملفّ شيءٌ ويُرفع، ويغيّر المبلغ. وبعد كلّ خطوةٍ تتّفق الشاشات والحروف والمزوّد والمال.
+CREATE TEMP TABLE sl_pages (co TEXT PRIMARY KEY, amount NUMERIC, opened TIMESTAMPTZ, used BOOLEAN NOT NULL DEFAULT false);
+CREATE TEMP TABLE sl_subs (sub TEXT PRIMARY KEY, live BOOLEAN NOT NULL, after_ask BOOLEAN NOT NULL);
+CREATE TEMP TABLE sl_taken (ref TEXT PRIMARY KEY, amount NUMERIC);
+CREATE TEMP TABLE sl_read (id UUID PRIMARY KEY);
+CREATE TEMP TABLE sl_did (what TEXT PRIMARY KEY, n INTEGER NOT NULL);
+CREATE TEMP TABLE sl_clock AS
+  SELECT c.table_name AS t, string_agg(format('%1$I = %1$I - $2', c.column_name), ', ') AS cols,
+         CASE c.table_name WHEN 'sponsorships' THEN 'id' ELSE 'sponsorship_id' END AS k
+    FROM information_schema.columns c
+   WHERE c.table_schema = 'public' AND c.data_type = 'timestamp with time zone'
+     AND c.table_name IN ('sponsorships', 'guest_supports', 'sponsorship_payments', 'sponsorship_billing', 'transfer_charge_stops')
+   GROUP BY c.table_name;
+CREATE FUNCTION pg_temp.did(_what TEXT) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO sl_did VALUES (_what, 1) ON CONFLICT (what) DO UPDATE SET n = sl_did.n + 1 $$;
+-- `now()` ثابتٌ في المعاملة: الوقت يمضي بأن تتأخّر أوقات الكفالة كلّها.
+CREATE FUNCTION pg_temp.sl_pass(_sp UUID, _by INTERVAL) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _c RECORD;
+BEGIN
+  PERFORM set_config('session_replication_role', 'replica', true);
+  FOR _c IN SELECT * FROM sl_clock LOOP EXECUTE format('UPDATE public.%I SET %s WHERE %I = $1', _c.t, _c.cols, _c.k) USING _sp, _by; END LOOP;
+  PERFORM set_config('session_replication_role', 'origin', true);
+  UPDATE sl_pages SET opened = opened - _by;
+END $$;
+CREATE FUNCTION pg_temp.sl_pick(VARIADIC _of TEXT[]) RETURNS text LANGUAGE sql VOLATILE AS $$ SELECT _of[1 + floor(random() * cardinality(_of))::int] $$;
+
+-- خطوةٌ واحدة. تعيد اسم ما وقع، أو NULL إن لم يكن لها موضعٌ الآن.
+CREATE FUNCTION pg_temp.sl_step(_what TEXT, _sp UUID, _n INTEGER, _cause sl_causes) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _s public.sponsorships; _l RECORD; _r RECORD; _j JSONB; _ok BOOLEAN; _at TIMESTAMPTZ; _me UUID := pg_temp.who('sponsor'); _charge NUMERIC;
+        _due TEXT[]; _may BOOLEAN; _said TEXT;
+BEGIN
+  SELECT * INTO _s FROM public.sponsorships WHERE id = _sp;
+  IF _what = 'end' THEN
+    BEGIN PERFORM pg_temp.as_user('sponsor', format('sponsor_cancel_sponsorship(%L)', _sp));
+    EXCEPTION WHEN SQLSTATE '55000' THEN RESET ROLE; RETURN NULL; END;
+    RETURN 'طُلب إنهاؤها';
+  ELSIF _what = 'open' THEN
+    -- الشاهد من الجداول نفسها: متأخّرةٌ لم يُطلب إنهاؤها، وحجزُها قائمٌ أو لها صفحةٌ مفتوحة منذ أقلّ من يوم.
+    SELECT _s.status = 'paused' AND _s.provider_subscription_id IS NULL AND _s.cancel_requested_at IS NULL AND (g.reserved_until > now() OR EXISTS (
+             SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sp AND p.status = 'pending' AND p.created_at > now() - interval '24 hours'))
+      INTO _may FROM public.guest_supports g WHERE g.sponsorship_id = _sp;
+    SELECT * INTO _l FROM public.claimed_late(_sp);
+    PERFORM pg_temp.is('هل تُفتح لها صفحة', (_l.continue_by IS NOT NULL)::text, _may::text);
+    IF _l.continue_by IS NULL OR NOT public.transfer_support_open(pg_temp.child(1)) THEN RETURN NULL; END IF;
+    _said := CASE WHEN _l.agreed THEN 'ok' ELSE public.sponsorship_amount_check('LK', _s.currency, _s.amount) END;
+    -- نُشر 55 بعد أن دفع 50: ما اتُّفق عليه يبقى، وما غيّره صاحبُه يُسأل عنه.
+    PERFORM pg_temp.is('والمبلغ ' || _s.amount, _said, CASE WHEN _s.amount = 50 OR _s.amount >= 55 THEN 'ok' ELSE 'below' END);
+    IF _said <> 'ok' THEN RETURN 'رُفض مبلغٌ أقلّ من المنشور'; END IF;
+    -- المفتوحة تُعاد كما هي في شهرها. ومن عاد وقد دخل شهرٌ جديد فُتحت له ثانية (`idempotency_key`).
+    IF EXISTS (SELECT 1 FROM public.sponsorship_payments WHERE sponsorship_id = _sp AND status = 'pending') AND random() < 0.5 THEN RETURN NULL; END IF;
+    INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_checkout_id, checkout_url)
+    VALUES (_sp, _me, _s.amount, _s.currency, 'pending', 'fake', 'co-' || _n, 'https://pay.test/' || _n);
+    INSERT INTO sl_pages VALUES ('co-' || _n, _s.amount, now());
+    RETURN CASE WHEN _s.amount = 50 THEN 'فُتحت الصفحة' ELSE 'فُتحت الصفحة بمبلغٍ آخر' END;
+  ELSIF _what IN ('pay', 'decline') THEN
+    -- صفحة المزوّد تبقى يوماً، ولو أغلقناها عندنا.
+    SELECT * INTO _r FROM sl_pages WHERE NOT used AND opened > now() - interval '24 hours' ORDER BY random() LIMIT 1;
+    IF NOT FOUND THEN RETURN NULL; END IF;
+    IF _what = 'decline' THEN
+      _said := public.record_provider_failure(_sp, 'fake', 'ev-f' || _n, NULL, _r.co, _r.amount, 'USD', 'declined', now(), 'sub-' || _r.co)->>'outcome';
+      IF _s.provider_subscription_id IS NULL THEN PERFORM pg_temp.is('رفضُ بطاقته', _said, 'ignored'); END IF;
+      RETURN CASE WHEN _s.cancel_requested_at IS NOT NULL THEN 'رُفضت بطاقته بعد أن طلب إنهاءها' ELSE 'رُفضت بطاقته' END;
+    END IF;
+    UPDATE sl_pages SET used = true WHERE co = _r.co;
+    _at := CASE WHEN random() < 0.5 THEN now() ELSE GREATEST(_r.opened, now() - random() * interval '6 hours') END;
+    INSERT INTO sl_subs VALUES ('sub-' || _r.co, true, _s.cancel_requested_at IS NOT NULL OR _s.status IN ('cancelled', 'completed'));
+    INSERT INTO sl_taken VALUES ('pay-' || _r.co, _r.amount);
+    -- خبرُ الاشتراك قد يسبق خبر خصمه، ووقتُه بعده.
+    IF random() < 0.5 THEN PERFORM public.record_provider_subscription_state(_sp, 'resumed', 'sub-' || _r.co, now()); PERFORM public.billing_state_apply(_sp, 'fake', 'cus', 'active', NULL, now(), 'sub-' || _r.co); END IF;
+    _j := public.record_provider_charge(_sp, 'fake', 'ev-' || _n, 'pay-' || _r.co, _r.co, 'sub-' || _r.co, _r.amount, 'USD', _at, _at);
+    IF _s.provider_subscription_id IS NOT NULL THEN RETURN 'دفع صفحةً ثانية'; END IF;
+    RETURN CASE WHEN _j->>'outcome' = 'refused' THEN 'دفع بعد أن انتهت' WHEN _s.status = 'cancelled' THEN 'وصل خبرُ دفعه بعد أن انتهت'
+                WHEN _s.cancel_requested_at IS NOT NULL THEN 'دفع بعد أن طلب إنهاءها' ELSE 'دفع فعادت جارية' END;
+  ELSIF _what = 'amount' THEN
+    BEGIN PERFORM pg_temp.as_user('sponsor', format('sponsor_change_amount(%L, %s)', _sp, pg_temp.sl_pick('45', '50', '60')));
+    EXCEPTION WHEN SQLSTATE '55000' OR SQLSTATE '0A000' THEN RESET ROLE; RETURN NULL; END;
+    RETURN 'تغيّر المبلغ';
+  ELSIF _what = 'put' THEN
+    -- ملفٌّ عليه كفالةٌ جارية لا يعود إلى المراجعة.
+    BEGIN EXECUTE _cause.put; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'orphan_locked' THEN RAISE; END IF; RETURN NULL; END;
+    RETURN 'وُضع المانع';
+  ELSIF _what = 'lift' THEN EXECUTE _cause.lift; RETURN 'رُفع المانع';
+  END IF;
+  -- يمضي وقتٌ ثم يمرّ المُطابِق بترتيبه، والمزوّد يجيب أكثر المرّات.
+  PERFORM pg_temp.sl_pass(_sp, pg_temp.sl_pick('1 hour', '5 hours', '12 hours', '20 hours', '4 days')::interval);
+  PERFORM public.apply_due_sponsorship_transitions(), public.expire_stale_checkouts(), public.transfer_charge_stop_tick();
+  FOR _r IN SELECT * FROM public.charge_pauses_due() LOOP PERFORM public.mark_charge_pause_result(_r.stop_id, _r.action, 'ok'); END LOOP;
+  PERFORM public.charge_held_month_tick();
+  FOR _r IN SELECT * FROM public.provider_cancellations_due() LOOP
+    _ok := random() < 0.6;
+    PERFORM public.mark_provider_cancel_result(_r.sponsorship_id, _ok, CASE WHEN NOT _ok THEN 'timeout' END, _r.provider_subscription_id);
+    IF _ok THEN
+      UPDATE sl_subs SET live = false WHERE sub = _r.provider_subscription_id;
+      IF _r.mode = 'immediate' THEN PERFORM public.record_provider_subscription_state(_sp, 'cancelled', _r.provider_subscription_id, now()); END IF;
+      PERFORM pg_temp.did('أُلغي اشتراكٌ لدى المزوّد');
+    ELSE PERFORM pg_temp.did('لم يجب المزوّد'); END IF;
+  END LOOP;
+  SELECT EXISTS (SELECT 1 FROM public.sponsorship_payments p JOIN public.guest_supports g ON g.sponsorship_id = _sp
+                  WHERE p.sponsorship_id = _sp AND p.status = 'pending' AND p.created_at > now() - interval '24 hours') INTO _may;
+  IF public.guest_release_lapsed_resumes(50) > 0 THEN
+    IF _may THEN RAISE EXCEPTION 'FAIL — انتهت مدّتها وصفحةُ دفعها مفتوحة'; END IF;
+    PERFORM pg_temp.did('انتهت مدّتها');
+  END IF;
+  RETURN 'مضى وقت';
+END $$;
+
+-- ما يجب أن يصحّ بعد كلّ خطوة. يُسأل عنه من الجداول ومن جواب الشاشة، لا من الدالّة التي تحكم.
+CREATE FUNCTION pg_temp.sl_agree(_sp UUID, _what TEXT, _before JSONB) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE _s public.sponsorships; _g public.guest_supports; _state JSONB; _mine JSONB; _r RECORD; _day DATE; _until TIMESTAMPTZ; _n INTEGER;
+BEGIN
+  SELECT * INTO _s FROM public.sponsorships WHERE id = _sp;
+  SELECT * INTO _g FROM public.guest_supports WHERE sponsorship_id = _sp;
+  _state := pg_temp.as_user('sponsor', 'my_giving_state()');
+  SELECT x INTO _mine FROM jsonb_array_elements(_state->'sponsorships') x WHERE x->>'id' = _sp::text;
+  -- الشاشة: يُطلب منه أن يتابع ما دام يستطيع، وإلى متى، ولا يُطلب ممّن أنهاها أو عادت جارية.
+  _until := GREATEST(_g.reserved_until, (SELECT max(p.created_at) + interval '24 hours' FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sp AND p.status = 'pending'));
+  _day := CASE WHEN _s.status = 'paused' AND _s.provider_subscription_id IS NULL AND _s.cancel_requested_at IS NULL AND _until > now() THEN public.cc_local_day(_until) END;
+  IF _day IS NOT NULL AND _g.reserved_until <= now() THEN PERFORM pg_temp.did('مضى الحجز وصفحته مفتوحة'); END IF;
+  PERFORM pg_temp.is('موعدُ المتابعة على الشاشة', _mine->>'continue_by', _day::text);
+  PERFORM pg_temp.is('ولا شهرَ متعثّراً لبطاقةٍ رُفضت في صفحة المتابعة', _mine->>'past_due_month', NULL);
+  -- المانع لا يغيّر شيئاً يقرؤه صاحبها.
+  IF _what IN ('put', 'lift') AND _s.provider_subscription_id IS NULL THEN PERFORM pg_temp.is('ما يراه بعد المانع', _state::text, _before::text); END IF;
+  -- المزوّد: لا اشتراكَ حيّاً على كفالةٍ انتهت أو طُلب إنهاؤها إلا وهو في دور الإلغاء، ولا يُوعد صاحبُه أن الخصم انتهى وهو حيّ.
+  IF _s.status IN ('cancelled', 'completed') OR _s.cancel_requested_at IS NOT NULL THEN
+    FOR _r IN SELECT * FROM sl_subs WHERE live LOOP
+      IF NOT EXISTS (SELECT 1 FROM public.provider_cancellations_due(200) d WHERE d.provider_subscription_id = _r.sub) THEN
+        RAISE EXCEPTION 'FAIL — اشتراكٌ حيٌّ على كفالةٍ أُنهيت ولا أحد يطلب إلغاءه: %', _r; END IF;
+      IF _r.after_ask AND NOT COALESCE(_state->'second' ? _sp::text, false) THEN RAISE EXCEPTION 'FAIL — تقول الشاشة إن الخصم انتهى واشتراكُه حيّ: % %', _r, _state; END IF;
+    END LOOP;
+  ELSIF _s.provider_subscription_id IS NOT NULL AND _s.status = 'paused' AND NOT EXISTS (SELECT 1 FROM public.transfer_charge_stops t WHERE t.sponsorship_id = _sp AND t.state NOT IN ('ended', 'restarted')) THEN
+    RAISE EXCEPTION 'FAIL — كفالةٌ يُخصم لها وتقول إنها موقوفة'; END IF;
+  -- الحروف.
+  FOR _r IN SELECT n.* FROM public.notifications n WHERE n.user_id = _s.sponsor_id AND n.id NOT IN (SELECT id FROM sl_read) LOOP
+    INSERT INTO sl_read VALUES (_r.id);
+    IF _r.body ~ 'حدّث بطاقتك' THEN RAISE EXCEPTION 'FAIL — يُطلب منه تحديث بطاقةٍ لا اشتراك لها: %', _r.body; END IF;
+    IF _r.body ~ 'يُخصم منك شيء' AND EXISTS (SELECT 1 FROM sl_subs WHERE live AND (_what <> 'end' OR after_ask)) THEN
+      RAISE EXCEPTION 'FAIL — حرفٌ يعد ألا يُخصم شيء، والاشتراك حيّ: %', _r.body; END IF;
+    IF _r.entity = 'sponsorship_not_resumed' THEN
+      PERFORM pg_temp.is('حرفُ نهاية المدّة لمن انتهت مدّته وحده', concat_ws('/', _s.status, _s.end_reason, _s.cancel_requested_at), 'cancelled/not_resumed');
+      IF _r.body ~ 'تُستأنف|تتابع|جديدة' OR _r.body !~ 'فراسلنا' THEN RAISE EXCEPTION 'FAIL — حرفُ النهاية يلومه، أو يسمّيها جديدة، أو لا يدلّه على أحد: %', _r.body; END IF;
+      PERFORM pg_temp.did('قيل له إن مدّتها انتهت');
+    END IF;
+  END LOOP;
+  SELECT count(*) INTO _n FROM public.notifications WHERE user_id = _s.sponsor_id AND entity = 'sponsorship_not_resumed';
+  PERFORM pg_temp.is('ومن انتهت مدّته عرف مرّةً واحدة', _n::text, (_s.end_reason IS NOT DISTINCT FROM 'not_resumed')::int::text);
+  -- المال: كلّ خصمٍ شهرٌ مدفوع أو بندٌ يُردّ، مرّةً واحدة، ومجموع أماكنه ما دُفع.
+  FOR _r IN SELECT t.*, (SELECT count(*) FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sp AND p.provider_payment_id = t.ref AND p.status = 'paid' AND p.amount = t.amount)
+                      + (SELECT count(*) FROM public.money_issues m WHERE m.sponsorship_id = _sp AND m.provider_payment_id = t.ref AND m.kind = 'charge_after_end' AND m.amount = t.amount) AS seen FROM sl_taken t LOOP
+    IF _r.seen <> 1 THEN RAISE EXCEPTION 'FAIL — خصمٌ سُجّل % مرّة: %', _r.seen, _r; END IF;
+  END LOOP;
+  IF _what IN ('pay', 'time') THEN PERFORM pg_temp.is('مجموعُ ما دُفع', (SELECT sum(p.paid)::numeric(12,2)::text FROM public.payment_places(NULL, NULL, ARRAY[_sp]) p),
+    (50 + COALESCE((SELECT sum(amount) FROM public.sponsorship_payments WHERE sponsorship_id = _sp AND status = 'paid'), 0))::numeric(12,2)::text); END IF;
+  -- والطفل له ما دامت قائمة.
+  IF _s.status IN ('active', 'paused') AND public.guest_child_free(pg_temp.child(1)) THEN RAISE EXCEPTION 'FAIL — كفالةٌ قائمة وطفلها متاحٌ لغيره'; END IF;
+  RETURN _state;
+END $$;
+
+DO $$
+DECLARE _g UUID; _sp UUID; _me UUID := pg_temp.who('sponsor'); _h TEXT := repeat('a', 64); _c sl_causes; _put BOOLEAN; _what TEXT; _did TEXT; _seen JSONB; _road TEXT[]; _all TEXT[]; _n INTEGER;
+        _lives INTEGER := COALESCE(NULLIF(current_setting('sl.lives', true), '')::int, 60); _first INTEGER := COALESCE(NULLIF(current_setting('sl.first', true), '')::int, 1);
+BEGIN
+  PERFORM pg_temp.open_a('wamy_bears', pg_temp.last_month());
+  UPDATE auth.users SET email = 'tw-sponsor@example.test' WHERE id = _me;
+  FOR _life IN _first.._first + _lives - 1 LOOP
+    PERFORM setseed(((_life * 7919) % 100000) / 100000.0);
+    BEGIN
+      _road := '{}'; _put := false;
+      SELECT * INTO _c FROM sl_causes ORDER BY random() LIMIT 1;
+      _g := public.create_guest_child_support(pg_temp.child(1), 50, 'USD', _h, NULL, 'SA', 'explicit');
+      UPDATE public.guest_supports SET provider = 'fake', provider_checkout_id = 'co-sl' WHERE id = _g;
+      PERFORM public.record_guest_payment(_g, 'fake', 'co-sl', 'pay-sl', 'cus', 'sub-sl', 'tw-sponsor@example.test', 50, 'USD', now() - COALESCE((ARRAY['38 days 12 hours', '26 days', '36 days', '26 days'])[1 + _life % 6], pg_temp.sl_pick('26 days', '30 days 20 hours', '36 days'))::interval);
+      PERFORM public.guest_subscription_stops_due(50), public.mark_guest_subscription_stop(_g, true, NULL);
+      _sp := (pg_temp.as_user('sponsor', format('claim_guest_support(%L)', _h))->>'sponsorship_id')::uuid;
+      INSERT INTO public.sponsorship_amounts (scope, currency, monthly_amount, status, version, created_by, approved_by, published_at, effective_from)
+      VALUES ('LK', 'USD', 55, 'published', 1, pg_temp.who('proposer'), pg_temp.who('decider'), now(), '2020-01-01');
+      _seen := pg_temp.sl_agree(_sp, 'claim', NULL);
+      FOR _n IN 1..12 LOOP
+        PERFORM pg_temp.sl_pass(_sp, interval '1 minute');
+        _seen := pg_temp.as_user('sponsor', 'my_giving_state()');
+        _what := pg_temp.sl_pick('open', 'open', 'open', 'pay', 'pay', 'decline', 'decline', 'time', 'time', 'time', 'end', 'amount', 'amount', CASE WHEN _put THEN 'lift' ELSE 'put' END);
+        -- أربعٌ من كلّ ستٍّ تبدأ بما يندر: يمضي الحجز وصفحته مفتوحة، ويطلب إنهاءها ثم يدفع صفحةً فتحها قبله، وتنتهي في لحظتها ثم يدفع، ويدفع صفحتين.
+        _what := COALESCE((CASE _life % 6 WHEN 0 THEN ARRAY['open', 'time', 'decline'] WHEN 1 THEN ARRAY['open', 'end', 'decline', 'pay']
+          WHEN 2 THEN ARRAY['open', 'end', 'pay'] WHEN 3 THEN ARRAY['open', 'open', 'open', 'pay', 'pay'] END)[_n], _what);
+        _did := pg_temp.sl_step(_what, _sp, _n, _c);
+        CONTINUE WHEN _did IS NULL;
+        IF _what IN ('put', 'lift') THEN _put := NOT _put; END IF;
+        _road := _road || _did; PERFORM pg_temp.did(_did);
+        _seen := pg_temp.sl_agree(_sp, _what, _seen);
+      END LOOP;
+      RAISE EXCEPTION USING ERRCODE = 'ZZ001', MESSAGE = (SELECT jsonb_object_agg(what, n)::text FROM sl_did);
+    EXCEPTION
+      WHEN SQLSTATE 'ZZ001' THEN
+        INSERT INTO sl_did SELECT key, value::int FROM jsonb_each_text(SQLERRM::jsonb) ON CONFLICT (what) DO UPDATE SET n = EXCLUDED.n;
+      WHEN OTHERS THEN RAISE EXCEPTION '% || الحياة %، المانع «%»، الخطوات: %، ثم «%»', SQLERRM, _life, _c.name, array_to_string(_road, '، '), _what;
+    END;
+  END LOOP;
+  IF _lives >= 60 THEN
+    SELECT array_agg(x) INTO _all FROM unnest(ARRAY['طُلب إنهاؤها', 'فُتحت الصفحة', 'فُتحت الصفحة بمبلغٍ آخر', 'رُفض مبلغٌ أقلّ من المنشور', 'رُفضت بطاقته', 'رُفضت بطاقته بعد أن طلب إنهاءها', 'مضى الحجز وصفحته مفتوحة', 'دفع فعادت جارية', 'دفع بعد أن طلب إنهاءها',
+      'دفع بعد أن انتهت', 'وصل خبرُ دفعه بعد أن انتهت', 'دفع صفحةً ثانية', 'مضى وقت', 'وُضع المانع', 'رُفع المانع', 'تغيّر المبلغ', 'أُلغي اشتراكٌ لدى المزوّد', 'لم يجب المزوّد', 'انتهت مدّتها', 'قيل له إن مدّتها انتهت']) x
+     WHERE NOT EXISTS (SELECT 1 FROM sl_did d WHERE d.what = x);
+    IF _all IS NOT NULL THEN RAISE EXCEPTION 'FAIL — خطواتٌ لم تقع مرّة، فلا تفحص شيئاً: %', _all; END IF;
+  END IF;
+  RAISE NOTICE 'PASS — SL-1: % حياةً لكفالةٍ رُبطت بعد مهلتها، وبعد كلّ خطوةٍ اتّفقت الشاشات والحروف والمزوّد والمال: %', _lives, (SELECT jsonb_object_agg(what, n) FROM sl_did);
 END $$;
 ROLLBACK TO sl;
 

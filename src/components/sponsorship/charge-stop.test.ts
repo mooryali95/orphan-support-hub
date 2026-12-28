@@ -196,12 +196,12 @@ describe("ربطها بحسابه بعد أن أُلغي اشتراكها", () =
       const text = await screen(late);
       expect(text, name).toContain("الخصم الشهري لهذه الكفالة متوقّف");
       expect(text, name).toMatch(
-        /الطفل محفوظ لك حتى [^.]*2027[^.]*\. تابع الكفالة قبل ذلك، وإلا انتهت/,
+        /الطفل محفوظ لك حتى [^.]*2027[^.]*\. إن لم تُتابَع الكفالة قبل ذلك انتهت/,
       );
       expect(text, name).not.toMatch(new RegExp(`لا شيء مطلوب منك|${NEUTRAL}|${STOPPED}`));
-      expect(text.split(PRESS).length - 1 - (text.split(`${PRESS} قبل`).length - 1), name).toBe(
-        name === "card" ? 0 : 1,
-      );
+      expect(buttons(text), name).toBe(name === "card" ? 0 : 1);
+      // قد يكون المانع منّا: يعرف من يراسل قبل أن يمضي يومه
+      if (name === "page" || name === "manage") expect(text, name).toContain("تواصل معنا");
     }
   });
 });

@@ -144,10 +144,11 @@ export const startCheckout = createServerFn({ method: "POST" })
     if (!sponsorship) return { ok: false as const, ...refuse("sponsorship_not_found") };
     // الدفع يبدأ الكفالة؛ المنتهية والجارية لا تنتظر جلسة دفع. ومن ربطها بعد مهلتها يتابعها باشتراكٍ جديد.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { childSupportRefusal, mayContinueLate, requestRefusal } =
+    const { childSupportRefusal, claimedLate, requestRefusal } =
       await import("@/lib/payments/support-open");
     const late =
-      sponsorship.status === "paused" && (await mayContinueLate(supabaseAdmin, sponsorship.id));
+      sponsorship.status === "paused" ? await claimedLate(supabaseAdmin, sponsorship.id) : null;
+    if (late === "failed") return { ok: false as const, ...refuse("start_failed") };
     if (sponsorship.status !== "pending_payment" && !late) {
       const ended = sponsorship.status === "cancelled" || sponsorship.status === "completed";
       return {
@@ -155,6 +156,10 @@ export const startCheckout = createServerFn({ method: "POST" })
         ...refuse(ended ? "sponsorship_ended" : "sponsorship_not_due"),
       };
     }
+
+    // من يتابع كفالته يسمع جملةً واحدة أيّاً كان المانع: ما يحدث في يومه، ومن يراسل. فلا يُعرف
+    // منها أن على ملفّ الطفل شيئاً، ولا يُقال عن كفالته إنها جديدة.
+    const orNotNow = (why: Refusal) => (late ? refuse("late_not_now", late.continue_by) : why);
 
     // تحديد المعدّل قبل أي عمل: إنشاء جلسات دفع بلا حدّ يُنشئ ضغطاً على
     // المزوّد ويُلوّث سجلّاته بجلسات مهجورة.
@@ -172,7 +177,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     // لا نقبض لطفلٍ مالاً لا نستطيع إرساله إلى جهته؛ والتحويل اليدوي مثل البطاقة.
     if (sponsorship.orphan_id) {
       const closed = await childSupportRefusal(supabaseAdmin, sponsorship.orphan_id);
-      if (closed) return { ok: false as const, ...closed };
+      if (closed) return { ok: false as const, ...orNotNow(closed) };
       // ولا يُرسَل ليدفع لطفلٍ سبقه غيره إليه، ولو كانت له صفحةٌ مفتوحة من قبل. والمتأخّر طفلُه له.
       const taken = late ? null : await requestRefusal(supabaseAdmin, sponsorship.id);
       if (taken) return { ok: false as const, ...taken };
@@ -193,8 +198,9 @@ export const startCheckout = createServerFn({ method: "POST" })
     }
 
     // كفالةٌ شهرية لطفل لا تقلّ عن المبلغ الذي نشرته الإدارة لدولته بعملة التحصيل، ولا
-    // تُحوَّل عملةٌ إلى أخرى. لا منشور = السلوك القديم. الكفالة القائمة لا تمرّ هنا.
-    if (sponsorship.type === "monthly" && sponsorship.orphan_id && !late) {
+    // تُحوَّل عملةٌ إلى أخرى. لا منشور = السلوك القديم. الكفالة القائمة لا تمرّ هنا، ومن يتابع
+    // كفالته يمرّ بها إن غيّر ما اتّفقنا عليه حين دفع ضيفاً.
+    if (sponsorship.type === "monthly" && sponsorship.orphan_id && !late?.agreed) {
       const country =
         (sponsorship.orphans as { country_code?: string | null } | null)?.country_code ?? null;
       const { untypedRpc } = await import("@/lib/rpc-call");
@@ -207,7 +213,7 @@ export const startCheckout = createServerFn({ method: "POST" })
       if (verdict.data === "below") return { ok: false as const, ...refuse("amount_below") };
       if (verdict.data === "above") return { ok: false as const, ...refuse("amount_fixed") };
       if (verdict.data === "currency") {
-        return { ok: false as const, ...refuse("amount_currency") };
+        return { ok: false as const, ...orNotNow(refuse("amount_currency")) };
       }
     }
 
@@ -217,13 +223,13 @@ export const startCheckout = createServerFn({ method: "POST" })
     const { routedChoice } = await import("@/lib/payment-route-server");
     const headers = (await import("@tanstack/react-start/server")).getRequest().headers;
     const recurring = sponsorship.type === "monthly";
-    const check = (providerId: string, method: string | null) =>
+    const ask = (providerId: string, method: string | null, stored: string | null) =>
       routedChoice({
         headers,
         explicit: data.payerCountry ?? null,
-        stored: data.storedCountry ?? null,
-        // لا دولة في ملفّ الحساب بعد: يبقى الترتيب، والحافة بعده.
-        account: null,
+        stored,
+        // لا دولة في ملفّ الحساب بعد: يبقى الترتيب، والحافة بعده. ومن يتابع كفالته دولتُه التي دفع منها.
+        account: late?.payer_country ?? null,
         shownCountry: data.shownCountry ?? null,
         amount: charge.amount,
         currency: charge.currency,
@@ -233,11 +239,16 @@ export const startCheckout = createServerFn({ method: "POST" })
         provider: providerId,
         method,
       });
+    // لا قائمةَ دولٍ في صفحة المتابعة: ما لا يُعرض لدولة هذا الجهاز يُسأل عنه لدولته التي دفع منها.
+    const check = async (providerId: string, method: string | null) => {
+      const here = await ask(providerId, method, data.storedCountry ?? null);
+      return here.ok || !late ? here : ask(providerId, method, null);
+    };
     let payerCode: string | null = null;
     let payerSource: string | null = null;
     const unavailable = {
       ok: false as const,
-      ...refuse("method_not_offered"),
+      ...orNotNow(refuse("method_not_offered")),
       unavailable: true as const,
     };
 
@@ -282,8 +293,7 @@ export const startCheckout = createServerFn({ method: "POST" })
       if (hold.onHold) {
         return {
           ok: false as const,
-          ...refuse("collection_held"),
-          error: hold.reason,
+          ...orNotNow({ ...refuse("collection_held"), error: hold.reason }),
           onHold: true as const,
         };
       }
@@ -333,7 +343,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     let pendingId = opened?.id;
     if (paymentError) {
       const refused = placeRefusal(paymentError);
-      if (refused) return { ok: false as const, ...refused };
+      if (refused) return { ok: false as const, ...orNotNow(refused) };
       // 23505: لهذا الشهر صفّه المعلّق. صفحته تُعاد كما هي (APP-07)، وما لم يكتمل فتحه يُكمَل.
       const { data: existing, error: existingError } =
         paymentError.code === "23505"
@@ -393,7 +403,10 @@ export const startCheckout = createServerFn({ method: "POST" })
       await undo();
       if (cause instanceof CurrencyNotSupportedError) {
         // APP-04: لا تُحصَّل كفالةٌ باليورو على منتجٍ بالدولار.
-        return { ok: false as const, ...refuse("sponsorship_currency", charge.currency) };
+        return {
+          ok: false as const,
+          ...orNotNow(refuse("sponsorship_currency", charge.currency)),
+        };
       }
       const message = cause instanceof Error ? cause.message : String(cause);
       console.error("[payments] تعذّر إنشاء جلسة الدفع", message);
