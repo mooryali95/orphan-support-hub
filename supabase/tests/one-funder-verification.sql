@@ -152,7 +152,7 @@ END $$;
 
 -- ٦) نقصت الحاجة والصفحة مفتوحة ولا أحد على الطفل: ماله يُقبل، والزيادة تُكتب وتُقال. وقبل أن يفتحها يُقال «أكبر» لا «سبقك غيرك».
 DO $$
-DECLARE _c UUID := pg_temp.child('6'); _a UUID; _r JSONB;
+DECLARE _c UUID := pg_temp.child('6'); _a UUID; _b UUID; _g UUID; _r JSONB;
 BEGIN
   _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
   UPDATE public.orphans SET monthly_need = 60 WHERE id = _c;
@@ -163,7 +163,16 @@ BEGIN
   PERFORM pg_temp.need(pg_temp.fo_open(_a, 'card') = 'request_too_big', 'قيل له سبقك غيرك ولا أحد');
   _r := pg_temp.state_of('badr', _a);
   PERFORM pg_temp.need(_r->>'state' = 'too_big' AND (_r->>'room')::numeric = 60 AND _r->>'need_currency' = 'USD', 'لا يُقال كم بقي', _r::text);
-  RAISE NOTICE 'PASS — نقصُ الحاجة لا يردّ مالاً ولا يُكتم، ولا يُقال إن أحداً سبقه';
+  -- والضيف كالعضو، وبالكلمات نفسها: دفع لحاجةٍ رآها، ونقصت قبل أن يربط. ومن ربط والحاجة كما رآها لا يُقال له شيء.
+  _c := pg_temp.child('6c'); _g := pg_temp.fo_guest(_c, 'd6', 100)::uuid; PERFORM pg_temp.fo_guest_paid(_g, 'of-ali@example.test');
+  UPDATE public.orphans SET monthly_need = 60 WHERE id = _c;
+  _r := pg_temp.fo_as(pg_temp.who('ali'), format('claim_guest_support(%L)', pg_temp.fo_token(_g))); _b := (_r->>'sponsorship_id')::uuid;
+  PERFORM pg_temp.need((SELECT exceeds_gap AND excess_at_creation = 40 FROM public.sponsorships WHERE id = _b) AND pg_temp.told(_b, 'sponsorship_need_fell') = 1, 'زادت كفالة الضيف عن الحاجة بصمت', _r::text);
+  PERFORM pg_temp.need((SELECT count(DISTINCT (title, body, link = '/sponsorships/' || entity_id)) = 1 AND bool_and(body LIKE '%40%') FROM public.notifications WHERE entity = 'sponsorship_need_fell' AND entity_id IN (_a, _b)), 'قيل للضيف غير ما قيل للعضو');
+  _c := pg_temp.child('6d'); _g := pg_temp.fo_guest(_c, 'd7', 100)::uuid; PERFORM pg_temp.fo_guest_paid(_g, 'of-omar@example.test');
+  _r := pg_temp.fo_as(pg_temp.who('omar'), format('claim_guest_support(%L)', pg_temp.fo_token(_g)));
+  PERFORM pg_temp.need((_r->>'ok')::boolean AND pg_temp.told((_r->>'sponsorship_id')::uuid, 'sponsorship_need_fell') = 0, 'قيل نقصت ولم تنقص', _r::text);
+  RAISE NOTICE 'PASS — نقصُ الحاجة لا يردّ مالاً ولا يُكتم، ولا يُقال إن أحداً سبقه، والضيف فيه كالعضو';
 END $$;
 
 -- ٧) الزيادة ما رآه واختاره، وما دون وحدةٍ من عملة الدفع تقريبٌ. وطلبٌ أكبر ممّا بقي يُقال له كم بقي.

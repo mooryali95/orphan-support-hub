@@ -221,6 +221,11 @@ BEGIN
     IF _g.n IS NULL THEN RETURN '-'; END IF;
     _j := pg_temp.fo_as((SELECT id FROM pg_temp.cp_who WHERE 'cp-' || tag || '@example.test' = _g.email), format('claim_guest_support(%L)', pg_temp.fo_token(_g.g)));
     IF COALESCE((_j->>'ok')::boolean, false) IS NOT TRUE THEN PERFORM pg_temp.broken('ج ضيفٌ دفع ولا يُربط', 'ض' || _g.n || ' ' || _j::text); END IF;
+    -- أ) والضيف كالعضو: نقصت الحاجة عمّا رآه حين فتح صفحته فيُقال له مرّة، وتُكتب الزيادة. وما لم تنقص لا يُقال فيه شيء.
+    FOR _x IN SELECT s.id, s.exceeds_gap, s.amount - pg_temp.need_of(_g.kid) AS over, LEAST(d.need, s.amount) - pg_temp.need_of(_g.kid) >= 1 AS fell, (SELECT count(*) FROM public.notifications n WHERE n.entity_id = s.id AND n.entity = 'sponsorship_need_fell') AS told
+                FROM public.sponsorships s JOIN pg_temp.cp_door d ON d.src = _g.g WHERE s.id = (_j->>'sponsorship_id')::uuid LOOP
+      IF _x.told <> _x.fell::int OR _x.exceeds_gap <> (_x.over >= 1) THEN PERFORM pg_temp.broken('أ كُفل فوق حاجته بصمت', 'ض' || _g.n || ' زاد ' || _x.over || ' وقيل له ' || _x.told); END IF;
+    END LOOP;
     RETURN 'ض' || _g.n || ' ' || (_j->>'code');
   WHEN 'pass' THEN
     _t := pg_temp.one('2 hours', '20 hours', '25 hours', '25 hours', '3 days', '15 days');
@@ -422,7 +427,8 @@ BEGIN
         PERFORM pg_temp.check_all(); IF _i % 3 = 0 THEN PERFORM pg_temp.try_paying(); END IF;
       END LOOP;
       _ops := _ops || ARRAY(SELECT CASE WHEN ref LIKE 'ch%' THEN 'charge_back' WHEN ref LIKE 'BK%' THEN 'bank_back' ELSE 'guest_back' END FROM pg_temp.cp_money WHERE what = 'back')
-                   || ARRAY(SELECT 'need_fell' FROM public.notifications n JOIN pg_temp.cp_req r ON r.s = n.entity_id WHERE n.entity = 'sponsorship_need_fell');
+                   || ARRAY(SELECT 'need_fell' FROM public.notifications n JOIN pg_temp.cp_req r ON r.s = n.entity_id WHERE n.entity = 'sponsorship_need_fell')
+                   || ARRAY(SELECT 'need_fell_guest' FROM public.notifications n JOIN public.guest_supports g ON g.sponsorship_id = n.entity_id WHERE n.entity = 'sponsorship_need_fell');
       PERFORM pg_temp.settle();
       RAISE EXCEPTION 'undo' USING ERRCODE = 'CP008';
     EXCEPTION WHEN SQLSTATE 'CP008' THEN NULL;
@@ -435,7 +441,7 @@ BEGIN
   END LOOP;
   IF _bad > 0 THEN RAISE EXCEPTION 'FAIL — % من بذور % إلى % خالفت القاعدة', _bad, _from, _to; END IF;
   SELECT string_agg(o, ' ') INTO _said FROM unnest(ARRAY['ask', 'card', 'bank', 'charge', 'charge_late', 'record', 'confirm', 'withdraw', 'end', 'cancel', 'need', 'amount', 'guest', 'guest_pay', 'guest_late', 'claim', 'pass', 'race']
-    || CASE WHEN _from = 1 THEN ARRAY['charge_back', 'bank_back', 'guest_back', 'need_fell'] END) o WHERE NOT EXISTS (SELECT 1 FROM pg_temp.cp_ok WHERE op = o);
+    || CASE WHEN _from = 1 THEN ARRAY['charge_back', 'bank_back', 'guest_back', 'need_fell', 'need_fell_guest'] END) o WHERE NOT EXISTS (SELECT 1 FROM pg_temp.cp_ok WHERE op = o);
   IF _said IS NOT NULL AND _to - _from >= 99 THEN RAISE EXCEPTION 'FAIL — عمليةٌ لا تنجح أبداً لا تفحص شيئاً: %', _said; END IF;
   RAISE NOTICE 'PASS — البذور % إلى %: % خطوة في % ثانية، والقاعدة قائمة بعد كلّ خطوة (%)', _from, _to, _steps, round(extract(epoch FROM clock_timestamp() - _t0)), (SELECT string_agg(op || ' ' || n, '، ' ORDER BY op) FROM pg_temp.cp_ok);
 END $run$;

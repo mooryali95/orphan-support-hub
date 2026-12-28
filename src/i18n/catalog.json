@@ -53915,17 +53915,17 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_need_fell.bare": {
-   "en": "The child's monthly need fell before your payment arrived, so your sponsorship is above it. It is running as you started it, and you can end it from its page whenever you like.",
+   "en": "The child's monthly need fell after you chose your amount, so your sponsorship is above it. It stays as you started it, and you can end it from its page whenever you like.",
    "ar": "",
    "kind": "text",
-   "hash": "c727c29c5d20",
+   "hash": "624707eedd29",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_need_fell.body": {
-   "en": "The child's monthly need fell before your payment arrived, so your sponsorship is {amount} a month above it. It is running as you started it, and you can end it from its page whenever you like.",
+   "en": "The child's monthly need fell after you chose your amount, so your sponsorship is {amount} a month above it. It stays as you started it, and you can end it from its page whenever you like.",
    "ar": "",
    "kind": "text",
-   "hash": "a0f8675f1001",
+   "hash": "7d4926bca0dd",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_need_fell.title": {

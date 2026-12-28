@@ -13,10 +13,11 @@
 -- ═══ ١. الأماكن على الطفل ═══
 
 ALTER TABLE public.sponsorship_payments ADD COLUMN held_until TIMESTAMPTZ, ADD COLUMN need_seen NUMERIC(12,2);
-ALTER TABLE public.guest_supports ADD COLUMN held_until TIMESTAMPTZ;
+ALTER TABLE public.guest_supports ADD COLUMN held_until TIMESTAMPTZ, ADD COLUMN need_seen NUMERIC(12,2);
 COMMENT ON COLUMN public.sponsorship_payments.held_until IS 'إلى متى يحجز هذا الطلب مكانه على الطفل. يُكتب عند الفتح وحده؛ فارغٌ: فُتح ولا يحجز.';
 COMMENT ON COLUMN public.sponsorship_payments.need_seen IS 'حاجة الطفل الشهرية يوم فُتحت الصفحة: عليها يُحكم في مالٍ دُفع داخل حجزه.';
 COMMENT ON COLUMN public.guest_supports.held_until IS 'إلى متى تحجز صفحة الضيف المفتوحة الطفل. يُكتب عند الفتح وحده.';
+COMMENT ON COLUMN public.guest_supports.need_seen IS 'حاجة الطفل الشهرية يوم فُتحت الصفحة: ما زاد عنها اختاره، وما نقصت بعده يُقال له عند ربطه.';
 CREATE INDEX idx_payments_held ON public.sponsorship_payments (held_until) WHERE status = 'pending' AND held_until IS NOT NULL;
 CREATE INDEX idx_guest_supports_held ON public.guest_supports (orphan_id, held_until) WHERE held_until IS NOT NULL;
 CREATE INDEX idx_guest_supports_device_held ON public.guest_supports (ip_hash) WHERE status = 'pending_payment' AND held_until IS NOT NULL;
@@ -179,15 +180,26 @@ END $$;
 CREATE TRIGGER hold_child_place BEFORE INSERT ON public.sponsorship_payments
   FOR EACH ROW WHEN (NEW.status = 'pending') EXECUTE FUNCTION public.hold_child_place();
 
+-- نقصت الحاجة بعد أن اختار مبلغه: الكفالة باقية، والزيادة تُقال له. جملةٌ واحدة للعضو والضيف.
+CREATE FUNCTION public.need_fell_notice(_sponsorship uuid, _sponsor uuid, _orphan uuid, _over numeric) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path TO 'public' AS $$
+  SELECT public.notify(_sponsor, 'other', 'كفالتك أكبر من حاجة الطفل الآن',
+    'نقصت حاجة الطفل الشهرية بعد أن اخترت مبلغك، فزادت كفالتك عنها بـ' || public.notice_amount(_over, (SELECT o.currency FROM public.orphans o WHERE o.id = _orphan))
+      || ' في الشهر. الكفالة باقية كما بدأتها، ولك أن تنهيها من صفحتها متى شئت.',
+    '/sponsorships/' || _sponsorship, 'sponsorship_need_fell', _sponsorship);
+$$;
+
 -- الزيادة على ما بقي تُحسب من القرار نفسه. وما أرسله الطلب في `excess_at_creation` هو ما رآه صاحبه: ما زاد عليه
 -- لأن غيره سبقه بينهما لا يُحسب عليه اختياراً. ومن حجزه غيرُه الآن لا يُسجَّل عليه طلب.
 CREATE OR REPLACE FUNCTION public.mark_sponsorship_excess()
  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
-DECLARE _mine TEXT[] := ARRAY['u:' || NEW.sponsor_id, 'g:' || current_setting('kahatayn.paid_guest_claim', true)];
+DECLARE _guest TEXT := NULLIF(current_setting('kahatayn.paid_guest_claim', true), '');
+        _mine TEXT[] := ARRAY['u:' || NEW.sponsor_id, 'g:' || _guest];
         _room NUMERIC; _over NUMERIC;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.orphans WHERE id = NEW.orphan_id AND currency = NEW.currency) THEN RETURN NEW; END IF;
-  _room := public.child_room(NEW.orphan_id, _mine);
+  -- من دفع (ضيفٌ يربط) لا يزاحمه من فتح صفحةً ولم يدفع.
+  _room := public.child_room(NEW.orphan_id, _mine, _guest IS NOT NULL);
   _over := GREATEST(NEW.amount - _room, 0);
   IF _over < public.pay_unit(NEW) THEN _over := 0; END IF;
   IF NEW.status = 'pending_payment' AND NEW.type IN ('monthly', 'partial') AND _over > 0 THEN
@@ -198,6 +210,10 @@ BEGIN
   END IF;
   NEW.exceeds_gap := _over > 0;
   NEW.excess_at_creation := _over;
+  -- والضيف يربط بعد أيامٍ من دفعه: ما زاد عمّا رآه حين دفع يُقال له كما يُقال للعضو (`request_started`).
+  IF _guest IS NOT NULL AND _over - (SELECT GREATEST(NEW.amount - g.need_seen, 0) FROM public.guest_supports g WHERE g.id = _guest::uuid) >= public.pay_unit(NEW) THEN
+    PERFORM public.need_fell_notice(NEW.id, NEW.sponsor_id, NEW.orphan_id, _over);
+  END IF;
   RETURN NEW;
 END $function$;
 
@@ -294,6 +310,7 @@ BEGIN
   END IF;
   UPDATE public.guest_supports
      SET provider = _provider, provider_checkout_id = NULLIF(_checkout_id, ''), held_until = _until,
+         need_seen = (SELECT o.monthly_need FROM public.orphans o WHERE o.id = _g.orphan_id),
          route_method = COALESCE(_method, route_method), route_version = COALESCE(_route_version, route_version), updated_at = now()
    WHERE id = _guest AND status = 'pending_payment';
 END $function$;
@@ -351,10 +368,7 @@ BEGIN
   _over := public.request_amount(_s) - public.child_room(_s.orphan_id, ARRAY['u:' || _s.sponsor_id], true);
   IF _over = 'Infinity' OR _over - COALESCE(_s.excess_at_creation, 0) < public.pay_unit(_s) THEN RETURN; END IF;
   UPDATE public.sponsorships SET exceeds_gap = true, excess_at_creation = _over WHERE id = _sponsorship;
-  PERFORM public.notify(_s.sponsor_id, 'other', 'كفالتك أكبر من حاجة الطفل الآن',
-    'نقصت حاجة الطفل الشهرية قبل أن تصل دفعتك، فزادت كفالتك عنها بـ' || public.notice_amount(_over, (SELECT o.currency FROM public.orphans o WHERE o.id = _s.orphan_id))
-      || ' في الشهر. الكفالة جارية كما بدأتها، ولك أن تنهيها من صفحتها متى شئت.',
-    '/sponsorships/' || _sponsorship, 'sponsorship_need_fell', _sponsorship);
+  PERFORM public.need_fell_notice(_sponsorship, _s.sponsor_id, _s.orphan_id, _over);
 END $$;
 
 -- التحويل: يُنتظر ما أعلنه صاحبه أو سجّله مدير، ولو كانت لطلبه صفحةُ بطاقةٍ قبله.
@@ -738,7 +752,7 @@ END $backfill$;
 REVOKE ALL ON FUNCTION public.child_hold_for(text), public.child_holds_most(), public.child_others(uuid, text[], boolean), public.request_amount(public.sponsorships), public.child_room(uuid, text[], boolean),
   public.children_held(), public.pay_unit(public.sponsorships), public.request_fit(public.sponsorships, boolean, numeric),
   public.request_overtaken(public.sponsorships, timestamptz), public.child_hold_until(uuid, uuid, text, text), public.hold_child_place(),
-  public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.transfer_recordable(public.sponsorships),
+  public.guest_overtaken(public.guest_supports), public.request_started(uuid), public.need_fell_notice(uuid, uuid, uuid, numeric), public.transfer_recordable(public.sponsorships),
   public.admin_transfer_recording_withdraw(uuid, text), public.admin_request_end(uuid, text), public.admin_awaiting_transfers(), public.child_offer(uuid, text),
   public.request_door(uuid), public.refused_money(uuid), public.request_state(public.sponsorships), public.my_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_offer(uuid, text) TO anon, authenticated, service_role;
