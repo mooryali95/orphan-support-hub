@@ -246,12 +246,15 @@ function RequestCard({ r }: { r: UnlockRequest }) {
   const [token, setToken] = useState<string | null>(null);
   const forPlatform = r.op === "rowad_update" || r.op === "rowad_delete";
 
-  async function run(fn: () => Promise<{ ok: boolean; error?: string }>, ok: string) {
+  async function run(
+    fn: () => Promise<{ ok: boolean; error?: string; needsOfficer?: boolean }>,
+    ok: string,
+  ) {
     setBusy(true);
     const res = await fn();
     setBusy(false);
     if (!res.ok) return void toast.error(res.error ?? "تعذّر التنفيذ");
-    toast.success(ok);
+    toast.success(res.needsOfficer ? `${ok}، ويبقى أن يوافق مسؤول الحماية` : ok);
     await refresh();
   }
 
@@ -301,6 +304,9 @@ function RequestCard({ r }: { r: UnlockRequest }) {
         <span className="tabular-nums">
           {r.approvals} من {r.quorum} موافقات
         </span>
+        {r.status === "pending" && r.approvals >= r.quorum && (
+          <span>· ينتظر موافقة مسؤول الحماية</span>
+        )}
         {r.mine && <span>· طلبك — لا توافق عليه</span>}
         {r.status === "approved" && r.expires_at && (
           <span className="text-primary">

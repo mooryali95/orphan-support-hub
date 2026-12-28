@@ -158,4 +158,99 @@ BEGIN
 END $$;
 ROLLBACK TO sl;
 
+-- ---------------------------------------------------------------- SL-2
+-- كتابةٌ مباشرة على الجدول بصفة شخص. تعيد «ok» أو نصّ الرفض، ولا تترك أثراً إلا إذا نجحت.
+CREATE FUNCTION pg_temp.direct(_name TEXT, _sql TEXT) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _t TEXT := 'ok'; _n INTEGER;
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.who(_name), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    EXECUTE _sql; GET DIAGNOSTICS _n = ROW_COUNT;
+    IF _n = 0 THEN _t := 'لا صفّ'; END IF;
+  EXCEPTION WHEN OTHERS THEN _t := SQLSTATE || ' ' || SQLERRM; END;
+  RESET ROLE; PERFORM set_config('request.jwt.claims', '', true);
+  RETURN _t;
+END $$;
+CREATE FUNCTION pg_temp.freeze(_code TEXT) RETURNS void LANGUAGE sql AS $$
+  DELETE FROM public.orphan_freezes WHERE orphan_id = pg_temp.child(1);
+  INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by)
+  SELECT pg_temp.child(1), 'سبب', _code, pg_temp.who('officer') WHERE _code IS NOT NULL $$;
+CREATE FUNCTION pg_temp.called(_name TEXT, _call TEXT) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _j JSONB;
+BEGIN _j := pg_temp.as_user(_name, _call); RETURN COALESCE(_j->>'code', _j->>'ok', _j::text);
+EXCEPTION WHEN OTHERS THEN RESET ROLE; PERFORM set_config('request.jwt.claims', '', true); RETURN SQLERRM; END $$;
+CREATE FUNCTION pg_temp.out_sql() RETURNS text LANGUAGE sql AS $$ SELECT format('UPDATE public.orphans SET status = ''archived'', exit_reason = ''other'' WHERE id = %L', pg_temp.child(1)) $$;
+-- يُجرَّب ثم يُتراجع عنه.
+CREATE FUNCTION pg_temp.tried(_name TEXT, _call TEXT, _direct BOOLEAN DEFAULT false) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION USING ERRCODE = 'ZZ001', MESSAGE = CASE WHEN _direct THEN pg_temp.direct(_name, _call) ELSE pg_temp.called(_name, _call) END;
+EXCEPTION WHEN SQLSTATE 'ZZ001' THEN RETURN SQLERRM; END $$;
+
+DO $$
+DECLARE _code TEXT; _locked BOOLEAN; _who TEXT; _seen TEXT; _first JSONB := '{}'; _want TEXT; _c TEXT := format('admin_archive_child(%L, ''other'', NULL)', pg_temp.child(1)); _r UUID;
+BEGIN
+  INSERT INTO public.cc_safeguarding_officers (user_id, granted_by) VALUES (pg_temp.who('officer'), pg_temp.who('decider'));
+  FOREACH _locked IN ARRAY ARRAY[false, true] LOOP
+    IF _locked THEN PERFORM public.lock_orphan(pg_temp.child(1), 'sponsored', NULL); END IF;
+    FOREACH _code IN ARRAY ARRAY[NULL, 'documents', 'review', 'safeguarding'] LOOP
+      PERFORM pg_temp.freeze(_code);
+      -- صاحب الجهة والوليّ: الرفض نفسه جُمّد الملفّ أم لا، بالدالّة وبالجدول.
+      FOREACH _who IN ARRAY ARRAY['owner', 'guardian', 'supervisor', 'stranger'] LOOP
+        _seen := concat_ws(' | ', pg_temp.tried(_who, _c), pg_temp.tried(_who, pg_temp.out_sql(), true),
+          pg_temp.tried(_who, format('admin_request_unlock(%L, ''archive'', ''{"exit_reason":"other"}'', ''سببٌ مكتوبٌ طويل'')', pg_temp.child(1))));
+        _first := jsonb_build_object(_who || _locked, _seen) || _first;
+        PERFORM pg_temp.is(_who || ' وتجميد ' || COALESCE(_code, 'لا شيء'), _seen, _first->>(_who || _locked));
+      END LOOP;
+      -- المدير العادي: المقفول مقفول كما كان، وغير المقفول يحتاج مسؤولاً إن كان الإيقاف له.
+      _want := CASE WHEN _locked THEN 'orphan_locked' WHEN _code IN ('review', 'safeguarding') THEN 'exit_needs_officer' ELSE 'true' END;
+      PERFORM pg_temp.is('مدير، ' || COALESCE(_code, 'لا شيء'), pg_temp.tried('plain', _c), _want);
+      PERFORM pg_temp.is('مدير بالجدول، ' || COALESCE(_code, 'لا شيء'), pg_temp.tried('plain', pg_temp.out_sql(), true), CASE _want WHEN 'true' THEN 'ok' ELSE '42501 ' || _want END);
+      PERFORM pg_temp.is('مسؤول الحماية', pg_temp.tried('officer', _c), CASE WHEN _locked THEN 'orphan_locked' ELSE 'true' END);
+    END LOOP;
+  END LOOP;
+  RAISE NOTICE 'PASS — SL-2: إخراج طفلٍ موقوف يحتاج مسؤول حماية، ومن لا يملك الإخراج يقرأ رفضه المعتاد';
+END $$;
+
+-- بالطلب: موافقتان بلا مسؤول لا تكفيان، ويُسأل ثانيةً لحظة التنفيذ.
+DO $$
+DECLARE _r UUID; _case TEXT; _ask TEXT := format('admin_request_unlock(%L, ''archive'', ''{"exit_reason":"other"}'', ''سببٌ مكتوبٌ طويل'')', pg_temp.child(1));
+BEGIN
+  FOREACH _case IN ARRAY ARRAY['بلا تجميد', 'تجميد وثائق', 'موقوفٌ من قبل', 'جُمّد بعد الاعتماد', 'انتهى تكليف من وافق', 'فكٌّ ثم إخراج'] LOOP
+    BEGIN
+      PERFORM pg_temp.freeze(CASE _case WHEN 'تجميد وثائق' THEN 'documents' END);
+      IF _case IN ('موقوفٌ من قبل', 'انتهى تكليف من وافق', 'فكٌّ ثم إخراج') THEN PERFORM pg_temp.freeze('safeguarding'); END IF;
+      IF _case = 'فكٌّ ثم إخراج' THEN
+        _r := (pg_temp.as_user('plain', format('admin_request_unlock(%L, ''unlock'', ''{}'', ''سببٌ مكتوبٌ طويل'')', pg_temp.child(1)))#>>'{}')::uuid;
+        PERFORM pg_temp.called('approver', format('admin_approve_unlock(%L)', _r)); PERFORM pg_temp.called('decider', format('admin_approve_unlock(%L)', _r));
+        PERFORM pg_temp.is('رُفع القفل', pg_temp.called('plain', format('admin_apply_unlock(%L)', _r)), 'true');
+        PERFORM pg_temp.is(_case, pg_temp.tried('plain', format('admin_archive_child(%L, ''other'', NULL)', pg_temp.child(1))), 'exit_needs_officer');
+        PERFORM pg_temp.is(_case || ' بالمسؤول', pg_temp.tried('officer', format('admin_archive_child(%L, ''other'', NULL)', pg_temp.child(1))), 'true');
+        RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+      END IF;
+      _r := (pg_temp.as_user('plain', _ask)#>>'{}')::uuid;
+      PERFORM pg_temp.called('approver', format('admin_approve_unlock(%L)', _r));
+      PERFORM pg_temp.called(CASE _case WHEN 'انتهى تكليف من وافق' THEN 'officer' ELSE 'decider' END, format('admin_approve_unlock(%L)', _r));
+      IF _case = 'جُمّد بعد الاعتماد' THEN PERFORM pg_temp.freeze('review'); END IF;
+      IF _case = 'انتهى تكليف من وافق' THEN UPDATE public.cc_safeguarding_officers SET revoked_at = now() WHERE user_id = pg_temp.who('officer'); END IF;
+      IF _case IN ('بلا تجميد', 'تجميد وثائق') THEN
+        PERFORM pg_temp.is(_case, pg_temp.called('plain', format('admin_apply_unlock(%L)', _r)), 'true');
+        RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+      END IF;
+      IF _case = 'موقوفٌ من قبل' THEN PERFORM pg_temp.is(_case || ': ينتظر المسؤول', (SELECT status FROM public.unlock_requests WHERE id = _r), 'pending');
+      ELSE PERFORM pg_temp.is(_case, pg_temp.called('plain', format('admin_apply_unlock(%L)', _r)), 'exit_needs_officer'); END IF;
+      PERFORM pg_temp.is(_case || ': الطفل باقٍ', (SELECT status::text FROM public.orphans WHERE id = pg_temp.child(1)), 'approved');
+      IF _case <> 'انتهى تكليف من وافق' THEN
+        PERFORM pg_temp.is(_case || ': وافق المسؤول', pg_temp.called('officer', format('admin_approve_unlock(%L)', _r)), 'true');
+        PERFORM pg_temp.is(_case || ': فيخرج', pg_temp.called('plain', format('admin_apply_unlock(%L)', _r)), 'true');
+        PERFORM pg_temp.is(_case || ': خرج', (SELECT status::text FROM public.orphans WHERE id = pg_temp.child(1)), 'archived');
+      END IF;
+      RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+    EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
+    END;
+  END LOOP;
+  RAISE NOTICE 'PASS — SL-2: موافقةُ المسؤول تُسأل عند الاعتماد ولحظة الخروج، بالطلب وبفكّ القفل قبله';
+END $$;
+ROLLBACK TO sl;
+
 ROLLBACK;

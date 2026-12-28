@@ -255,3 +255,150 @@ BEGIN
   RETURN _n;
 END $function$;
 
+-- ---------------------------------------------------------------------
+-- ٢) طفلٌ على ملفّه إيقافُ مراجعةٍ أو حماية لا يخرج إلا وموافقةُ مسؤول حمايةٍ قائم بين موافقاته.
+-- يُسأل عند الموافقة، ويُسأل ثانيةً لحظة الخروج من أيّ طريق: قد يُجمَّد الملفّ أو يُنهى تكليف المسؤول بعدها.
+-- ولا يُحكم به إلا على من يملك الإخراج أصلاً: صاحب الجهة والوليّ يقرآن رفضهما المعتاد، جُمّد الملفّ أم لا.
+-- ---------------------------------------------------------------------
+CREATE FUNCTION public.exit_needs_officer(_orphan UUID, _approvals UUID[]) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT EXISTS (SELECT 1 FROM public.orphan_freezes z WHERE z.orphan_id = _orphan AND z.reason_code <> 'documents')
+     AND NOT EXISTS (SELECT 1 FROM public.cc_safeguarding_officers o JOIN public.user_roles r ON r.user_id = o.user_id AND r.role = 'admin'
+                      WHERE o.user_id = ANY (_approvals) AND o.revoked_at IS NULL)
+$fn$;
+
+CREATE FUNCTION public.guard_child_exit() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF NOT (public.is_admin() OR public.request_is_service()) THEN RETURN NEW; END IF;
+  -- تجميدٌ يُكتب الآن في معاملةٍ أخرى يُنتظر: لا يخرج الطفل من بين يديه.
+  PERFORM 1 FROM public.orphans WHERE id = OLD.id FOR UPDATE;
+  -- المقفول يخرج بطلبٍ وموافقاته في طلبه، وغيره يخرجه مديرٌ بيده: هو صاحب الموافقة.
+  IF public.exit_needs_officer(OLD.id, CASE WHEN public.unlock_context_allows(OLD.id, 'archive')
+       THEN (SELECT r.approvals FROM public.unlock_requests r WHERE r.id::text = current_setting('kahatayn.unlock', true))
+       ELSE ARRAY[auth.uid()] END) THEN
+    RAISE EXCEPTION 'exit_needs_officer' USING ERRCODE = '42501', HINT = 'الملفّ قيد المراجعة، وخروج الطفل يحتاج موافقة مسؤول الحماية.';
+  END IF;
+  RETURN NEW;
+END $fn$;
+-- بعد `guard_locked_orphan`: المقفول يقول «مقفول» كما كان، جُمّد أم لا.
+CREATE TRIGGER trg_guard_child_exit BEFORE UPDATE OF status ON public.orphans FOR EACH ROW
+  WHEN (NEW.status = 'archived' AND OLD.status IS DISTINCT FROM NEW.status) EXECUTE FUNCTION public.guard_child_exit();
+REVOKE ALL ON FUNCTION public.exit_needs_officer(UUID, UUID[]), public.guard_child_exit() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_approve_unlock(_request uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _r public.unlock_requests; _me UUID := auth.uid(); _wait BOOLEAN;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  IF public.approver_needs_mfa(NULL) THEN RETURN public.mfa_refusal('unlock_approve', NULL, jsonb_build_object('request', _request)); END IF;
+  SELECT * INTO _r FROM public.unlock_requests WHERE id = _request FOR UPDATE;
+  IF _r.id IS NULL OR _r.status <> 'pending' THEN RAISE EXCEPTION 'request_not_pending'; END IF;
+  IF _r.requested_by = _me THEN
+    RETURN public.four_eyes_refusal('unlock_approve', _r.orphan_id, jsonb_build_object('request', _request));
+  END IF;
+  IF _me = ANY (_r.approvals) THEN RAISE EXCEPTION 'already_approved'; END IF;
+  _r.approvals := _r.approvals || _me;
+  -- اكتمل العدد وليس فيهم مسؤول حماية: يبقى الطلب مفتوحاً له.
+  _wait := cardinality(_r.approvals) >= public.unlock_quorum() AND _r.op IN ('archive', 'rowad_delete')
+           AND public.exit_needs_officer(_r.orphan_id, _r.approvals);
+  IF cardinality(_r.approvals) >= public.unlock_quorum() AND NOT _wait THEN
+    UPDATE public.unlock_requests SET approvals = _r.approvals, status = 'approved',
+           approved_at = now(), expires_at = now() + interval '15 minutes'
+     WHERE id = _request;
+  ELSE
+    UPDATE public.unlock_requests SET approvals = _r.approvals WHERE id = _request;
+  END IF;
+  PERFORM public.log_integrity('unlock_approved', _r.orphan_id,
+    jsonb_build_object('request', _request, 'approvals', cardinality(_r.approvals)));
+  RETURN jsonb_build_object('ok', true, 'approvals', cardinality(_r.approvals), 'quorum', public.unlock_quorum())
+         || CASE WHEN _wait THEN jsonb_build_object('needs_officer', true) ELSE '{}'::jsonb END;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.admin_apply_unlock(_request uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _r public.unlock_requests; _before JSONB; _after JSONB; _k TEXT;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  IF public.approver_needs_mfa(NULL) THEN RETURN public.mfa_refusal('unlock_apply', NULL, jsonb_build_object('request', _request)); END IF;
+  SELECT * INTO _r FROM public.unlock_requests WHERE id = _request FOR UPDATE;
+  IF _r.id IS NULL OR _r.status <> 'approved' THEN RAISE EXCEPTION 'request_not_approved'; END IF;
+  IF _r.expires_at <= now() THEN
+    UPDATE public.unlock_requests SET status = 'expired' WHERE id = _request;
+    RETURN jsonb_build_object('ok', false, 'code', 'expired');
+  END IF;
+  -- جُمّد الملفّ بعد الاعتماد أو انتهى تكليف المسؤول الذي وافق: يعود الطلب إلى انتظار مسؤول حماية.
+  IF _r.op = 'archive' AND public.exit_needs_officer(_r.orphan_id, _r.approvals) THEN
+    UPDATE public.unlock_requests SET status = 'pending', approved_at = NULL, expires_at = NULL WHERE id = _request;
+    RETURN jsonb_build_object('ok', false, 'code', 'exit_needs_officer');
+  END IF;
+  IF _r.op NOT IN ('edit', 'archive', 'unlock') THEN RAISE EXCEPTION 'op_applies_in_operating_platform'; END IF;
+
+  SELECT to_jsonb(o) - 'story' - 'photo_url' INTO _before FROM public.orphans o WHERE o.id = _r.orphan_id;
+  PERFORM set_config('kahatayn.unlock', _request::text, true);
+
+  IF _r.op = 'edit' THEN
+    -- القيم تُحوَّل بأنواع أعمدتها عبر سجلٍّ مُعبّأ، لا بنصٍّ يُلصق في الاستعلام.
+    FOR _k IN SELECT jsonb_object_keys(_r.patch) LOOP
+      EXECUTE format('UPDATE public.orphans SET %1$I = (jsonb_populate_record(NULL::public.orphans, $1)).%1$I WHERE id = $2', _k)
+        USING _r.patch, _r.orphan_id;
+    END LOOP;
+  ELSIF _r.op = 'archive' THEN
+    UPDATE public.orphans SET status = 'archived' WHERE id = _r.orphan_id;
+  ELSE
+    DELETE FROM public.orphan_locks WHERE orphan_id = _r.orphan_id;
+  END IF;
+
+  PERFORM set_config('kahatayn.unlock', '', true);
+  UPDATE public.unlock_requests SET status = 'applied', applied_at = now() WHERE id = _request;
+  IF _r.discrepancy_id IS NOT NULL THEN
+    UPDATE public.integrity_discrepancies SET status = 'accepted', decided_by = auth.uid(), decided_at = now()
+     WHERE id = _r.discrepancy_id;
+  END IF;
+  SELECT to_jsonb(o) - 'story' - 'photo_url' INTO _after FROM public.orphans o WHERE o.id = _r.orphan_id;
+  PERFORM public.log_integrity('unlock_applied', _r.orphan_id,
+    jsonb_build_object('request', _request, 'op', _r.op,
+      'changed', (SELECT COALESCE(jsonb_object_agg(k, jsonb_build_object('was', _before->k, 'now', _after->k)), '{}')
+                    FROM jsonb_object_keys(_after) k WHERE _before->k IS DISTINCT FROM _after->k)));
+  RETURN jsonb_build_object('ok', true);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.admin_grant_payload(_request uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _r public.unlock_requests; _o public.orphans; _country TEXT;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  SELECT * INTO _r FROM public.unlock_requests WHERE id = _request FOR UPDATE;
+  IF _r.id IS NULL OR _r.status <> 'approved' OR _r.expires_at <= now() THEN
+    RAISE EXCEPTION 'request_not_approved';
+  END IF;
+  IF _r.op NOT IN ('rowad_update', 'rowad_delete') THEN RAISE EXCEPTION 'op_not_for_operating_platform'; END IF;
+  IF _r.op = 'rowad_delete' AND public.exit_needs_officer(_r.orphan_id, _r.approvals) THEN RAISE EXCEPTION 'exit_needs_officer' USING ERRCODE = '42501'; END IF;
+  SELECT * INTO _o FROM public.orphans WHERE id = _r.orphan_id;
+  IF _o.external_source IS NULL OR _o.external_ref IS NULL THEN RAISE EXCEPTION 'orphan_not_linked'; END IF;
+  SELECT country_code INTO _country FROM public.operating_platforms WHERE key = _o.external_source;
+  UPDATE public.unlock_requests SET status = 'granted', applied_at = now() WHERE id = _request;
+  PERFORM public.log_integrity('grant_issued', _r.orphan_id,
+    jsonb_build_object('request', _request, 'op', _r.op, 'source', _o.external_source), _o.external_source);
+  RETURN jsonb_build_object(
+    'iss', 'kahatayn', 'aud', 'rowad:' || COALESCE(_country, '??'),
+    'sub', 'students/' || _o.external_ref,
+    'op', CASE _r.op WHEN 'rowad_delete' THEN 'delete' ELSE 'update' END,
+    'fields', COALESCE((SELECT jsonb_agg(k) FROM jsonb_object_keys(_r.patch) k), '[]'::jsonb),
+    'request_id', _request, 'approved_by', to_jsonb(_r.approvals),
+    'exp', extract(epoch FROM _r.expires_at)::bigint,
+    'jti', gen_random_uuid());
+END $function$;
+
