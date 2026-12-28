@@ -57,6 +57,7 @@ const { SponsorToday } = await import("./SponsorToday");
 const { ManageSponsorship } = await import("./ManageSponsorship");
 const { SponsorshipChildPage } = await import("./SponsorshipChildPage");
 const { SponsorshipReport } = await import("./SponsorshipReport");
+const { AnnualStatement } = await import("./AnnualStatement");
 const { TransferInstructions } = await import("./TransferInstructions");
 const { CancelForm } = await import("./SponsorshipControls");
 const { PaymentReturnView } = await import("@/components/payment/PaymentReturnView");
@@ -272,6 +273,38 @@ describe("طلبٌ لم يبدأ: الجملة نفسها أينما فتحه، 
         expect(cancel).not.toMatch(NOTHING);
       });
     }
+
+  it("سجلّ التبرّعات لا يعدّ مالاً يعود عطاءً: لا فاتورةَ ولا اسم ولا مجموع", async () => {
+    const paid = month({
+      paid: 100,
+      payment_status: "paid",
+      payments: [
+        {
+          invoice_no: "INV-2026-000007",
+          provider: "manual",
+          provider_payment_id: null,
+          amount: 100,
+          currency: "USD",
+          status: "paid",
+          paid_at: "2026-12-20T00:00:00Z",
+          receipt_url: null,
+        },
+      ],
+    });
+    for (const locale of ["ar", "en"] as const)
+      for (const state of [...CLOSED, null]) {
+        const s = mine(state ?? "ended");
+        const l = ledger(s, [paid], state && REQUESTS[state]);
+        const t = await text(
+          createElement(AnnualStatement, { year: 2026, backTo: "/", yearHref: () => "/" }),
+          s,
+          locale,
+          (qc) => qc.setQueryData(["ledger", ID], { ok: true, ledger: l }),
+        );
+        expect(/INV-2026-000007/.test(t), `${state} ${locale}`).toBe(state === null);
+        expect(/سلمى/.test(t), `${state} ${locale}`).toBe(state === null);
+      }
+  });
 
   // قائمة الكفالات بجانب السجلّ قراءةٌ ثانية: قد لا تصل، وقد تسبقه أو يسبقها.
   it("صفحة الكفالة: الجملة والزرّ من حالٍ واحدة، ولو غابت القائمة أو كانت أقدم", async () => {
