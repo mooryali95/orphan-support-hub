@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { FxNote } from "@/components/sponsorship/PayCurrency";
 import { DedicationLine } from "@/components/support/DedicationLine";
+import { MuralImage, registerFor } from "@/components/brand/MuralImage";
+import { Name } from "@/components/kit/Name";
 import { Button } from "@/components/ui/button";
 import { formatMoneyExact } from "@/lib/currency";
 import { formatMoney } from "@/lib/format";
@@ -52,6 +54,7 @@ const COPY = defineCopy("routes/try.pay", {
   ar: {
     ...COPY_HEAD.ar,
     noChild: "لم يُختر طفلٌ بعد.",
+    noChildHint: "اختر طفلاً من لوحة الانتظار أوّلاً، ثم حدّد المبلغ، وتعود إلى هنا لتُكمل.",
     startTrial: "ابدأ التجربة",
     title: "ملخّص عطائك",
     child: "الطفل",
@@ -74,6 +77,7 @@ const COPY = defineCopy("routes/try.pay", {
   en: {
     ...COPY_HEAD.en,
     noChild: "No child has been chosen yet.",
+    noChildHint: "Choose a child from the waiting board first, set the amount, then finish here.",
     startTrial: "Start the trial",
     title: "Your gift summary",
     child: "Child",
@@ -121,13 +125,11 @@ function TryPay() {
   if (!child)
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 text-center">
-        <h1 className="text-lg font-bold">{c.noChild}</h1>
-        <Link
-          to="/try"
-          className="mt-4 inline-flex min-h-11 items-center font-bold text-primary hover:underline"
-        >
-          {c.startTrial}
-        </Link>
+        <h1 className="text-title font-bold text-balance">{c.noChild}</h1>
+        <p className="mt-2 text-small text-muted-foreground text-pretty">{c.noChildHint}</p>
+        <Button asChild size="lg" className="mt-5 min-h-11 w-full sm:w-auto">
+          <Link to="/try">{c.startTrial}</Link>
+        </Button>
       </div>
     );
 
@@ -179,6 +181,21 @@ function TryPay() {
       </Link>
       <section className="try-rise h-fit rounded-2xl border border-border bg-card p-6 md:p-7">
         <h1 className="font-sans text-xl font-bold">{c.title}</h1>
+        {/* who the gift is for, seen at a glance before the figures */}
+        <div className="mt-4 flex items-center gap-3 rounded-xl bg-secondary/60 p-3">
+          <MuralImage
+            photoUrl={null}
+            displayName={child.name}
+            register={registerFor("", 0)}
+            className="size-14 shrink-0 rounded-xl bg-secondary"
+          />
+          <p className="min-w-0">
+            <Name className="block text-title font-bold">{child.name}</Name>
+            <span className="block text-small text-muted-foreground">
+              {cadence === "monthly" ? c.monthlyKind : c.oneTimeKind}
+            </span>
+          </p>
+        </div>
         <dl className="mt-5 space-y-3.5 text-sm">
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">{c.child}</dt>

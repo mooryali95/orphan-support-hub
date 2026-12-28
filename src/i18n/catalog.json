@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9184,
+ "count": 9210,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -28640,6 +28640,188 @@
    "kind": "text",
    "hash": "6755612e8a39",
    "file": "src/components/impact/MilestonesCard.tsx"
+  },
+  "components/impact/MonthNow.details": {
+   "en": "Details",
+   "ar": "التفاصيل",
+   "kind": "text",
+   "hash": "472d6e4b89ab",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.label": {
+   "en": "Latest month",
+   "ar": "حال آخر شهر",
+   "kind": "text",
+   "hash": "de85d31c9761",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.many": {
+   "en": "Delivered with a document: {0} of {1}",
+   "ar": "وصل بمستند: {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "1717a4a8a768",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.manySub": {
+   "en": "The latest recorded month of each child in your care.",
+   "ar": "آخر شهرٍ مقيَّد لكلّ طفل في رعايتك.",
+   "kind": "text",
+   "hash": "711142fe3208",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.delivered": {
+   "en": "{0} arrived with a delivery document",
+   "ar": "وصلت كفالة {0} بمستند تسليم",
+   "kind": "template",
+   "params": 1,
+   "hash": "6af072de5645",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.issue": {
+   "en": "{0} could not be collected",
+   "ar": "تعذّر تحصيل كفالة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "e28a6de33b77",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.paid": {
+   "en": "{0} is paid",
+   "ar": "دُفعت كفالة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "01ce713cccf4",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.refunded": {
+   "en": "Your {0} payment was refunded",
+   "ar": "رُدّت إليك دفعة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "0f8cf08b6808",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.sent": {
+   "en": "{0} is on its way",
+   "ar": "كفالة {0} في الطريق",
+   "kind": "template",
+   "params": 1,
+   "hash": "71164f3e6b17",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.starting": {
+   "en": "Your sponsorship has begun",
+   "ar": "بدأت كفالتك",
+   "kind": "text",
+   "hash": "3af0c7cdf2c8",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.delivered": {
+   "en": "The delivery document was recorded on {0}.",
+   "ar": "سُجّل مستند التسليم في {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "a479528f671b",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.deliveredPlain": {
+   "en": "The delivery document is kept by the administration.",
+   "ar": "مستند التسليم محفوظٌ لدى الإدارة.",
+   "kind": "text",
+   "hash": "bff9ca5bd8e8",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.issue": {
+   "en": "The action needed is on this page.",
+   "ar": "تجد الإجراء المطلوب في هذه الصفحة.",
+   "kind": "text",
+   "hash": "cf6d9de1250f",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.paid": {
+   "en": "No transfer is recorded yet.",
+   "ar": "لم يُسجَّل تحويلها بعد.",
+   "kind": "text",
+   "hash": "6b7bb5d54ad7",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.paidUntold": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.refunded": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.sent": {
+   "en": "Sent to the field organization; the delivery document is awaited.",
+   "ar": "حُوِّلت إلى الجهة الميدانية، وننتظر مستند التسليم.",
+   "kind": "text",
+   "hash": "2abdf6d9ec14",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.starting": {
+   "en": "The first paid month is here once recorded.",
+   "ar": "أوّل شهرٍ مدفوع يكون هنا بعد تسجيله.",
+   "kind": "text",
+   "hash": "1d4cbd2aaa55",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.to": {
+   "en": "for",
+   "ar": "إلى",
+   "kind": "text",
+   "hash": "211a142e5007",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.delivered": {
+   "en": "Delivered",
+   "ar": "وصل",
+   "kind": "text",
+   "hash": "9e36f66e7b20",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.issue": {
+   "en": "Not collected",
+   "ar": "تعذّر التحصيل",
+   "kind": "text",
+   "hash": "d510b3deb80a",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.paid": {
+   "en": "Paid",
+   "ar": "دُفع",
+   "kind": "text",
+   "hash": "4c5c783156d4",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.refunded": {
+   "en": "Refunded",
+   "ar": "رُدّت",
+   "kind": "text",
+   "hash": "2e85d21ac6a4",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.sent": {
+   "en": "Sent",
+   "ar": "حُوِّل",
+   "kind": "text",
+   "hash": "ae382829635f",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.starting": {
+   "en": "Begun",
+   "ar": "بدأت",
+   "kind": "text",
+   "hash": "3f89a3acba0c",
+   "file": "src/components/impact/MonthNow.tsx"
   },
   "components/impact/MyChildrenNow.all": {
    "en": "All",
@@ -61190,6 +61372,13 @@
    "ar": "لم يُختر طفلٌ بعد.",
    "kind": "text",
    "hash": "58d81fb7c9eb",
+   "file": "src/routes/try.pay.tsx"
+  },
+  "routes/try.pay.noChildHint": {
+   "en": "Choose a child from the waiting board first, set the amount, then finish here.",
+   "ar": "اختر طفلاً من لوحة الانتظار أوّلاً، ثم حدّد المبلغ، وتعود إلى هنا لتُكمل.",
+   "kind": "text",
+   "hash": "e74794bee672",
    "file": "src/routes/try.pay.tsx"
   },
   "routes/try.pay.once": {

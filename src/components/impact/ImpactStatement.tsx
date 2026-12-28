@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from "react";
 
 import { StrokeRule } from "@/components/brand/StrokeMotif";
 import { StatTile } from "@/components/kit/StatTile";
+import { MonthNow } from "@/components/impact/MonthNow";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { useNow } from "@/hooks/useHydrated";
@@ -149,13 +150,13 @@ export function ImpactStatement({
   const started = list.filter((s) => s.orphan && s.status !== "pending_payment");
   const ledgers = useLedgers(started.map((s) => s.id));
   const loading = ledgers.some((q) => q.isLoading);
-  const { totals, told } = useMemo(
+  const { rows, totals, told } = useMemo(
     () => {
       const rows = ledgers.flatMap((q) =>
         q.data?.ledger ? evidenceFromLedger(q.data.ledger) : [],
       );
       // a zero in «أشهر وصلت» would be news we do not have where transfers are not told
-      return { totals: evidenceTotals(rows), told: rows.some((r) => r.told !== false) };
+      return { rows, totals: evidenceTotals(rows), told: rows.some((r) => r.told !== false) };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ledgers.map((q) => q.dataUpdatedAt).join()],
@@ -202,6 +203,8 @@ export function ImpactStatement({
           {nowMonth ? c.eyebrow(monthLabel(nowMonth, locale)) : c.eyebrowPlain}
         </p>
         {title && <h1 className="mt-2 text-h1 font-bold text-balance">{title}</h1>}
+        {/* the sponsor's first question, answered before any figure: did this month arrive? */}
+        <MonthNow list={started} rows={rows} loading={loading} className="mt-4" />
         {started.length > 0 && (
           <p className="mt-3 max-w-[62ch] text-body text-muted-foreground text-pretty">
             {summary.map((part, i) => (

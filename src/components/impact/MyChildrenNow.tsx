@@ -573,208 +573,234 @@ export function MyChildrenNow({
             : c.leadUntold}
       </p>
 
-      <ul
-        className={cn("mt-4 grid gap-3", !single && "sm:grid-cols-2 lg:grid-cols-3")}
-        data-single={single || undefined}
+      {/* wide screens: the children and their kinds on one side, «سجلّ الأثر» beside them as a
+          panel that stays in view; phones and tablets keep the one column and the same order */}
+      <div
+        data-impact-columns={started.length > 0 || undefined}
+        className={cn(
+          "mt-4",
+          started.length > 0 &&
+            "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,23rem)] lg:items-start lg:gap-6",
+        )}
       >
-        {shown.slice(0, all ? shown.length : HERO_CHILDREN).map((s, i) => {
-          const o = s.orphan!;
-          return (
-            <li
-              key={s.id}
-              className="reveal flex flex-col"
-              style={{ animationDelay: `${i * 60}ms` }}
-            >
-              <Link
-                {...journeyLink(s.id, demo)}
-                className={cn(
-                  surface,
-                  "group flex flex-1 flex-col gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
-                  single && "sm:flex-row sm:items-start sm:gap-5",
-                )}
-              >
-                <span className="flex items-start gap-3 sm:contents">
-                  <MuralImage
-                    photoUrl={null}
-                    displayName={o.display_name}
-                    register={registerFor("", fundingPercent(o.monthly_need, o.funded_monthly))}
+        <div className="min-w-0">
+          <ul
+            className={cn(
+              "grid gap-3",
+              !single && "sm:grid-cols-2",
+              !single && started.length === 0 && "lg:grid-cols-3",
+            )}
+            data-single={single || undefined}
+          >
+            {shown.slice(0, all ? shown.length : HERO_CHILDREN).map((s, i) => {
+              const o = s.orphan!;
+              return (
+                <li
+                  key={s.id}
+                  className="reveal flex flex-col"
+                  style={{ animationDelay: `${i * 60}ms` }}
+                >
+                  <Link
+                    {...journeyLink(s.id, demo)}
                     className={cn(
-                      "size-16 shrink-0 rounded-xl bg-secondary",
-                      single && "sm:size-24",
+                      surface,
+                      "group flex flex-1 flex-col gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
+                      single && "sm:flex-row sm:items-start sm:gap-5",
                     )}
-                  />
-                  <span className="min-w-0 flex-1 sm:hidden">{childHead(s)}</span>
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-3">
-                  <span className="max-sm:hidden">{childHead(s)}</span>
-                  {loading && s.status === "active" ? (
-                    <Skeleton className="h-10 w-full" />
-                  ) : (
-                    <span
-                      data-month-state={arrived(s) ? "delivered" : undefined}
-                      className={cn(
-                        "flex items-start gap-2 rounded-xl px-3 py-2 text-small text-pretty empty:hidden",
-                        arrived(s) ? "bg-shore-thrive/10 font-semibold" : "bg-secondary/60",
-                      )}
-                    >
-                      {pausedOpenly(s) ? (
-                        <Suspense fallback={null}>
-                          <ChargeStopLine sponsorshipId={s.id} />
-                        </Suspense>
+                  >
+                    <span className="flex items-start gap-3 sm:contents">
+                      <MuralImage
+                        photoUrl={null}
+                        displayName={o.display_name}
+                        register={registerFor("", fundingPercent(o.monthly_need, o.funded_monthly))}
+                        className={cn(
+                          "size-16 shrink-0 rounded-xl bg-secondary",
+                          single && "sm:size-24",
+                        )}
+                      />
+                      <span className="min-w-0 flex-1 sm:hidden">{childHead(s)}</span>
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-3">
+                      <span className="max-sm:hidden">{childHead(s)}</span>
+                      {loading && s.status === "active" ? (
+                        <Skeleton className="h-10 w-full" />
                       ) : (
-                        <>
-                          {arrived(s) && (
-                            <CircleCheck
-                              className="mt-0.5 size-4 shrink-0 text-shore-thrive"
-                              strokeWidth={2}
-                              aria-hidden="true"
-                            />
+                        <span
+                          data-month-state={arrived(s) ? "delivered" : undefined}
+                          className={cn(
+                            "flex items-start gap-2 rounded-xl px-3 py-2 text-small text-pretty empty:hidden",
+                            arrived(s) ? "bg-shore-thrive/10 font-semibold" : "bg-secondary/60",
                           )}
-                          <span className="min-w-0">{sentence(s)}</span>
-                        </>
+                        >
+                          {pausedOpenly(s) ? (
+                            <Suspense fallback={null}>
+                              <ChargeStopLine sponsorshipId={s.id} />
+                            </Suspense>
+                          ) : (
+                            <>
+                              {arrived(s) && (
+                                <CircleCheck
+                                  className="mt-0.5 size-4 shrink-0 text-shore-thrive"
+                                  strokeWidth={2}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span className="min-w-0">{sentence(s)}</span>
+                            </>
+                          )}
+                        </span>
                       )}
-                    </span>
-                  )}
-                  {s.status === "active" && toldOf(s.id) && (
-                    <StepChain
-                      label={c.stepsLabel}
-                      steps={stepsOf(s)}
-                      status={{ done: c.done, notYet: c.notYet, scheduled: c.scheduled }}
-                    />
-                  )}
-                  {!loading && s.status === "active" && toldOf(s.id) && yearOf(s).length > 1 && (
-                    <MonthStrip
-                      months={yearOf(s)}
-                      label={c.strip(
-                        yearOf(s).filter((m) => m.reached === 3 && !m.issue).length,
-                        yearOf(s).length,
+                      {s.status === "active" && toldOf(s.id) && (
+                        <StepChain
+                          label={c.stepsLabel}
+                          steps={stepsOf(s)}
+                          status={{ done: c.done, notYet: c.notYet, scheduled: c.scheduled }}
+                        />
                       )}
-                    />
-                  )}
-                  <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 text-small font-semibold text-primary">
-                    <Name>{c.open(o.display_name)}</Name>
-                    <span className="transition-transform duration-200 group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 motion-reduce:transform-none">
-                      {Arrow}
+                      {!loading &&
+                        s.status === "active" &&
+                        toldOf(s.id) &&
+                        yearOf(s).length > 1 && (
+                          <MonthStrip
+                            months={yearOf(s)}
+                            label={c.strip(
+                              yearOf(s).filter((m) => m.reached === 3 && !m.issue).length,
+                              yearOf(s).length,
+                            )}
+                          />
+                        )}
+                      <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 text-small font-semibold text-primary">
+                        <Name>{c.open(o.display_name)}</Name>
+                        <span className="transition-transform duration-200 group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 motion-reduce:transform-none">
+                          {Arrow}
+                        </span>
+                      </span>
                     </span>
-                  </span>
-                </span>
-              </Link>
-              {below?.(o.id, s.id)}
-            </li>
-          );
-        })}
-      </ul>
-      {shown.length > HERO_CHILDREN && !all && (
-        <p className="mt-2 text-small text-muted-foreground">
-          <button
-            type="button"
-            onClick={() => setAll(true)}
-            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {c.more(shown.length - HERO_CHILDREN)}
-          </button>
-        </p>
-      )}
-      {kindCards && <div className="mt-3">{kindCards}</div>}
-
-      {/* «كوكبة أثرك»: بين بطاقات الأنواع و«سجلّ الأثر» الذي هو بديلها النصّي */}
-      {started.length > 0 && !loading && (
-        // below the kind cards: the constellation's chunk loads near the viewport (page budget)
-        <NearView className="min-h-80">
-          <ConstellationSlot
-            className="mt-6"
-            ledgers={ledgers.flatMap((q) => (q.data?.ledger ? [q.data.ledger] : []))}
-            qualification={support?.qualification ?? []}
-            inKind={support?.inKind ?? []}
-            sample={sample}
-            fresh={freshStarIds(rows, loading ? null : before)}
-          />
-        </NearView>
-      )}
-
-      {started.length > 0 && (
-        <section
-          aria-labelledby="impact-record"
-          className={cn(surface, "reveal mt-6 p-4 sm:p-5")}
-          style={{ animationDelay: "120ms" }}
-        >
-          <h3 id="impact-record" className="text-h3 font-bold">
-            {c.latestTitle}
-          </h3>
-          {filtering && (
-            <KindSwitch
-              className="mt-3"
-              label={c.filter}
-              controls="impact-record-list"
-              value={filter}
-              onChange={setFilter}
-              chips={[
-                { key: "all" as KindFilter, label: c.all, count: merged.length },
-                ...IMPACT_KINDS.filter((k) => counts[k] > 0).map((k) => ({
-                  key: k as KindFilter,
-                  label: c.kind[k],
-                  count: counts[k],
-                })),
-              ]}
-            />
-          )}
-          <PanelState
-            pending={loading}
-            failed={failed}
-            onRetry={retry}
-            empty={record.length === 0}
-            emptyTitle={c.latestEmpty}
-            shape="rows"
-            count={3}
-          >
-            <p role="status" className="mt-1 text-small text-muted-foreground">
-              {!before ? c.firstVisit : freshCount > 0 ? c.freshCount(freshCount) : c.nothingNew}
+                  </Link>
+                  {below?.(o.id, s.id)}
+                </li>
+              );
+            })}
+          </ul>
+          {shown.length > HERO_CHILDREN && !all && (
+            <p className="mt-2 text-small text-muted-foreground">
+              <button
+                type="button"
+                onClick={() => setAll(true)}
+                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {c.more(shown.length - HERO_CHILDREN)}
+              </button>
             </p>
-            <div id="impact-record-list" className="mt-3 space-y-4">
-              {groups.map((g) => (
-                <div key={g.month}>
-                  <h4 className="text-small font-bold text-muted-foreground">
-                    <time dateTime={g.month}>
-                      <bdi>{month(g.month)}</bdi>
-                    </time>
-                  </h4>
-                  <ol className="mt-1 divide-y divide-border">
-                    {g.rows.map((x) => (x.kind === "sponsorship" ? recordItem(x) : supportItem(x)))}
-                  </ol>
-                </div>
-              ))}
-            </div>
-            {hiddenKinds.length > 0 && (
-              <ul className="mt-3 flex flex-wrap gap-2" data-record-more>
-                {hiddenKinds.map((k) => (
-                  <li key={k}>
-                    <button
-                      type="button"
-                      data-record-more-kind={k}
-                      aria-controls="impact-record-list"
-                      onClick={() => setFilter(k)}
-                      className="min-h-11 rounded-full border border-border px-3 text-small font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {c.showKind(c.kind[k], picked.hidden[k])}
-                    </button>
-                  </li>
+          )}
+          {kindCards && <div className="mt-3">{kindCards}</div>}
+
+          {/* «كوكبة أثرك»: بين بطاقات الأنواع و«سجلّ الأثر» الذي هو بديلها النصّي */}
+          {started.length > 0 && !loading && (
+            // below the kind cards: the constellation's chunk loads near the viewport (page budget)
+            <NearView className="min-h-80">
+              <ConstellationSlot
+                className="mt-6"
+                ledgers={ledgers.flatMap((q) => (q.data?.ledger ? [q.data.ledger] : []))}
+                qualification={support?.qualification ?? []}
+                inKind={support?.inKind ?? []}
+                sample={sample}
+                fresh={freshStarIds(rows, loading ? null : before)}
+              />
+            </NearView>
+          )}
+        </div>
+
+        {started.length > 0 && (
+          <section
+            aria-labelledby="impact-record"
+            data-impact-record
+            className={cn(
+              surface,
+              "reveal mt-6 p-4 sm:p-5 lg:sticky lg:top-[calc(var(--header-h,0px)+4.5rem)] lg:mt-0 lg:max-h-[calc(100dvh-var(--header-h,0px)-6rem)] lg:overflow-y-auto lg:overscroll-contain",
+            )}
+            style={{ animationDelay: "120ms" }}
+          >
+            <h3 id="impact-record" className="text-h3 font-bold">
+              {c.latestTitle}
+            </h3>
+            {filtering && (
+              <KindSwitch
+                className="mt-3"
+                label={c.filter}
+                controls="impact-record-list"
+                value={filter}
+                onChange={setFilter}
+                chips={[
+                  { key: "all" as KindFilter, label: c.all, count: merged.length },
+                  ...IMPACT_KINDS.filter((k) => counts[k] > 0).map((k) => ({
+                    key: k as KindFilter,
+                    label: c.kind[k],
+                    count: counts[k],
+                  })),
+                ]}
+              />
+            )}
+            <PanelState
+              pending={loading}
+              failed={failed}
+              onRetry={retry}
+              empty={record.length === 0}
+              emptyTitle={c.latestEmpty}
+              shape="rows"
+              count={3}
+            >
+              <p role="status" className="mt-1 text-small text-muted-foreground">
+                {!before ? c.firstVisit : freshCount > 0 ? c.freshCount(freshCount) : c.nothingNew}
+              </p>
+              <div id="impact-record-list" className="mt-3 space-y-4">
+                {groups.map((g) => (
+                  <div key={g.month}>
+                    <h4 className="text-small font-bold text-muted-foreground">
+                      <time dateTime={g.month}>
+                        <bdi>{month(g.month)}</bdi>
+                      </time>
+                    </h4>
+                    <ol className="mt-1 divide-y divide-border">
+                      {g.rows.map((x) =>
+                        x.kind === "sponsorship" ? recordItem(x) : supportItem(x),
+                      )}
+                    </ol>
+                  </div>
                 ))}
-              </ul>
-            )}
-          </PanelState>
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            {fullId && (
-              <Link {...journeyLink(fullId, demo)} className={cn(ghost, "max-sm:w-full")}>
-                {c.full}
-                {Arrow}
+              </div>
+              {hiddenKinds.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-2" data-record-more>
+                  {hiddenKinds.map((k) => (
+                    <li key={k}>
+                      <button
+                        type="button"
+                        data-record-more-kind={k}
+                        aria-controls="impact-record-list"
+                        onClick={() => setFilter(k)}
+                        className="min-h-11 rounded-full border border-border px-3 text-small font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {c.showKind(c.kind[k], picked.hidden[k])}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PanelState>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              {fullId && (
+                <Link {...journeyLink(fullId, demo)} className={cn(ghost, "max-sm:w-full")}>
+                  {c.full}
+                  {Arrow}
+                </Link>
+              )}
+              <Link {...statementLink(demo)} className={cn(ghost, "max-sm:w-full")}>
+                {c.statement}
               </Link>
-            )}
-            <Link {...statementLink(demo)} className={cn(ghost, "max-sm:w-full")}>
-              {c.statement}
-            </Link>
-          </div>
-        </section>
-      )}
+            </div>
+          </section>
+        )}
+      </div>
     </section>
   );
 
