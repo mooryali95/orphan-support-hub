@@ -110,8 +110,10 @@ BEGIN
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — كفالةٌ أُدرجت لملفٍّ مجمَّد'; END IF;
   _r := public.admin_golden_import('wamy', 'SN', NULL,
     '[{"external_ref":"sp2-1","observed_at":"2026-11-03T00:00:00Z","fields":{"gender":"female"}}]'::jsonb);
-  IF (_r->>'observed')::int <> 0 OR _r->'skipped'->0->>'reason' IS DISTINCT FROM 'orphan_frozen' THEN
-    RAISE EXCEPTION 'FAIL — الرفع كتب في ملفٍّ مجمَّد: %', _r;
+  -- يُحفظ ما وصل ولا يبلغ الملف، والمدير يُقال له (20261230430000)؛ وجواب غيره في silence-verification.
+  IF (_r->>'observed')::int <> 1 OR (_r->>'held')::int IS DISTINCT FROM 1 OR (SELECT gender FROM public.orphans WHERE id = _o) = 'female'
+     OR EXISTS (SELECT 1 FROM public.data_conflicts WHERE orphan_id = _o AND status = 'open') THEN
+    RAISE EXCEPTION 'FAIL — الرفع بلغ ملفّاً مجمَّداً: %', _r;
   END IF;
   _ok := false;
   BEGIN
@@ -134,6 +136,10 @@ BEGIN
     RAISE EXCEPTION 'FAIL — مسؤول الحماية لا يقرأ سبب التجميد';
   END IF;
   _r := public.admin_orphan_unfreeze(_o);
+  -- وما وصل وهو مجمَّد يُقيَّم الآن: تغييرٌ حرج يقف في التعارضات، فإذا حُسم عاد الملف.
+  UPDATE public.data_conflicts SET status = 'dismissed', resolution = 'kept', resolved_at = now()
+   WHERE orphan_id = _o AND field = 'gender' AND kind = 'critical_change' AND status = 'open';
+  IF NOT FOUND THEN RAISE EXCEPTION 'FAIL — ما وصل والملفّ مجمَّد ضاع بعد الرفع'; END IF;
   IF NOT (_r->>'ok')::boolean OR NOT public.golden_accepts_new_support(_o) THEN
     RAISE EXCEPTION 'FAIL — رفع التجميد لم يُعد الملف';
   END IF;

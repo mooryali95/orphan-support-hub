@@ -58,6 +58,7 @@ export function UploadCard({ row }: { row: CountryHealth }) {
     onSuccess: (res) => {
       if (!res.ok) return void toast.error(err(res.error));
       toast.success(c.result(res.data.observed, res.data.unlinked, res.data.skipped_count));
+      if (res.data.held) toast.info(c.held(res.data.held));
       setText("");
       setFileName("");
       if (fileInput.current) fileInput.current.value = "";

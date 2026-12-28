@@ -472,3 +472,180 @@ GRANT EXECUTE ON FUNCTION public.integrity_row_hash(TEXT, TIMESTAMPTZ, UUID, TEX
 REVOKE SELECT ON public.integrity_log FROM authenticated;
 GRANT SELECT (id, at, actor, kind, orphan_id, source, detail) ON public.integrity_log TO authenticated;
 
+-- ---------------------------------------------------------------------
+-- ٤) لا يُقال لمفتاحٍ خارجي إن ملفّاً مجمَّد: يُجاب كأيّ سجلّ، وما وصل يُحفظ في ملاحظات المصدر ولا يبلغ الملف
+-- (golden_evaluate يقف عند التجميد)، ويُقيَّم حين يُرفع التجميد. والمدير وحده يُقال له كم ملفّاً ينتظر.
+-- وعددُ التعارضات المفتوحة لا يخرج لمفتاح: تغييرٌ حرج لم يزده كان جواباً بأن الملف مجمَّد.
+-- ---------------------------------------------------------------------
+DROP TRIGGER IF EXISTS trg_frozen_field_obs ON public.orphan_field_observations;
+
+CREATE OR REPLACE FUNCTION public.golden_ingest_core(_role text, _source text, _country text, _records jsonb, _actor uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  _cfg public.country_data_sources; _r JSONB; _ref TEXT; _at TIMESTAMPTZ; _fields JSONB;
+  _orphan UUID; _k TEXT; _v JSONB; _fa public.field_authority; _prev TIMESTAMPTZ;
+  _observed INTEGER := 0; _unlinked INTEGER := 0; _skipped JSONB := '[]'::jsonb; _i INTEGER := -1;
+  _touched TEXT[]; _held TEXT[] := '{}';
+BEGIN
+  -- من رفع الدفعة: يُقرأ في الملاحظة والتنبيه، فيُمنع أن يعتمد الشخص نفسه ما رفعه.
+  PERFORM set_config('golden.actor', COALESCE(_actor::text, ''), true);
+  IF _role NOT IN ('wamy', 'office') THEN RETURN jsonb_build_object('ok', false, 'code', 'role_unknown'); END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.countries WHERE code = _country) THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'country_unknown');
+  END IF;
+  IF jsonb_typeof(_records) <> 'array' OR jsonb_array_length(_records) = 0 OR jsonb_array_length(_records) > 2000 THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'rows_invalid');
+  END IF;
+  IF _role = 'wamy' THEN
+    _source := 'wamy';
+  ELSE
+    SELECT * INTO _cfg FROM public.country_data_sources WHERE country_code = _country;
+    IF _cfg.office_mode IS NULL OR _cfg.office_mode = 'none' OR _cfg.office_source IS DISTINCT FROM _source THEN
+      RETURN jsonb_build_object('ok', false, 'code', 'office_source_inactive');
+    END IF;
+  END IF;
+
+  FOR _r IN SELECT * FROM jsonb_array_elements(_records) LOOP
+    _i := _i + 1;
+    _ref := NULLIF(btrim(COALESCE(_r->>'external_ref', '')), '');
+    _fields := _r->'fields';
+    IF jsonb_typeof(_r) <> 'object' OR _ref IS NULL OR length(_ref) > 120 OR jsonb_typeof(_fields) IS DISTINCT FROM 'object' THEN
+      _skipped := _skipped || jsonb_build_object('index', _i, 'ref', _ref, 'reason', 'record_invalid');
+      CONTINUE;
+    END IF;
+    BEGIN
+      _at := COALESCE(NULLIF(_r->>'observed_at', '')::timestamptz, now());
+    EXCEPTION WHEN others THEN
+      _skipped := _skipped || jsonb_build_object('index', _i, 'ref', _ref, 'reason', 'observed_at_invalid');
+      CONTINUE;
+    END;
+    IF _at > now() + interval '1 day' THEN
+      _skipped := _skipped || jsonb_build_object('index', _i, 'ref', _ref, 'reason', 'observed_at_future');
+      CONTINUE;
+    END IF;
+
+    SELECT orphan_id INTO _orphan FROM public.orphan_source_links WHERE source = _source AND external_ref = _ref;
+    IF _orphan IS NULL THEN
+      INSERT INTO public.source_link_queue AS q (role, source, external_ref, country_code, record, candidates)
+      VALUES (_role, _source, _ref, _country, _r, public.golden_link_candidates(_source, _country, _fields))
+      ON CONFLICT (source, external_ref) DO UPDATE SET record = EXCLUDED.record,
+        candidates = EXCLUDED.candidates, country_code = EXCLUDED.country_code, updated_at = now()
+        WHERE q.status = 'pending';
+      _unlinked := _unlinked + 1;
+      CONTINUE;
+    END IF;
+    IF (SELECT country_code FROM public.orphans WHERE id = _orphan) IS DISTINCT FROM _country
+       AND NOT (_fields ? 'country') THEN
+      _skipped := _skipped || jsonb_build_object('index', _i, 'ref', _ref, 'reason', 'country_mismatch');
+      CONTINUE;
+    END IF;
+
+    IF public.orphan_frozen(_orphan) THEN
+      _held := _held || _ref;
+    END IF;
+
+    _touched := '{}';
+    FOR _k, _v IN SELECT * FROM jsonb_each(_fields) LOOP
+      SELECT * INTO _fa FROM public.field_authority WHERE field = _k;
+      IF _fa.field IS NULL THEN
+        _skipped := _skipped || jsonb_build_object('index', _i, 'ref', _ref, 'field', _k, 'reason', 'field_unknown');
+        CONTINUE;
+      END IF;
+      IF _fa.owner = 'platform' OR (_fa.owner <> _role AND _fa.verifier IS DISTINCT FROM _role) THEN
+        _skipped := _skipped || jsonb_build_object('index', _i, 'ref', _ref, 'field', _k, 'reason', 'field_not_from_source');
+        CONTINUE;
+      END IF;
+      _v := public.golden_normalize(_k, _v);
+      IF _v IS NULL THEN CONTINUE; END IF;  -- الغياب ليس حذفاً
+      IF NOT public.golden_valid(_k, _v) THEN
+        _skipped := _skipped || jsonb_build_object('index', _i, 'ref', _ref, 'field', _k, 'reason', 'value_invalid');
+        CONTINUE;
+      END IF;
+      SELECT observed_at INTO _prev FROM public.orphan_field_observations
+       WHERE orphan_id = _orphan AND field = _k AND role = _role;
+      IF _prev IS NOT NULL AND _at < _prev THEN
+        _skipped := _skipped || jsonb_build_object('index', _i, 'ref', _ref, 'field', _k, 'reason', 'older_than_known');
+        CONTINUE;
+      END IF;
+      INSERT INTO public.orphan_field_observations AS f (orphan_id, field, role, source, value, observed_at, received_at, received_by)
+      VALUES (_orphan, _k, _role, _source, _v, _at, now(), _actor)
+      ON CONFLICT (orphan_id, field, role) DO UPDATE SET source = EXCLUDED.source, value = EXCLUDED.value,
+        observed_at = EXCLUDED.observed_at, received_at = now(), received_by = EXCLUDED.received_by;
+      _observed := _observed + 1;
+      _touched := _touched || _k;
+    END LOOP;
+    -- الدولة أوّلاً: تحدّد وضع المكتب الذي تُقيَّم به بقية الحقول.
+    IF 'country' = ANY(_touched) THEN PERFORM public.golden_evaluate(_orphan, 'country'); END IF;
+    FOREACH _k IN ARRAY _touched LOOP
+      IF _k <> 'country' THEN PERFORM public.golden_evaluate(_orphan, _k); END IF;
+    END LOOP;
+  END LOOP;
+
+  INSERT INTO public.audit_log (actor_id, action, entity, entity_id, meta)
+  VALUES (_actor, 'golden_ingest', 'countries', NULL,
+          jsonb_build_object('country', _country, 'role', _role, 'source', _source,
+                             'records', jsonb_array_length(_records), 'observed', _observed, 'unlinked', _unlinked, 'held', cardinality(_held)));
+
+  RETURN jsonb_build_object('ok', true, 'observed', _observed, 'unlinked', _unlinked,
+    'skipped_count', jsonb_array_length(_skipped),
+    'skipped', COALESCE((SELECT jsonb_agg(x) FROM (SELECT x FROM jsonb_array_elements(_skipped) x LIMIT 50) s), '[]'::jsonb),
+    'open_conflicts', (SELECT count(*) FROM public.data_conflicts d JOIN public.orphans o ON o.id = d.orphan_id
+                        WHERE d.status = 'open' AND o.country_code = _country))
+    || CASE WHEN public.is_admin() THEN jsonb_build_object('held', cardinality(_held)) ELSE '{}'::jsonb END;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.golden_ingest(_client uuid, _country text, _records jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _c public.api_clients;
+BEGIN
+  SELECT * INTO _c FROM public.api_clients c WHERE c.id = _client AND c.active AND c.revoked_at IS NULL;
+  IF _c.id IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'client_not_permitted'); END IF;
+  IF 'records:primary' = ANY(_c.scopes) THEN
+    RETURN public.golden_ingest_core('wamy', 'wamy', _country, _records, NULL) - 'open_conflicts';
+  ELSIF 'records:verify' = ANY(_c.scopes) THEN
+    RETURN public.golden_ingest_core('office', _c.source, _country, _records, NULL) - 'open_conflicts';
+  END IF;
+  RETURN jsonb_build_object('ok', false, 'code', 'client_not_permitted');
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.admin_orphan_unfreeze(_orphan uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _code TEXT;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  PERFORM 1 FROM public.orphans WHERE id = _orphan FOR NO KEY UPDATE;
+  SELECT reason_code INTO _code FROM public.orphan_freezes WHERE orphan_id = _orphan FOR UPDATE;
+  -- الرفع قرارٌ يعيد المال إلى الملف: بعاملٍ ثانٍ كبقية القرارات.
+  IF public.approver_needs_mfa(NULL) THEN
+    RETURN public.mfa_refusal('orphan_unfreeze', _orphan, jsonb_build_object('code',
+      CASE _code WHEN 'documents' THEN 'documents' ELSE 'review' END));
+  END IF;
+  IF _code IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'not_frozen'); END IF;
+  -- المدير لا يعرف أمراجعةٌ هي أم حماية، فلا يرفع أيّاً منهما بلا مسؤول.
+  IF _code <> 'documents' AND NOT public.cc_is_safeguarding_officer() THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'officer_only');
+  END IF;
+  DELETE FROM public.orphan_freezes WHERE orphan_id = _orphan;
+  INSERT INTO public.cc_safeguarding_audit (actor, action, subject, reason)
+  VALUES (auth.uid(), 'unfreeze', _orphan, _code);
+  PERFORM public.security_event('orphan_unfrozen', jsonb_build_object('code',
+    CASE _code WHEN 'documents' THEN 'documents' ELSE 'review' END), _orphan);
+  -- ما وصل والملفّ مجمَّد يُقيَّم الآن بالقواعد نفسها؛ الدولة أوّلاً كما في الاستقبال.
+  PERFORM public.golden_evaluate(_orphan, f.field)
+     FROM (SELECT x.field FROM public.orphan_field_observations x WHERE x.orphan_id = _orphan
+            GROUP BY x.field ORDER BY x.field = 'country' DESC, x.field) f;
+  RETURN jsonb_build_object('ok', true);
+END $function$;
+

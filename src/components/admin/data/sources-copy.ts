@@ -113,6 +113,8 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     invalidCells: (n: number) => `${n} خلية بقيمةٍ لا تُقرأ لن تُرسل.`,
     send: "أرسل",
     sending: "جارٍ الإرسال",
+    held: (n: number) =>
+      `الملفّات الموقوفة في هذه الدفعة: ${n}. ما وصل عنها محفوظ، ويُقيَّم حين يُرفع الإيقاف.`,
     result: (observed: number, unlinked: number, skipped: number) =>
       `سُجّلت ${observed} قيمة، و${unlinked} سجلّ ينتظر الربط، وتُخطّي ${skipped}.`,
     officeNeedsMode: "رفع المكتب يعمل في وضع الظلّ أو الفعّال.",
@@ -393,6 +395,8 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     invalidCells: (n: number) => `${n} unreadable cells won't be sent.`,
     send: "Send",
     sending: "Sending",
+    held: (n: number) =>
+      `Files on hold in this batch: ${n}. What arrived is kept and is evaluated when the hold is lifted.`,
     result: (observed: number, unlinked: number, skipped: number) =>
       `${observed} values recorded, ${unlinked} records awaiting a link, ${skipped} skipped.`,
     officeNeedsMode: "Office uploads work in shadow or active mode.",

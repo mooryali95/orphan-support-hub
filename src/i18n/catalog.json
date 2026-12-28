@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9166,
+ "count": 9167,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -12024,6 +12024,14 @@
    "ar": "صحة البيانات لكل دولة",
    "kind": "text",
    "hash": "4f234f9fcfff",
+   "file": "src/components/admin/data/sources-copy.ts"
+  },
+  "components/admin/data/sources.held": {
+   "en": "Files on hold in this batch: {0}. What arrived is kept and is evaluated when the hold is lifted.",
+   "ar": "الملفّات الموقوفة في هذه الدفعة: {0}. ما وصل عنها محفوظ، ويُقيَّم حين يُرفع الإيقاف.",
+   "kind": "template",
+   "params": 1,
+   "hash": "43f6ca85b4c8",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.hint": {

@@ -4,6 +4,7 @@
 -- SL-1 ضيفٌ دفع أوّل شهر، وعلى ملفّ طفله مانعٌ ساعةَ الربط: جوابٌ واحد لكلّ مانع، والطفل له.
 -- SL-2 طفلٌ عليه إيقافُ حماية لا يخرج بلا مسؤول حماية، ولا يعرف صاحب الجهة لماذا رُفض طلبه.
 -- SL-3 من جمّد لا يُستخرج من بصمة سطره.
+-- SL-4 مفتاحٌ خارجي لا يعرف أن ملفّاً مجمَّد، وما أرسله يُقيَّم بعد رفع التجميد.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/transfer-fixture.sql
@@ -290,6 +291,58 @@ BEGIN
   PERFORM pg_temp.is('والمسؤول يقرؤها', (SELECT count(*)::text FROM jsonb_array_elements(pg_temp.as_user('officer', 'admin_integrity_queue()')->'recent') e WHERE e->>'hash' IS NULL), '0');
   PERFORM pg_temp.is('والسلسلة سليمة', pg_temp.as_user('plain', 'integrity_verify()')->>'ok', 'true');
   RAISE NOTICE 'PASS — SL-3: لا بصمة تكشف من جمّد أو رفع، والسلسلة تُفحص كما كانت';
+END $$;
+ROLLBACK TO sl;
+
+-- ---------------------------------------------------------------- SL-4
+-- جوابُ المفتاح الخارجي واحدٌ لملفٍّ سليم ولملفٍّ مجمَّد لأيّ سبب، في كلّ دالّةٍ يناديها مفتاح.
+CREATE FUNCTION pg_temp.keys_say(_why TEXT, _unfreeze BOOLEAN) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _out TEXT := ''; _primary UUID; _verify UUID; _read UUID; _import UUID; _mirror UUID; _j JSONB; _ref TEXT; _n INTEGER;
+  _own CONSTANT UUID := pg_temp.child(1);
+BEGIN
+  INSERT INTO public.operating_platforms (key, name, country_code, org_id, active) VALUES ('sl-office', 'منصّة المكتب', 'LK', pg_temp.org_a(), true);
+  INSERT INTO public.country_data_sources (country_code, office_source, office_mode) VALUES ('LK', 'sl-office', 'active')
+    ON CONFLICT (country_code) DO UPDATE SET office_source = 'sl-office', office_mode = 'active';
+  INSERT INTO public.api_clients (name, client_key, secret_hash, scopes) VALUES ('ن', 'sl-primary', 'x', '{records:primary}') RETURNING id INTO _primary;
+  INSERT INTO public.api_clients (name, client_key, secret_hash, scopes, source) VALUES ('م', 'sl-verify', 'x', '{records:verify}', 'sl-office') RETURNING id INTO _verify;
+  INSERT INTO public.api_clients (name, client_key, secret_hash, scopes) VALUES ('ق', 'sl-read', 'x', '{orphans:read}') RETURNING id INTO _read;
+  INSERT INTO public.api_clients (name, client_key, secret_hash, scopes, org_id) VALUES ('س', 'sl-import', 'x', '{orphans:import}', pg_temp.org_a()) RETURNING id INTO _import;
+  INSERT INTO public.api_clients (name, client_key, secret_hash, scopes, source) VALUES ('ر', 'sl-mirror', 'x', '{mirror:write}', 'sl-office') RETURNING id INTO _mirror;
+  INSERT INTO public.orphan_source_links (source, external_ref, orphan_id, role, method) VALUES ('wamy', 'W-1', _own, 'wamy', 'manual'), ('sl-office', 'O-1', _own, 'office', 'manual');
+  UPDATE public.orphans SET external_source = 'sl-import', external_ref = 'I-1' WHERE id = _own;
+  PERFORM public.golden_ingest(_primary, 'LK', '[{"external_ref":"W-1","observed_at":"2026-01-01T00:00:00Z","fields":{"gender":"male","birth_date":"2015-01-01"}}]');
+  IF _why IS NOT NULL THEN PERFORM pg_temp.want('تجميد', 'officer', format('admin_orphan_freeze(%L, %L, %L)', _own, 'سبب', _why), 'ok'); END IF;
+  -- تغييرٌ حرج، وآخر عادي، وحقلٌ مجهول، وقيمةٌ لا تصحّ، ثم الدفعة نفسها أقدم منها.
+  _out := concat_ws(E'\n', public.golden_ingest(_primary, 'LK', '[{"external_ref":"W-1","observed_at":"2026-05-01T00:00:00Z","fields":{"gender":"female","display_name":"سالم","nope":1,"birth_date":"x"}}]')::text,
+    public.golden_ingest(_primary, 'LK', '[{"external_ref":"W-1","observed_at":"2026-04-01T00:00:00Z","fields":{"gender":"male"}}]')::text,
+    public.golden_ingest(_verify, 'LK', '[{"external_ref":"O-1","observed_at":"2026-05-01T00:00:00Z","fields":{"city":"كولمبو","guardian":"خال"}}]')::text,
+    public.api_orphan_cards(_read, NULL, NULL, NULL, NULL, NULL, 50, 0)::text,
+    public.import_orphan_record(_import, '{"external_ref":"I-1","story":"قصّة"}')::text);
+  UPDATE public.orphans SET external_source = 'sl-office', external_ref = 'O-1' WHERE id = _own;
+  _out := concat_ws(E'\n', _out, public.mirror_apply(_mirror, 'students', '[{"external_ref":"O-1"}]')::text,
+    (public.mirror_reconcile(_mirror, 'students', ARRAY['O-1']) #- '{drift,checked_at}')::text);
+  PERFORM pg_temp.is('لا يصل الملفَّ المجمَّد شيء', (SELECT city FROM public.orphans WHERE id = _own), CASE WHEN _why IS NULL THEN 'كولمبو' END);
+  -- المدير يُقال له، والمشرف يقرأ جواب أيّ ملف.
+  _n := (pg_temp.as_user('plain', format('admin_golden_import(%L, %L, NULL, %L)', 'wamy', 'LK', '[{"external_ref":"W-1","observed_at":"2026-05-02T00:00:00Z","fields":{"display_name":"سالم"}}]'))->>'held')::int;
+  PERFORM pg_temp.is('المدير يعرف أن ملفّاً ينتظر', _n::text, CASE WHEN _why IS NULL THEN '0' ELSE '1' END);
+  IF _unfreeze THEN
+    IF _why IS NOT NULL THEN PERFORM pg_temp.want('رفع', 'officer', format('admin_orphan_unfreeze(%L)', _own), 'ok'); END IF;
+    SELECT concat_ws(' ', o.city, o.gender, o.display_name,
+             (SELECT string_agg(d.field || ':' || d.kind || ':' || d.status, ',' ORDER BY d.field, d.kind) FROM public.data_conflicts d WHERE d.orphan_id = _own)) INTO _out FROM public.orphans o WHERE o.id = _own;
+  END IF;
+  RAISE EXCEPTION USING ERRCODE = 'P0099', MESSAGE = _out;
+EXCEPTION WHEN SQLSTATE 'P0099' THEN RETURN SQLERRM;
+END $$;
+DO $$
+DECLARE _why TEXT; _a TEXT := pg_temp.keys_say(NULL, false); _b TEXT := pg_temp.keys_say(NULL, true);
+BEGIN
+  INSERT INTO public.cc_safeguarding_officers (user_id, granted_by) VALUES (pg_temp.who('officer'), pg_temp.who('decider'));
+  IF _a !~ '"observed": 2' THEN RAISE EXCEPTION 'FAIL — الدفعة لم تُقرأ، فلا مقارنة: %', _a; END IF;
+  FOREACH _why IN ARRAY ARRAY['review', 'documents', 'safeguarding'] LOOP
+    PERFORM pg_temp.is('جواب المفتاح، ' || _why, pg_temp.keys_say(_why, false), _a);
+    PERFORM pg_temp.is('ما وصل يُقيَّم بعد الرفع، ' || _why, pg_temp.keys_say(_why, true), _b);
+  END LOOP;
+  RAISE NOTICE 'PASS — SL-4: المفتاح الخارجي لا يعرف أن الملف مجمَّد، وما أرسله يُقيَّم بعد الرفع';
 END $$;
 ROLLBACK TO sl;
 

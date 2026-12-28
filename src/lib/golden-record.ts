@@ -306,6 +306,8 @@ export type IngestResult = {
   skipped_count: number;
   skipped: Array<{ index: number; ref: string | null; field?: string; reason: string }>;
   open_conflicts: number;
+  /** ملفّاتٌ موقوفة في الدفعة: للمدير وحده، وغيرُه يقرأ جواب أيّ ملف. */
+  held?: number;
 };
 
 /** نسبة الملفّات الموثّقة من الملفّات المُدارة (بلا الإرث الذي سبق الطبقة). */
