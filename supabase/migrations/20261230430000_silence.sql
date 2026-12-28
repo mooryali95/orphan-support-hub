@@ -235,6 +235,26 @@ BEGIN
 $b$);
 END $patch$;
 
+-- وخصمٌ ثانٍ على بطاقته بعد أن ربط: يُقال لحسابه السطر الذي يُقال لكلّ خصمٍ بالخطأ، إلا أن يكون قد رُدّ قبل أن يصل خبرُه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef((SELECT p.oid FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'guest_extra_charge'));
+  _old TEXT := $a$    PERFORM public.apply_early_refunds(_g.sponsorship_id, _provider, _ref);
+$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: guest_extra_charge'; END IF;
+  EXECUTE replace(_def, _old, _old || $b$    IF _g.claimed_by IS NOT NULL AND EXISTS (SELECT 1 FROM public.money_issues WHERE id = _issue AND status = 'open') THEN
+      IF _g.sponsorship_id IS NOT NULL THEN
+        PERFORM public.charge_mistake_notice(_g.sponsorship_id, COALESCE(_amount, _g.paid_amount), COALESCE(NULLIF(_currency, ''), _g.paid_currency), COALESCE(_at, now()), NULL);
+      ELSE
+        PERFORM public.notify(_g.claimed_by, 'other', 'خُصم من بطاقتك بالخطأ',
+          'خُصم ' || public.notice_amount(COALESCE(_amount, _g.paid_amount), COALESCE(NULLIF(_currency, ''), _g.paid_currency)) || ' من بطاقتك'
+            || CASE WHEN _at < now() - interval '3 days' THEN ' في ' || public.notice_month(public.cc_local_day(_at)) ELSE '' END
+            || '، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك.', '/dashboard', 'guest_charge_mistake', _guest);
+      END IF;
+    END IF;
+$b$);
+END $patch$;
+
 CREATE OR REPLACE FUNCTION public.guest_release_lapsed_resumes(_limit integer DEFAULT 100)
  RETURNS integer
  LANGUAGE plpgsql
@@ -419,20 +439,9 @@ BEGIN
 END $function$;
 
 -- ---------------------------------------------------------------------
--- ٣) من جمّد ملفّ طفلٍ لا يُسمّى لمديرٍ عادي، ولا يُستخرج: بصمة السطر تُحسب من وقته وفاعله، والمديرون معدودون،
--- فمن يقرأ البصمة ويجرّب الأسماء يعرفه. لتلك الأسطر قيمةٌ عشوائية في تفصيلها، وبصمتُها لا تُعرض،
--- وعمودا البصمة لا يقرؤهما أحدٌ من الواجهة (بصمة السطر المخفيّ كانت مكتوبةً في السطر الذي يليه).
+-- ٣) من جمّد ملفّ طفلٍ لا يُسمّى لمديرٍ عادي، ولا يُستخرج: بصمة السطر تُحسب من وقته وفاعله ومن بصمة ما قبله، والمديرون
+-- معدودون، فمن يقرأ أيّ بصمةٍ ويجرّب الأسماء يعرف من جمّد قبلها. فالبصمة للمسؤول وحده، ولا يحسبها أحدٌ من الواجهة.
 -- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.security_event(_kind text, _detail jsonb DEFAULT '{}'::jsonb, _orphan uuid DEFAULT NULL::uuid)
- RETURNS void
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-  SELECT public.log_integrity('sec_' || _kind, _orphan, COALESCE(_detail, '{}'::jsonb)
-           || CASE WHEN public.freeze_actor_hidden('sec_' || _kind, _detail) THEN jsonb_build_object('salt', gen_random_uuid()) ELSE '{}'::jsonb END, 'security')
-$function$;
-
 CREATE OR REPLACE FUNCTION public.admin_integrity_queue()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -460,7 +469,7 @@ BEGIN
      WHERE d.status = 'open'), '[]'::jsonb),
     'recent', COALESCE((SELECT jsonb_agg(x ORDER BY (x->>'id')::bigint DESC) FROM (
         SELECT jsonb_build_object('id', l.id, 'at', l.at, 'kind', l.kind, 'orphan_id', l.orphan_id,
-               'source', l.source, 'hash', CASE WHEN _officer OR NOT public.freeze_actor_hidden(l.kind, l.detail) THEN left(l.hash, 12) END) AS x
+               'source', l.source, 'hash', CASE WHEN _officer THEN left(l.hash, 12) END) AS x
           FROM public.integrity_log l ORDER BY l.id DESC LIMIT 30) t), '[]'::jsonb));
 END $function$;
 
@@ -485,8 +494,6 @@ END $function$;
 
 REVOKE ALL ON FUNCTION public.integrity_row_hash(TEXT, TIMESTAMPTZ, UUID, TEXT, UUID, TEXT, JSONB) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.integrity_row_hash(TEXT, TIMESTAMPTZ, UUID, TEXT, UUID, TEXT, JSONB) TO service_role;
-REVOKE SELECT ON public.integrity_log FROM authenticated;
-GRANT SELECT (id, at, actor, kind, orphan_id, source, detail) ON public.integrity_log TO authenticated;
 
 -- ---------------------------------------------------------------------
 -- ٤) لا يُقال لمفتاحٍ خارجي إن ملفّاً مجمَّد: يُجاب كأيّ سجلّ، وما وصل يُحفظ في ملاحظات المصدر ولا يبلغ الملف
@@ -666,10 +673,21 @@ BEGIN
 END $function$;
 
 -- ---------------------------------------------------------------------
--- ٥) لا شاشة تقرأ هذين الجدولين مباشرةً: البلاغ من طابور المسؤول، والتجميد من دالّته. وكانت القراءة مسموحةً والصفوف
--- محجوبة، فيُجاب من يطلب العدد المقدَّر بعدد البلاغات كلّها.
+-- ٥) من له SELECT على جدولٍ يقرأ عددَه المقدَّر ولو حُجبت صفوفه، ويقرأ كم فيه من كلّ قيمة: فيعرف أنّ بلاغاً وصل، ويفرّق
+-- بين تجميدٍ وحجز. وهذه جداول لا تقرؤها شاشةٌ مباشرةً، بل دوالُّها: فلا قراءة عليها أصلاً.
 -- ---------------------------------------------------------------------
-REVOKE SELECT ON public.safeguarding_reports, public.orphan_freezes FROM authenticated;
+REVOKE SELECT ON public.safeguarding_reports, public.orphan_freezes, public.integrity_log, public.audit_log, public.data_conflicts
+  FROM authenticated;
+-- وجرس الإشعارات يقرأ جدوله مباشرةً، وفيه إشعارات المسؤولين عن البلاغات: لا يُحصى ما في أعمدته. وتغييرُ النوع إلى نفسه يمحو
+-- ما أُحصي من قبل ولا يعيد كتابة الجدول.
+ALTER TABLE public.notifications ALTER COLUMN title TYPE text, ALTER COLUMN body TYPE text, ALTER COLUMN link TYPE text, ALTER COLUMN entity TYPE text;
+DO $$
+DECLARE _c NAME;
+BEGIN
+  FOR _c IN SELECT attname FROM pg_attribute WHERE attrelid = 'public.notifications'::regclass AND attnum > 0 AND NOT attisdropped LOOP
+    EXECUTE format('ALTER TABLE public.notifications ALTER COLUMN %I SET STATISTICS 0', _c);
+  END LOOP;
+END $$;
 
 -- ---------------------------------------------------------------------
 -- ٦) ساعات العمل لوقتٍ فارغ أو لا نهائي كانت تدور بلا نهاية، وينفّذها كلّ زائر. والدولة في المقاييس والتحليلات
@@ -979,4 +997,19 @@ BEGIN
     IF length(_def) - length(replace(_def, _p.old, '')) <> length(_p.old) THEN RAISE EXCEPTION 'patch failed: %', _p.fn; END IF;
     EXECUTE replace(_def, _p.old, _p.new);
   END LOOP;
+END $patch$;
+
+-- §10) حدُّ نموذج التواصل كان يعدّ البلاغ مع الرسائل العاديّة، فمن جرّب بريد غيره ورُدّ عرف أنّه كتب ولا يجد له المديرُ رسالة.
+-- البلاغ يُعدّ وحده، بالحدّ الذي لصفحة /safeguarding (عشرةٌ في الساعة لكلّ شبكة)، ولا يُردّ بعدد ما وصل من عنوانه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.public_contact_submit(text,text,text,text,text,text,text,integer)'::regprocedure);
+  _old TEXT := $a$  IF NOT public.cc_intake_allow('form_ip', _ip_hash, 5)
+     OR NOT public.cc_intake_allow('form_email', _h, 3) THEN
+$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: public_contact_submit'; END IF;
+  EXECUTE replace(_def, _old, $b$  -- والبلاغ يُعدّ وحده، ولا يُعدّ لبريده: ردُّه يدلّ عليه.
+  IF (_category = 'safeguarding' AND NOT public.cc_intake_allow('report_ip', _ip_hash, 10))
+     OR (_category <> 'safeguarding' AND (NOT public.cc_intake_allow('form_ip', _ip_hash, 5) OR NOT public.cc_intake_allow('form_email', _h, 3))) THEN
+$b$);
 END $patch$;

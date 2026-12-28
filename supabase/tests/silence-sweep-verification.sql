@@ -14,7 +14,7 @@
 --   ٢) الفرع الذي لا يُدخَل بمُعاملٍ واحد لكلّ نوع: النصّ أوّلُ قيمةٍ تقارنه بها الدالّة، والمعرّف أوّلُ صفٍّ في جدولها.
 --      فرعٌ آخر له مجموعته (protection-traces وquiet-holds وsilence).
 --   ٣) النداءان المتتابعان: ما تكتبه دالّةٌ يُرجَع قبل أن تُنادى التي بعدها.
---   ٤) مدّة الجواب، وتقدير الصفوف في EXPLAIN (تقفله الصلاحيات في grants)، وما يصل بالبريد أو يُكتب في سجلّ الخادم.
+--   ٤) مدّة الجواب، وعدد صفوف الجدول كلّها مقدَّراً، وما يصل بالبريد أو يُكتب في سجلّ الخادم.
 --   ٥) قيمةٌ تتبدّل في كلّ نداء تُطرح، والمعرّف الذي وُلد مع الحال يصير علامةً واحدة: بصمةٌ يُعاد حسابها فحصها في silence (SL-3).
 --   ٦) الوقت يُقارَن بالدقيقة.
 \set ON_ERROR_STOP on
@@ -195,4 +195,78 @@ SELECT pg_temp.sw_planted($q$ CREATE FUNCTION public.zz_leak() RETURNS trigger L
   'BEGIN IF EXISTS (SELECT 1 FROM public.orphan_freezes f WHERE f.orphan_id = NEW.orphan_id AND f.reason_code = ''safeguarding'') THEN RAISE EXCEPTION ''child_protected''; END IF; RETURN NEW; END';
   CREATE TRIGGER aaa_leak BEFORE INSERT ON public.sponsorships FOR EACH ROW EXECUTE FUNCTION public.zz_leak() $q$, 'sponsor', 'كفالة جديدة') \g /dev/null
 DO $$ BEGIN RAISE NOTICE 'PASS — ثلاثة تسريباتٍ زُرعت: في دالّةٍ وفي صلاحية جدولٍ وفي رسالة كتابة، فأمسكها المسح'; END $$;
+
+-- ٤) والعدد المقدَّر. من له SELECT على عمودٍ يسأل كم صفّاً فيه قيمةٌ ما ولو حُجبت عنه الصفوف كلّها (count=planned)، والجواب من
+-- إحصاء الأعمدة: قيمها وتكرارها. فكلّ عمودٍ يُقرأ ويُحصى تكرارُ قيمه واحدٌ في كلّ حالين لا يجوز أن يفرّق بينهما عضو، ومعها حياة البلاغ
+-- كاملةً (فات موعده وصُعِّد)، والتجميد والحجز وقد وصل بعدهما سجلٌّ يخالف، ثم رُفع التجميد. ومعه التعبيرات المفهرسة: تُحصى كذلك.
+CREATE FUNCTION pg_temp.sw_after(_put TEXT, _lift BOOLEAN) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE _put;
+  PERFORM public.golden_ingest('5e700000-0000-4000-8000-000000000001', 'LK', format('[{"external_ref":"W-1","observed_at":"2026-12-2%s","fields":{"birth_date":"%s","gender":"female"}}]', n || 'T00:00:00Z', 2016 - n || '-02-02')::jsonb) FROM generate_series(1, 2) n;
+  IF _lift THEN PERFORM pg_temp.want('رفع', 'officer', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'ok'); END IF;
+  PERFORM pg_temp.sw_tick();
+END $$;
+CREATE FUNCTION pg_temp.sw_report_life() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.sw_report();
+  UPDATE public.cc_tickets SET first_response_due = now() - interval '1 hour' WHERE category = 'safeguarding';
+  UPDATE public.notifications SET created_at = now() - interval '7 hours' WHERE entity ~ 'safeguarding';
+  PERFORM public.safeguarding_overdue_tick();
+  PERFORM pg_temp.as_user('officer', format('cc_safeguarding_escalate(%L, ''police'', NULL, ''ملاحظةٌ مكتوبةٌ للاختبار'')::text::jsonb', (SELECT id FROM public.cc_tickets WHERE category = 'safeguarding' ORDER BY id LIMIT 1)));
+END $$;
+INSERT INTO sweep_states VALUES ('بلاغٌ صُعِّد', 'SELECT pg_temp.sw_report_life()');
+INSERT INTO sweep_states SELECT format('%s ثم سجلٌّ%s', s.name, CASE WHEN l THEN ' ورُفع' ELSE '' END), format('SELECT pg_temp.sw_after(%L, %L)', s.put, l)
+  FROM sweep_states s, (VALUES (false), (true)) v(l) WHERE s.name IN ('مراجعة', 'حماية') OR (s.name = 'حجز' AND NOT l);
+
+CREATE FUNCTION pg_temp.sw_counts(_state TEXT) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE _out JSONB := '{}'; _c RECORD; _v JSONB;
+BEGIN
+  EXECUTE (SELECT put FROM pg_temp.sweep_states WHERE name = _state);
+  FOR _c IN
+    SELECT c.oid::regclass::text AS t, e.x AS col, e.p AS pred FROM pg_class c CROSS JOIN LATERAL (
+        SELECT quote_ident(a.attname) AS x, 'true' AS p FROM pg_attribute a
+         WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped AND COALESCE(a.attstattarget, -1) <> 0
+           AND (has_column_privilege('authenticated', c.oid, a.attnum, 'SELECT') OR has_column_privilege('anon', c.oid, a.attnum, 'SELECT'))
+           -- مفتاحٌ من عمودٍ واحد لا يتكرّر: لا يقول إلا عدد الصفوف، وتقوله الأعمدة الأخرى.
+           AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary AND i.indkey::text = a.attnum::text)
+        UNION ALL
+        SELECT pg_get_indexdef(i.indexrelid, k, false), COALESCE(pg_get_expr(i.indpred, i.indrelid), 'true') FROM pg_index i, generate_series(1, i.indnkeyatts) k
+         WHERE i.indrelid = c.oid AND i.indkey[k - 1] = 0) e
+     WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'm')
+       AND (has_any_column_privilege('authenticated', c.oid, 'SELECT') OR has_any_column_privilege('anon', c.oid, 'SELECT')) LOOP
+    EXECUTE format('SELECT jsonb_object_agg(k, n) FROM (SELECT left(pg_temp.sweep_plain(COALESCE((%s)::text, ''(فارغ)'')), 120) k, count(*) n FROM %s WHERE %s GROUP BY 1) x', _c.col, _c.t, _c.pred) INTO _v;
+    _out := _out || jsonb_build_object(_c.t || '.' || _c.col, _v);
+  END LOOP;
+  RAISE EXCEPTION USING ERRCODE = 'ZZ002', MESSAGE = _out::text;
+EXCEPTION WHEN SQLSTATE 'ZZ002' THEN RETURN SQLERRM::jsonb;
+END $$;
+CREATE FUNCTION pg_temp.sw_count_leaks() RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _pair TEXT; _a JSONB; _b JSONB; _out TEXT; _d TEXT;
+BEGIN
+  FOREACH _pair IN ARRAY ARRAY['كما هو=بلاغ', 'كما هو=بلاغٌ صُعِّد', 'مراجعة=حماية', 'مراجعة=وثائق', 'مراجعة=حجز', 'حجز=حجز حماية',
+    'مراجعة ثم سجلٌّ=حماية ثم سجلٌّ', 'مراجعة ثم سجلٌّ=حجز ثم سجلٌّ', 'مراجعة ثم سجلٌّ ورُفع=حماية ثم سجلٌّ ورُفع'] LOOP
+    _a := pg_temp.sw_counts(split_part(_pair, '=', 1)); _b := pg_temp.sw_counts(split_part(_pair, '=', 2));
+    IF (SELECT count(*) FROM jsonb_object_keys(_a)) < 400 THEN RAISE EXCEPTION 'FAIL — أعمدةٌ نقصت: لم يعد الفحص يحصي ما يقرؤه الناس'; END IF;
+    SELECT string_agg(k, ', ' ORDER BY k) INTO _d FROM jsonb_object_keys(_a) k WHERE _a->k IS DISTINCT FROM _b->k;
+    IF _d IS NOT NULL THEN _out := concat_ws(E'\n', _out, format('«%s»: %s', replace(_pair, '=', '» و«'), _d)); END IF;
+  END LOOP;
+  RETURN _out;
+END $$;
+DO $$
+DECLARE _d TEXT := pg_temp.sw_count_leaks(); _plant TEXT;
+BEGIN
+  IF _d IS NOT NULL THEN RAISE EXCEPTION E'FAIL — أعمدةٌ يقول إحصاؤها لأيّ عضوٍ ما حُجبت صفوفه لأجله:\n%', _d; END IF;
+  FOREACH _plant IN ARRAY ARRAY['ALTER TABLE public.notifications ALTER COLUMN entity SET STATISTICS -1', 'GRANT SELECT (kind) ON public.integrity_log TO authenticated'] LOOP
+    BEGIN
+      EXECUTE _plant;
+      IF pg_temp.sw_count_leaks() IS NULL THEN RAISE EXCEPTION 'FAIL — إحصاءٌ زُرع ولم يمسكه الفحص: %', _plant; END IF;
+      RAISE EXCEPTION USING ERRCODE = 'ZZ003';
+    EXCEPTION WHEN SQLSTATE 'ZZ003' THEN NULL;
+    END;
+  END LOOP;
+  -- وما أُحصي في جدول الإشعارات لا يعود بعد التحليل.
+  ANALYZE public.notifications;
+  IF EXISTS (SELECT 1 FROM pg_stats WHERE schemaname = 'public' AND tablename = 'notifications') THEN RAISE EXCEPTION 'FAIL — أعمدة الإشعارات تُحصى'; END IF;
+  RAISE NOTICE 'PASS — لا عمود يقرؤه عضوٌ يفرّق إحصاؤه بين حالين لا يجوز أن يفرّق بينهما';
+END $$;
 ROLLBACK;

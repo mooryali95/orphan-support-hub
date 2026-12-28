@@ -206,6 +206,36 @@ BEGIN
   RAISE NOTICE 'PASS — SL-1: من ربط بعد مهلته يعيد كفالته باشتراكٍ جديد، ولا تنتهي وهو على صفحة الدفع';
 END $$;
 
+-- خصمٌ ثانٍ على بطاقته بعد أن ربط: يُقال له السطر الذي يُقال لكلّ خصمٍ بالخطأ، مرّةً واحدة، وله كفالةٌ أو صار شهرُه دعماً عامّاً.
+DO $$
+DECLARE _g UUID; _sp UUID; _me UUID := pg_temp.who('sponsor'); _h TEXT := repeat('a', 64); _case TEXT; _told TEXT;
+BEGIN
+  UPDATE auth.users SET email = 'tw-sponsor@example.test' WHERE id = _me;
+  FOREACH _case IN ARRAY ARRAY['كفالةٌ تنتظر متابعته', 'كفالةٌ تابعها باشتراكٍ جديد', 'صار دعماً عامّاً', 'رُدّ قبل أن يصل خبره', 'لم يربطه أحد'] LOOP
+    BEGIN
+      _g := public.create_guest_child_support(pg_temp.child(1), 50, 'USD', _h, NULL, 'SA', 'explicit');
+      UPDATE public.guest_supports SET provider = 'fake', provider_checkout_id = 'co-sl' WHERE id = _g;
+      PERFORM public.record_guest_payment(_g, 'fake', 'co-sl', 'pay-sl', 'cus', 'sub-sl', 'tw-sponsor@example.test', 50, 'USD', now() - interval '26 days');
+      PERFORM public.guest_subscription_stops_due(50);
+      IF _case = 'صار دعماً عامّاً' THEN UPDATE public.guest_supports SET reserved_until = now() - interval '1 minute' WHERE id = _g; END IF;
+      IF _case <> 'لم يربطه أحد' THEN _sp := (pg_temp.as_user('sponsor', format('claim_guest_support(%L)', _h))->>'sponsorship_id')::uuid; END IF;
+      IF _case = 'كفالةٌ تابعها باشتراكٍ جديد' THEN PERFORM public.record_provider_charge(_sp, 'fake', 'ev-n', 'pay-new', NULL, 'sub-new', 50, 'USD', now() - interval '1 hour', now()); END IF;
+      IF _case = 'رُدّ قبل أن يصل خبره' THEN PERFORM public.mark_guest_payment(_g, 'refunded', 50, 'pay-two', 'ev-r', 'rf-1', 'USD', now()); END IF;
+      FOR _i IN 1..2 LOOP PERFORM public.record_guest_payment(_g, 'fake', 'co-sl', 'pay-two', 'cus', 'sub-sl', 'tw-sponsor@example.test', 50, 'USD', now()); END LOOP;
+      PERFORM pg_temp.is(_case || ': بندُه', (SELECT string_agg(detail->>'reason', ',') FROM public.money_issues WHERE kind = 'guest_extra_charge'),
+        CASE WHEN _case = 'لم يربطه أحد' THEN 'charge_before_claim' ELSE 'charge_after_claim' END);
+      SELECT string_agg(concat_ws(' ', title, body, link), ' | ') INTO _told FROM public.notifications
+       WHERE user_id = _me AND entity IN ('sponsorship_charge_mistake', 'guest_charge_mistake');
+      PERFORM pg_temp.is(_case || ': وما قيل له', _told, CASE _case WHEN 'رُدّ قبل أن يصل خبره' THEN NULL WHEN 'لم يربطه أحد' THEN NULL
+        WHEN 'صار دعماً عامّاً' THEN 'خُصم من بطاقتك بالخطأ خُصم 50 $ من بطاقتك، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك. /dashboard'
+        ELSE 'خُصم من بطاقتك بالخطأ خُصم 50 $ من بطاقتك لكفالتك، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك. /sponsorships/' || _sp END);
+      RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+    EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
+    END;
+  END LOOP;
+  RAISE NOTICE 'PASS — SL-1: خصمٌ ثانٍ بعد الربط يُقال لصاحبه مرّةً واحدة أنه بالخطأ وسيُردّ';
+END $$;
+
 -- والمانع يُكتب في اللحظة نفسها، بعد أن بدأ الربط وقبل أن تُدرج كفالته: لا يسقط الربط به.
 CREATE FUNCTION pg_temp.meanwhile() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN EXECUTE (SELECT put FROM sl_causes WHERE name = TG_ARGV[0]); RETURN NEW; END $$;
@@ -397,7 +427,7 @@ ROLLBACK TO sl;
 -- ---------------------------------------------------------------- SL-3
 -- المدير العادي يجرّب كلّ مديرٍ على كلّ بصمةٍ تصله: لا يُستخرج من جمّد ولا من رفع ولا من حاول الرفع بلا عاملٍ ثانٍ.
 DO $$
-DECLARE _j JSONB; _seen TEXT := ''; _k INTEGER; _x RECORD; _sql TEXT;
+DECLARE _seen TEXT := ''; _x RECORD;
 BEGIN
   INSERT INTO public.cc_safeguarding_officers (user_id, granted_by) VALUES (pg_temp.who('officer'), pg_temp.who('decider'));
   PERFORM pg_temp.want('يجمّد', 'officer', format('admin_orphan_freeze(%L, %L, %L)', pg_temp.child(1), 'سبب', 'safeguarding'), 'ok');
@@ -406,27 +436,19 @@ BEGIN
   PERFORM pg_temp.want('محاولةٌ بلا عاملٍ ثانٍ', 'weak', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'mfa_required', 'aal1');
   PERFORM pg_temp.want('يرفع', 'officer', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'ok');
   PERFORM pg_temp.want('ومديرٌ عادي يجمّد لوثائق', 'plain', format('admin_orphan_freeze(%L, %L, %L)', pg_temp.child(1), 'سبب', 'documents'), 'ok');
-  -- كلّ ما يصل المدير العادي وفيه بصمة: القائمة والتحقّق وقراءة الجدول نفسه.
+  PERFORM pg_temp.is('ثلاثة أسطرٍ محجوبة الفاعل', (SELECT count(*)::text FROM public.integrity_log l WHERE public.freeze_actor_hidden(l.kind, l.detail)), '3');
+  -- كلّ ما يصل المدير العادي وفيه بصمة: القائمة والتحقّق وقراءة الجدول نفسه. وبصمةُ السطر الذي يلي المخفيَّ تكشفه كذلك:
+  -- تُحسب من بصمته. فلا بصمة تصل، لا بصمة المخفيّ ولا بصمة ما بعده، ولو كُتب قبل هذه الهجرة.
   _seen := concat(pg_temp.as_user('plain', 'admin_integrity_queue()'), pg_temp.as_user('plain', 'integrity_verify()'));
   PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.who('plain'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
   SET LOCAL ROLE authenticated;
-  FOREACH _sql IN ARRAY ARRAY['SELECT string_agg(to_jsonb(l)::text, '' '') FROM public.integrity_log l', 'SELECT string_agg(hash, '' '') FROM public.integrity_log',
-                              'SELECT string_agg(prev_hash, '' '') FROM public.integrity_log'] LOOP
-    BEGIN EXECUTE _sql INTO _sql; _seen := _seen || COALESCE(_sql, ''); EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-  END LOOP;
+  BEGIN SELECT _seen || string_agg(to_jsonb(l)::text, ' ') INTO _seen FROM public.integrity_log l; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   RESET ROLE; PERFORM set_config('request.jwt.claims', '', true);
-  SELECT count(*) INTO _k FROM public.integrity_log l WHERE public.freeze_actor_hidden(l.kind, l.detail);
-  PERFORM pg_temp.is('ثلاثة أسطرٍ محجوبة الفاعل', _k::text, '3');
-  FOR _x IN SELECT l.*, u.user_id AS guess, public.integrity_row_hash(l.prev_hash, l.at, u.user_id, l.kind, l.orphan_id, l.source, l.detail - 'salt') AS try
-              FROM public.integrity_log l CROSS JOIN public.user_roles u WHERE u.role = 'admin' AND public.freeze_actor_hidden(l.kind, l.detail) LOOP
-    IF position(left(_x.try, 12) IN _seen) > 0 THEN RAISE EXCEPTION 'FAIL — بصمة «%» تكشف فاعلها لمديرٍ يجرّب الأسماء', _x.kind; END IF;
-    IF position(left(_x.hash, 12) IN _seen) > 0 THEN RAISE EXCEPTION 'FAIL — بصمة «%» تصل مديراً عادياً', _x.kind; END IF;
-    IF position(COALESCE(_x.detail->>'salt', 'لا قيمة') IN _seen) > 0 OR _x.detail->>'salt' IS NULL THEN RAISE EXCEPTION 'FAIL — «%» بلا قيمةٍ عشوائية، أو قيمتُه تصل', _x.kind; END IF;
+  FOR _x IN SELECT * FROM public.integrity_log LOOP
+    IF position(left(_x.hash, 12) IN _seen) > 0 THEN RAISE EXCEPTION 'FAIL — بصمة «%» تصل مديراً عادياً: يجرّب بها الأسماء فيعرف من جمّد', _x.kind; END IF;
   END LOOP;
+  PERFORM pg_temp.is('والقائمة تصله بأسطرها', (SELECT count(*)::text FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_integrity_queue()')->'recent') e), (SELECT LEAST(count(*), 30)::text FROM public.integrity_log));
   IF has_function_privilege('authenticated', 'public.integrity_row_hash(text,timestamptz,uuid,text,uuid,text,jsonb)', 'execute') THEN RAISE EXCEPTION 'FAIL — حساب البصمة متاحٌ للعميل'; END IF;
-  -- وما ليس مخفيّاً بصمتُه كما كانت، والمسؤول يقرؤها كلّها، والسلسلة سليمة.
-  PERFORM pg_temp.is('بصمةٌ لا تُعرض: المخفيّة وحدها', (SELECT string_agg(e->>'kind', ',' ORDER BY (e->>'id')::bigint) FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_integrity_queue()')->'recent') e WHERE e->>'hash' IS NULL),
-    'sec_orphan_frozen,sec_mfa_required,sec_orphan_unfrozen');
   PERFORM pg_temp.is('والمسؤول يقرؤها', (SELECT count(*)::text FROM jsonb_array_elements(pg_temp.as_user('officer', 'admin_integrity_queue()')->'recent') e WHERE e->>'hash' IS NULL), '0');
   PERFORM pg_temp.is('والسلسلة سليمة', pg_temp.as_user('plain', 'integrity_verify()')->>'ok', 'true');
   RAISE NOTICE 'PASS — SL-3: لا بصمة تكشف من جمّد أو رفع، والسلسلة تُفحص كما كانت';
@@ -597,6 +619,20 @@ BEGIN
     IF pg_temp.as_user('plain', format(_w, _member))::text LIKE '%' || _hidden || '%' THEN RAISE EXCEPTION 'FAIL — % تدلّ على البلاغ', _w; END IF;
   END LOOP;
   PERFORM pg_temp.is('والمسؤول يرى الصفّين', jsonb_array_length(pg_temp.look('officer', 'sl-reports@example.test'))::text, '2');
+  -- وحدُّ الرسائل لا يدلّ عليه: من كتب بلاغاتٍ من عنوانه تُقبل أوّلُ رسالةٍ عاديّة بعدها كما لو لم يكتب، من شبكته ومن غيرها، والبلاغ
+  -- لا يُردّ بعدد ما وصل من عنوانه.
+  FOR _i IN 1..4 LOOP
+    PERFORM public.public_contact_submit('sl-limit@example.test', 'safeguarding', 'LK', 'أمرٌ مقلق', 'بلاغٌ من نموذج التواصل', 'ar', repeat('c3', 32));
+  END LOOP;
+  FOREACH _w IN ARRAY ARRAY['sl-limit@example.test', 'sl-quiet@example.test'] LOOP
+    FOR _i IN 1..4 LOOP
+      BEGIN
+        PERFORM public.public_contact_submit(_w, 'payment', 'LK', 'سؤال', 'سؤالٌ عن وصول الدفعة', 'ar', CASE _w WHEN 'sl-limit@example.test' THEN repeat('c3', 32) ELSE repeat('d4', 32) END);
+        IF _i = 4 THEN RAISE EXCEPTION 'FAIL — %: رسالةٌ رابعة في ساعةٍ قُبلت', _w; END IF;
+      EXCEPTION WHEN program_limit_exceeded THEN IF _i < 4 THEN RAISE EXCEPTION 'FAIL — %: رسالته % رُدّت، فعُرف أنّه كتب قبلها', _w, _i; END IF;
+      END;
+    END LOOP;
+  END LOOP;
   RAISE NOTICE 'PASS — SL-8: من كتب من النموذج يُعثر عليه مقنّعاً، والعنوان الواحد معلَّم بلا دمج، والبلاغ لا يُعثر عليه';
 END $$;
 ROLLBACK TO sl;
