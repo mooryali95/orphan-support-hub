@@ -17,6 +17,7 @@ import {
   readMoney,
   riyadhToday,
   SLIP_TYPES,
+  toHand,
   type HandoverProblem,
   type OrgRow,
 } from "@/lib/transfers";
@@ -65,18 +66,12 @@ export function HandoverForm({
   const [on, setOn] = useState(day);
   // ما لا يُعرف لا يُملأ: قبل أن يُقبل ما وصل لا نصيب يُقترح.
   const [sum, setSum] = useState(() =>
-    String(
-      (add
-        ? row.more
-        : row.handed_on != null
-          ? lastHanded(row.handed_amount, row.parts)
-          : row.due) || "",
-    ),
+    String((row.handed_on && !add ? lastHanded(row.handed_amount, row.parts) : toHand(row)) || ""),
   );
   const [cannot, setCannot] = useState(false);
   const [problem, setProblem] = useState<HandoverProblem | null>(null);
   // أخذت بعض نصيبها ثم غابت: ما سُلّم يبقى كما كُتب، ويُقال إن الباقي وحده تعذّر.
-  const rest = add && (row.more ?? 0) > 0 && !row.slip_refused;
+  const rest = add && (row.more ?? 0) > 0;
   const today = riyadhToday();
   const photo = photoState({ shot: shot !== null, preparing, asked });
   const missing = photo === "missing";

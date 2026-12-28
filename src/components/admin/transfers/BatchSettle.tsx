@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
-import { ReturnForm, type Settled } from "@/components/admin/transfers/BatchLines";
+import { RestSteps, type Settled } from "@/components/admin/transfers/BatchLines";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { Cash, Signature } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
@@ -11,7 +11,7 @@ import { Name } from "@/components/kit/Name";
 import { formatRate } from "@/lib/currency";
 import { formatDate, formatMoneyExact } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
-import { gapOf, rateGap, shortRows, type BatchScreen } from "@/lib/transfers";
+import { rateGap, shortRows, type BatchScreen } from "@/lib/transfers";
 import { acceptTransferReceived } from "@/lib/transfers.functions";
 
 /** ما لا يُغلق التحويل من نفسه: مبلغٌ وصل ناقصاً أو على غير سعره، ونصيبُ طفلٍ عاد ناقصاً. */
@@ -153,31 +153,23 @@ export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: 
 /** نصيب طفلٍ عاد ناقصاً: يعود باقيه، أو يُسجَّل أنه لن يعود ويقرّره غير من سجّله. */
 export function ShortfallCard({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
   const c = useCopy(TRANSFERS_COPY);
-  const locale = useLocale();
-  const gap = gapOf(screen);
   return (
-    <div className="mt-4 space-y-4">
-      <ul className="space-y-4">
-        {shortRows(screen).map((l) => (
-          <li key={l.id} className="space-y-2" data-short-line={l.line_no}>
-            <p className="text-body font-bold">
-              <Name>{l.child}</Name>
-              <span className="font-normal text-muted-foreground"> · {c.line(l.line_no)}</span>
-            </p>
+    <ul className="mt-4 space-y-4">
+      {shortRows(screen).map((l) => (
+        <li key={l.id} className="space-y-2" data-short-line={l.line_no}>
+          <p className="text-body font-bold">
+            <Name>{l.child}</Name>
+            <span className="font-normal text-muted-foreground"> · {c.line(l.line_no)}</span>
+          </p>
+          {l.row?.rest ? (
+            <Suspense fallback={null}>
+              <RestSteps line={l} screen={screen} onDone={onDone} />
+            </Suspense>
+          ) : (
             <ShortfallStep line={l} screen={screen} onDone={onDone} />
-          </li>
-        ))}
-      </ul>
-      {gap && (
-        <ReturnForm
-          target={{ batch: screen.batch.id }}
-          currency={gap.currency}
-          amount={gap.amount}
-          button={c.restBack}
-          lead={c.recordRestLead(formatMoneyExact(gap.amount, gap.currency, locale))}
-          onDone={onDone}
-        />
-      )}
-    </div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

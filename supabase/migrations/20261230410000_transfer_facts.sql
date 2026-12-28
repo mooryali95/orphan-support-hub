@@ -144,7 +144,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public SET jit = off AS $
            COALESCE(sum(n.amount) FILTER (WHERE n.state = 'confirmed' AND n.before_receipt), 0) AS early, bool_or(n.state = 'proposed') AS pending
       FROM public.transfer_returns n WHERE n.batch_id = _batch GROUP BY 1),
   x AS MATERIALIZED (
-    SELECT d.id, d.status, d.handed_amount AS handed, d.handed_due, d.slip_refused_amount AS refused, d.rest_state, d.handover_problem AS problem, u.due,
+    SELECT d.id, d.status, d.amount, d.handed_amount AS handed, d.handed_due, d.slip_refused_amount AS refused, d.rest_state, d.handover_problem AS problem, u.due,
            COALESCE(r.back, 0) AS back, COALESCE(r.early, 0) > 0 AS early,
            COALESCE(r.pending, false) OR (d.status = 'returned' AND EXISTS (SELECT 1 FROM r z WHERE z.line IS NULL AND z.pending)) AS pending,
            CASE WHEN d.status <> 'returned' THEN u.due - COALESCE(d.slip_refused_amount, d.handed_amount, 0) - COALESCE(r.back, 0)
@@ -160,7 +160,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public SET jit = off AS $
                         COALESCE(sum(GREATEST(x.rest, 0)) FILTER (WHERE x.status IN ('transferred', 'waiting_family') OR x.rest_state IS NOT NULL), 0) AS kept FROM x) q
      CROSS JOIN LATERAL (SELECT b.received_amount - q.gone - m.back AS undistributed) k),
   s AS MATERIALIZED (
-    SELECT x.id, x.status, x.pending, x.due, x.rest, x.handed, x.refused, x.early, v.there, v.gap,
+    SELECT x.id, x.status, x.amount, x.pending, x.due, x.rest, x.handed, x.refused, x.early, v.there, v.gap,
            CASE WHEN x.status = 'returned' THEN CASE WHEN x.rest > 0 AND a.waits IS NOT NULL AND NOT x.early THEN 'accept' WHEN v.gap > 0 THEN 'gap' ELSE 'done' END
                 WHEN a.received_on IS NULL THEN 'arrive'
                 WHEN x.refused IS NOT NULL THEN 'photo'
@@ -177,8 +177,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public SET jit = off AS $
         -- ما بقي من نصيبه وهو عند الجهة حقّاً، وما ينقص ممّا عاد منه.
         SELECT CASE WHEN x.rest > 0 THEN LEAST(x.rest, a.undistributed) ELSE 0 END AS there,
                CASE WHEN x.rest > 0 THEN LEAST(x.rest, CASE WHEN x.early THEN a.before_gap ELSE LEAST(a.undistributed - a.waiting, a.leftover) END) ELSE 0 END AS gap) v)
-  SELECT s.id, s.step, CASE WHEN s.step = 'hand' THEN GREATEST(LEAST(s.there, a.cash), 0) WHEN s.step = 'photo' THEN s.refused - COALESCE(s.handed, 0) WHEN s.step = 'check' THEN s.handed
-              WHEN s.step = 'gap' AND s.status = 'returned' THEN s.gap WHEN s.step IN ('absent', 'left', 'gap', 'waits', 'empty') THEN GREATEST(s.there, 0) END,
+  SELECT s.id, s.step, CASE WHEN s.step = 'arrive' THEN s.amount WHEN s.step = 'hand' THEN GREATEST(LEAST(s.there, a.cash), 0) WHEN s.step = 'photo' THEN s.refused - COALESCE(s.handed, 0) WHEN s.step = 'check' THEN s.handed
+              WHEN s.step = 'gap' AND s.status = 'returned' THEN s.gap WHEN s.step IN ('absent', 'left', 'gap', 'waits', 'empty') OR (s.step = 'accept' AND s.handed IS NULL AND s.status <> 'returned') THEN GREATEST(s.there, 0) END,
          CASE WHEN s.early OR a.received_on IS NULL THEN a.currency ELSE a.received_currency END, s.pending, s.due, s.rest,
          CASE WHEN s.handed IS NOT NULL AND s.refused IS NULL AND NOT s.pending AND a.waits IS NULL AND LEAST(s.there, a.cash) > 0 THEN LEAST(s.there, a.cash) END,
          a.undistributed, a.waiting, o.n, a.before_gap,
@@ -806,13 +806,18 @@ ALTER FUNCTION public.sponsorship_balance() SET jit = off;
 -- ═══════════════════════════════════════════════════════════════
 -- من يُدعى إلى تحويلٍ عند الجهة اليوم: القارئ نفسه، وكم سطراً أو عائداً ينتظره. من يؤكّد أوّلاً، ثم من يقبل ما وصل، ثم المعتمِد. ومن شارك لا يُدعى إلى رفض.
 -- ونصيبٌ لم يصل منه شيء وطفلٌ لم يعد عند الجهة لا ينتظران بقيّة الأسر. وما عاد ناقصاً ينتظرها: قد يُسلَّم منه.
+-- أيُؤكَّد هذا العائد الآن؟ ما عاد بعد أن وصل المال محسوبٌ منه فينتظر قبوله، والنقصُ لا يُعرف قدره قبله. وما عاد قبل أن يصل لا ينتظر.
+CREATE FUNCTION public.transfer_return_ready(_r public.transfer_returns, _state TEXT) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT _r.before_receipt OR (COALESCE(_state, 'ok') <> 'unverified' AND (_r.kind = 'return' OR COALESCE(_state, 'ok') <> 'short')) $$;
+SELECT pg_temp.patch('public.transfer_return_decide(uuid, boolean, text)', $a$AND NOT _r.before_receipt AND (public.transfer_received_state(_b.id) = 'unverified'
+       OR (_r.kind = 'shortfall' AND public.transfer_received_state(_b.id) = 'short')) THEN$a$, $b$AND NOT public.transfer_return_ready(_r, public.transfer_received_state(_b.id)) THEN$b$);
+SELECT pg_temp.patch('public.transfer_batch_get(uuid)', $a$'mine', r.proposed_by = _me)$a$, $b$'mine', r.proposed_by = _me, 'ready', public.transfer_return_ready(r, public.transfer_received_state(_batch)))$b$);
 CREATE FUNCTION public.transfer_batch_turn(_b public.transfer_batches) RETURNS TABLE (turn TEXT, n BIGINT) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE _q RECORD; _r RECORD; _state TEXT := public.transfer_received_state(_b.id);
 BEGIN
   SELECT count(*) FILTER (WHERE q.step IN ('check', 'absent') AND NOT q.pending) AS rows, bool_or(q.step IN ('left', 'empty')) AS now,
          (bool_or(q.step = 'gap') OR max(q.leftover) > 0) AND NOT bool_or(q.step IN ('arrive', 'accept', 'hand', 'photo', 'check', 'absent')) AS last INTO _q FROM public.transfer_rows(_b.id) q;
-  SELECT count(*) > 0 AS pending, count(*) FILTER (WHERE x.proposed_by <> auth.uid() AND (x.before_receipt OR _state <> 'unverified')
-                                                      AND (x.before_receipt OR x.kind = 'return' OR _state <> 'short')) AS mine
+  SELECT count(*) > 0 AS pending, count(*) FILTER (WHERE x.proposed_by <> auth.uid() AND public.transfer_return_ready(x, _state)) AS mine
     INTO _r FROM public.transfer_returns x WHERE x.batch_id = _b.id AND x.state = 'proposed';
   -- والمُغلق يعود إلى القائمة حين يُقترح عائدٌ من نصيب أسرةٍ كانت تنتظر.
   IF _b.closed_at IS NOT NULL AND NOT _r.pending THEN RETURN; END IF;
@@ -904,7 +909,8 @@ END $$;
 -- الجهة: حتى يُقبل ما وصل لا مستحقّ ولا ناقص، فلا تبدأ تسليماً جديداً؛ وما سلّمته تكتبه. و`left` ما بقي عندها. و`step` و`ask` من `transfer_rows`: ما
 -- الذي ينتظره السطر، وبأيّ مبلغ. و`decide` اقتُرح من نصيبه عائدٌ أو نقصٌ ولم يُقرَّر.
 SELECT pg_temp.patch('public.org_transfer_batches()', $a$          'due', u.due,
-$a$, $b$          'due', CASE WHEN w.waits IS NULL THEN q.due END, 'step', CASE WHEN q.pending THEN 'decide' ELSE q.step END, 'ask', q.ask, 'more', q.more,
+$a$, $b$          'due', CASE WHEN w.waits IS NULL THEN q.due END, 'step', CASE WHEN q.pending THEN 'decide' ELSE q.step END,
+          'ask', CASE WHEN w.waits IS NULL OR q.step = 'photo' THEN q.ask END, 'more', q.more,
           'short', q.step = 'hand' AND d.handed_on IS NOT NULL AND d.status <> 'delivered', 'rest', d.rest_state,
           'parts', COALESCE((SELECT jsonb_agg(jsonb_build_object('handed_on', p.handed_on, 'amount', p.amount, 'confirmed', p.confirmed_by IS NOT NULL) ORDER BY p.part_no)
                                FROM public.transfer_handover_parts p WHERE p.disbursement_id = d.id), '[]'::jsonb),
@@ -918,9 +924,9 @@ SELECT pg_temp.patch('public.org_transfer_batches()', $a$LEFT JOIN LATERAL publi
   $b$LEFT JOIN LATERAL public.transfer_batch_balance(b.id) x ON true CROSS JOIN LATERAL (SELECT public.transfer_waits(b.id) AS waits OFFSET 0) w$b$);
 
 SELECT pg_temp.patch('public.transfer_batch_get(uuid)', $a$'due', u.due, 'short', d.handed_amount < u.due,$a$,
-  $b$'due', q.due, 'step', CASE WHEN q.pending THEN 'decide' ELSE q.step END, 'ask', q.ask, 'ask_currency', q.ask_currency, 'more', q.more, 'empty', q.step = 'empty',
+  $b$'due', q.due, 'step', CASE WHEN q.pending THEN 'decide' ELSE q.step END, 'ask', q.ask, 'ask_currency', q.ask_currency, 'more', q.more,
           'short', q.step = 'hand' AND d.handed_on IS NOT NULL AND d.status <> 'delivered', 'rest', d.rest_state,$b$);
-SELECT pg_temp.patch('public.transfer_batch_get(uuid)', $a$CASE WHEN d.status = 'returned' THEN public.transfer_row_missing(d.id) END$a$, $b$CASE WHEN d.status = 'returned' THEN q.rest END$b$);
+SELECT pg_temp.patch('public.transfer_batch_get(uuid)', $a$CASE WHEN d.status = 'returned' THEN public.transfer_row_missing(d.id) END$a$, $b$CASE WHEN d.status = 'returned' THEN q.rest END, 'came', CASE WHEN d.status = 'returned' THEN COALESCE(q.due, d.amount) - q.rest END$b$);
 SELECT pg_temp.patch('public.transfer_batch_get(uuid)', $a$LEFT JOIN public.transfer_batch_dues(_batch) u ON u.id = d.id WHERE l.batch_id = _batch)$a$,
   $b$LEFT JOIN public.transfer_rows(_batch) q ON q.id = d.id WHERE l.batch_id = _batch)$b$);
 -- و`back` ما يُسجَّل عائداً على التحويل كلّه، بعملته: لا يحسبه أحدٌ من غيره.

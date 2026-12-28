@@ -85,7 +85,7 @@ BEGIN
 END $$;
 -- E5
 CREATE FUNCTION pg_temp.doors(_b UUID) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE _s JSONB; _j JSONB; _r JSONB; _cur TEXT; _id UUID; _ask NUMERIC; _step TEXT; _kept BOOLEAN; _org INT := 0; _conf INT := 0; _appr INT := 0; _t TEXT; _x RECORD; _open TEXT; _slips TEXT[];
+DECLARE _s JSONB; _j JSONB; _r JSONB; _cur TEXT; _id UUID; _ask NUMERIC; _step TEXT; _kept BOOLEAN; _org INT := 0; _conf INT := 0; _appr INT := 0; _t TEXT; _open TEXT; _slips TEXT[];
         _add TEXT := 'org_add_handover(%L, %L, %L, %L, ''SLIP'')'; _mark TEXT := 'org_mark_handover(%L, %L, %L, %L, ''SLIP'')'; _back TEXT := 'transfer_return_propose(%L, %L, %L, %L, %L)';
 BEGIN
   -- لم يتغيّر شيءٌ منذ ضُغطت آخرَ مرّة.
@@ -98,17 +98,26 @@ BEGIN
     _id := _r->>'id'; _ask := _r->>'ask'; _step := _r->>'step'; _kept := _r->>'handed_on' IS NOT NULL;
     -- الجهة: كم تسلّم، وكم تُصوِّر، وما تعذّر، وما كتبته خطأً.
     IF _step = 'photo' OR (_step IN ('hand', 'absent', 'left', 'waits') AND NOT _kept) THEN
-      CONTINUE WHEN _ask = 0;
+      CONTINUE WHEN COALESCE(_ask, 0) = 0;
       _org := _org + (_step IN ('hand', 'photo'))::int * pg_temp.must('owner', _step || ' ' || _ask, _id, format(_mark, _id, pg_temp.day(0), _ask, _cur));
       IF _step IN ('absent', 'left', 'waits') THEN PERFORM pg_temp.must('owner', _step || ' ' || _ask, _id, format(_mark, _id, pg_temp.day(0), _ask, _cur)); END IF; END IF;
+    -- ومن رُدّت صورةُ تسليمه الثاني يُسجَّل الثاني وحده فوق الأوّل.
+    IF _step = 'photo' AND _kept AND _ask > 0 THEN PERFORM pg_temp.must('owner', 'صورةٌ ثانية ' || _ask, _id, format(_add, _id, pg_temp.day(0), _ask, _cur)); END IF;
     IF (_r->>'more')::numeric > 0 THEN _org := _org + (_step = 'hand')::int * pg_temp.must('owner', _step || ' وله ' || (_r->>'more'), _id, format(_add, _id, pg_temp.day(0), _r->>'more', _cur)); END IF;
     IF _step IN ('hand', 'photo') THEN PERFORM pg_temp.must('owner', 'تعذّر ' || _step, _id, VARIADIC CASE WHEN _step = 'photo' THEN ARRAY[format('org_undo_handover(%L)', _id)] END
       || format(CASE WHEN _kept THEN 'org_rest_problem(%L, %L)' ELSE 'org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)' END, _id, 'family_unreachable')); END IF;
     IF _step = 'check' THEN PERFORM pg_temp.must('owner', 'سحبُ تسليم', _id, format('org_undo_handover(%L)', _id)); END IF;
   END LOOP;
   -- المؤكِّد: صورةٌ يفتحها ثم يؤكّدها، وأسرةٌ لم يُوصل إليها يقبل انتظارها، وعائدٌ يقرّره. والمعتمِد: نصيبٌ يسجّل أنه عاد أو نقص.
-  FOR _r IN SELECT l->'row' FROM jsonb_array_elements(_j->'lines') l WHERE l->'row' <> 'null'::jsonb LOOP
+  FOR _r IN SELECT (l->'row') || jsonb_build_object('sent', l->'sent') FROM jsonb_array_elements(_j->'lines') l WHERE l->'row' <> 'null'::jsonb LOOP
     _id := _r->>'id'; _ask := _r->>'ask'; _step := _r->>'step'; CONTINUE WHEN _step = 'decide';
+    -- «عاد كذا من كذا وينقصه كذا»: ما عاد هو ما أُكّد عائداً، والثلاثةُ تجتمع، وما ينقص هو ما يقبله زرّه.
+    IF _r->>'status' = 'returned' AND _r->>'missing' IS NOT NULL THEN
+      IF (_r->>'came')::numeric IS DISTINCT FROM (SELECT sum(r.amount) FROM public.transfer_returns r WHERE r.disbursement_id = _id AND r.state = 'confirmed' AND r.kind = 'return')
+         OR (_step = 'gap' AND (_r->>'came')::numeric + _ask <> COALESCE((_r->>'due')::numeric, (_r->>'sent')::numeric)) THEN PERFORM pg_temp.broken('E5 جملةُ العائد', _r::text); END IF; END IF;
+    -- ونصيبٌ لم يُسلَّم يُسجَّل عائداً في كلّ خطوةٍ بالمبلغ الذي في حقله.
+    IF _step IN ('arrive', 'accept', 'hand') AND _r->>'handed_on' IS NULL AND _r->>'status' <> 'returned' THEN
+      IF _ask > 0 THEN PERFORM pg_temp.must('approver', 'عاد ' || _step || ' ' || _ask, _id, format(_back, _id, pg_temp.day(0), 'DOOR', _ask, 'لم تُوجد الأسرة')); END IF; END IF;
     IF _step = 'check' THEN
       _slips := ARRAY[format('transfer_slip_open(%L)', _id)] || ARRAY(SELECT format('transfer_slip_open_part(%L)', p.id) FROM public.transfer_handover_parts p WHERE p.disbursement_id = _id);
       _conf := _conf + pg_temp.must('confirmer', 'تأكيد ' || _ask, _id, VARIADIC _slips || format('transfer_confirm_delivery(%L, NULL, %L, %L)', _id, _r->>'handed_amount', _r->>'handed_on'));
@@ -124,8 +133,10 @@ BEGIN
   END LOOP;
   IF _j->'account'->'back'->>'amount' IS NOT NULL THEN
     _appr := _appr + pg_temp.must('approver', 'الباقي ' || (_j->'account'->'back'->>'amount'), NULL, format('transfer_remainder_propose(%L, %L, %L, %L, %L)', _b, pg_temp.day(0), 'DOOR', 'أعادت الجهة الباقي', _j->'account'->'back'->>'amount')); END IF;
-  FOR _x IN SELECT r.id FROM public.transfer_returns r WHERE r.batch_id = _b AND r.state = 'proposed' LOOP
-    _conf := _conf + pg_temp.must('confirmer', 'قرارُ عائد', NULL, format('transfer_return_decide(%L, true, %L)', _x.id, 'رأيته')); END LOOP;
+  -- وعائدٌ يقول الخادم للمؤكِّد أيُؤكَّد الآن: ما قاله هو ما يقبله.
+  FOR _r IN SELECT r FROM jsonb_array_elements(pg_temp.sees('confirmer', _b)->'returns') r WHERE r->>'state' = 'proposed' LOOP
+    _t := pg_temp.press('confirmer', NULL, format('transfer_return_decide(%L, true, %L)', _r->>'id', 'رأيته')); _conf := _conf + (_t = 'ok')::int;
+    IF (_t = 'ok') IS DISTINCT FROM (_r->>'ready')::boolean THEN PERFORM pg_temp.broken('E5 قرارٌ يُدعى إليه ويُردّ أو يُحجب وهو مقبول', _t || ' ' || _r::text); END IF; END LOOP;
   -- ولكلّ دورٍ زرُّه، وكلُّ زرٍّ ينتظر أحداً له دورُه، ومفتوحٌ لا يُدعى إليه أحدٌ لا نهاية له.
   SELECT closed_at IS NULL INTO _kept FROM public.transfer_batches WHERE id = _b;
   _open := concat_ws(' ', pg_temp.turn('plain', _b), pg_temp.turn('confirmer', _b), pg_temp.turn('approver', _b));

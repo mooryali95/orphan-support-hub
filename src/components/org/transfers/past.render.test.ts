@@ -13,7 +13,15 @@ vi.mock("@tanstack/react-start", async (real) => ({
 }));
 
 const row = (n: number, amount: number, status: OrgRow["status"]) =>
-  ({ id: `r${n}`, line_no: n, child: "خديجة", month: "2026-12", amount, status }) as OrgRow;
+  ({
+    id: `r${n}`,
+    line_no: n,
+    child: "خديجة",
+    month: "2026-12",
+    amount,
+    status,
+    step: "done",
+  }) as OrgRow;
 const batch = (no: string, rows: OrgRow[]) =>
   ({
     id: no,
@@ -64,7 +72,11 @@ describe("مالٌ وصل بعد أن اكتمل التحويل", () => {
     const client = new QueryClient();
     const one = batch("TB-000004", [
       row(1, 50, "delivered"),
-      { ...row(2, 50, last), handed_on: null },
+      {
+        ...row(2, 50, last),
+        handed_on: null,
+        step: last === "waiting_family" ? "waits" : "done",
+      },
     ]);
     const got = { received_on: "2026-12-24", received_currency: "USD", expected: 100 };
     client.setQueryData(["org-transfers"], {

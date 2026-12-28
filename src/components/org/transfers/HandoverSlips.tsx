@@ -3,7 +3,7 @@ import { ORG_TRANSFERS_COPY } from "@/components/org/transfers/copy";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { formatCount, formatMoneyExact } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
-import type { OrgBatch, OrgRow } from "@/lib/transfers";
+import { toHand, type OrgBatch, type OrgRow } from "@/lib/transfers";
 
 /**
  * ورقةٌ لكلّ طفل تُطبع وتوقّع: رقم التحويل والسطر والشهر، وما يُكتب باليد. لا اسم طفلٍ ولا رمز ملفّه:
@@ -17,7 +17,7 @@ export function HandoverSlips({ batch, rows }: { batch: OrgBatch; rows: OrgRow[]
       {rows.map((r, i) => {
         // المستحقّ يُعرف بعد أن يُسجَّل ما وصل: يُطبع، فلا يوقّع أحدٌ على مكانٍ فارغ.
         // ومن سُلّم له من قبل يوقّع على ما بقي له وحده.
-        const sum = r.handed_on ? r.more : r.due;
+        const sum = toHand(r);
         const due =
           sum && batch.received_currency
             ? formatMoneyExact(sum, batch.received_currency, locale)

@@ -27,27 +27,32 @@ export default function RestSteps({
   const lost = useSend();
   const r = line.row;
   if (!r?.rest) return null;
-  const { can, why, batch } = screen;
-  const cur = r.handed_currency ?? batch.received_currency ?? batch.currency;
-  const more = r.more ?? 0;
-  const sure = r.status === "delivered";
-  const open = sure && more > 0 && !r.return_pending && !r.slip_refused;
+  const { can, why } = screen;
+  const { step, ask_currency: cur } = r;
+  // للباقي وحده زرّ: بعد أن يُؤكَّد ما أُخذ، وقبل أن يُقترح فيه شيء.
+  const ask = ["absent", "left", "gap", "waits"].includes(step) ? (r.ask ?? 0) : 0;
+  const left = step === "check" ? (r.more ?? 0) : ask;
+  const money = (n: number) => formatMoneyExact(n, cur, locale);
   return (
     <div className="space-y-1 text-small leading-7" data-rest={r.rest}>
       <p>
-        {more > 0 && t.left(formatMoneyExact(more, cur, locale))}{" "}
-        {r.problem && c.problem[r.problem]}
-        {r.rest === "waiting" ? (
+        {step === "gap" ? (
+          t.gap(money(ask))
+        ) : (
+          <>
+            {left > 0 && t.left(money(left))} {r.problem && c.problem[r.problem]}
+          </>
+        )}
+        {step === "waits" && (
           <span className="block text-muted-foreground">
             {t.waits} {r.waiting_reason && <bdi>{r.waiting_reason}</bdi>}
           </span>
-        ) : (
-          !sure && <span className="block">{t.first}</span>
         )}
+        {step === "check" && <span className="block">{t.first}</span>}
       </p>
-      {open && (
+      {ask > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden">
-          {can.confirm && !why.confirm && r.rest === "stuck" && r.problem !== "child_left" && (
+          {can.confirm && !why.confirm && step === "absent" && (
             <ReasonStep
               button={t.wait}
               lead={t.waits}
@@ -74,7 +79,7 @@ export default function RestSteps({
                 quiet
                 target={{ row: r.id }}
                 currency={cur}
-                amount={more}
+                amount={ask}
                 button={t.back}
                 lead={t.backLead}
                 onDone={onDone}
@@ -82,7 +87,7 @@ export default function RestSteps({
               <ReasonStep
                 quiet
                 button={t.lost}
-                lead={t.lostLead(formatMoneyExact(more, cur, locale))}
+                lead={t.lostLead(money(ask))}
                 yes={x.shortfall.yes}
                 label={x.shortfall.reason}
                 busy={lost.busy}
@@ -90,7 +95,7 @@ export default function RestSteps({
                 hook="rest-lost"
                 onSend={async (reason) => {
                   const done = await lost.send(() =>
-                    proposeTransferShortfall({ data: { row: r.id, reason, seen: more } }),
+                    proposeTransferShortfall({ data: { row: r.id, reason, seen: ask } }),
                   );
                   if (done) await onDone(x.shortfall.saved);
                   return done !== null;

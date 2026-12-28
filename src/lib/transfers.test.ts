@@ -3,12 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   addMoney,
-  awaitsConfirm,
   bankMoney,
   batchSteps,
   batchSums,
   checkSlip,
-  gapOf,
   heldCountry,
   heldHash,
   LOG_ACTIONS,
@@ -25,13 +23,14 @@ import {
   recentMonths,
   riyadhToday,
   setupNeeds,
+  shortRows,
   SLIP_MAX_BYTES,
+  toHand,
   type BatchCan,
   type BatchLine,
   type BatchScreen,
   type LineRow,
   type OrgRow,
-  type Waits,
   type TransferBoard,
   type TransferReturn,
 } from "@/lib/transfers";
@@ -57,12 +56,15 @@ const row = (over: Partial<LineRow> = {}): LineRow => ({
   handed_amount: null,
   handed_currency: null,
   due: 50,
+  step: "hand",
+  ask: 50,
+  ask_currency: "USD",
   short: null,
   problem: null,
   waiting_reason: null,
   slip: false,
   returned_on: null,
-  missing: null,
+  came: null,
   return_pending: false,
   ...over,
 });
@@ -77,6 +79,7 @@ const back = (over: Partial<TransferReturn> = {}): TransferReturn => ({
   reason: "غادر الطفل",
   state: "proposed",
   mine: false,
+  ready: true,
   ...over,
 });
 const line = (n: number, over: Partial<BatchLine> = {}): BatchLine => ({
@@ -236,6 +239,16 @@ describe("ما وصل بعملةٍ أخرى يُقاس على سعر المنص�
 
 describe("خطوةٌ واحدة في كلّ لحظة", () => {
   const part = { handed_on: "2026-12-05", handed_amount: 20, more: 25, rest: "stuck" } as const;
+  const done = { status: "delivered", step: "done" } as const;
+  const absent = { step: "absent", problem: "family_unreachable" } as const;
+  const money = (amount: number, currency = "USD") => ({
+    undistributed: amount,
+    leftover: amount,
+    waiting: 0,
+    open_rows: 0,
+    before_gap: 0,
+    back: amount > 0 ? { amount, currency } : null,
+  });
   const recorded = { status: "recorded", transferred_on: "2026-12-02" } as const;
   const steps = (n: number): BatchScreen["steps"] =>
     (["prepared", "submitted", "authorised", "recorded", "received"] as const)
@@ -278,26 +291,71 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       { batch: { status: "authorised" }, why: { record: "other_approver" } },
       { action: "wait_record", why: "other_approver" },
     ],
-    ["لم تصل", { batch: recorded, lines: [line(1, { row: row() })] }, { action: "wait_received" }],
+    [
+      "لم تصل",
+      { batch: recorded, lines: [line(1, { row: row({ step: "arrive" }) })] },
+      { action: "wait_received" },
+    ],
     [
       "وصلت ولم تُسلَّم",
       {
         batch: { ...recorded, received_on: "2026-12-04" },
-        lines: [line(1, { row: row() }), line(2, { row: row({ status: "delivered" }) })],
+        lines: [line(1, { row: row() }), line(2, { row: row(done) })],
       },
       { action: "wait_handover", count: 1 },
     ],
     [
-      "سُلّم صفٌّ وتعذّر آخر: كلاهما للمؤكِّد",
+      "سُلّم صفٌّ وتعذّر آخر: الإيصال أوّلاً",
       {
         batch: { ...recorded, received_on: "2026-12-04" },
         can: { confirm: true },
         lines: [
-          line(1, { row: row({ handed_on: "2026-12-05", handed_amount: 50 }) }),
-          line(2, { row: row({ problem: "family_unreachable" }) }),
+          line(1, { row: row({ step: "check", handed_on: "2026-12-05", handed_amount: 50 }) }),
+          line(2, { row: row(absent) }),
         ],
       },
-      { action: "confirm", count: 2 },
+      { action: "confirm", count: 1 },
+    ],
+    [
+      "ثم الأسرة بخطوتها: لا إيصال يُفتح",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { confirm: true },
+        lines: [line(1, { row: row(done) }), line(2, { row: row(absent) })],
+      },
+      { action: "absent" },
+    ],
+    [
+      "وغيره يراها تنتظر قراراً، لا تأكيدَ إيصال",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { propose_return: true },
+        why: { confirm: "not_named" },
+        lines: [line(1, { row: row({ ...part, ...absent, status: "delivered" }) })],
+      },
+      { action: "wait_absent", why: "not_named" },
+    ],
+    [
+      "رُدّت صورةُ من أخذ بعض نصيبه: الجهة تصوّر غيرها، ولا يُدعى المؤكِّد",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { confirm: true },
+        lines: [
+          line(1, {
+            row: row({ step: "photo", rest: "stuck", problem: "other", slip_refused: "لا يُقرأ" }),
+          }),
+        ],
+      },
+      { action: "wait_handover", count: 1 },
+    ],
+    [
+      "عاد بعضُ باقيه: ما بقي للمعتمِد لا للمؤكِّد",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { propose_return: true, confirm: true },
+        lines: [line(1, { row: row({ ...part, step: "gap", ask: 1, status: "delivered" }) })],
+      },
+      { action: "shortfall", count: 1 },
     ],
     [
       "سُلّم أقلّ من المستحقّ: تكمله الجهة، فلا يُدعى المؤكِّد",
@@ -314,11 +372,11 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
         batch: { ...recorded, received_on: "2026-12-04" },
         can: { confirm: true },
         lines: [
-          line(1, { row: row({ ...part, status: "transferred" }) }),
-          line(2, { row: row({ ...part, status: "delivered" }) }),
+          line(1, { row: row({ ...part, step: "check" }) }),
+          line(2, { row: row({ ...part, step: "absent", status: "delivered" }) }),
         ],
       },
-      { action: "confirm", count: 2 },
+      { action: "confirm", count: 1 },
     ],
     [
       "ومن تُنتظر بباقيها لا تنتظر أحداً هنا",
@@ -326,7 +384,7 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
         batch: { ...recorded, received_on: "2026-12-04" },
         can: { confirm: true },
         lines: [
-          line(1, { row: row({ ...part, status: "delivered", rest: "waiting" }) }),
+          line(1, { row: row({ ...part, status: "delivered", step: "waits", rest: "waiting" }) }),
           line(2, { row: row() }),
         ],
       },
@@ -337,7 +395,7 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: recorded,
         can: { confirm: true },
-        lines: [line(1, { row: row({ return_pending: true }) })],
+        lines: [line(1, { row: row({ step: "decide", return_pending: true }) })],
         returns: [back()],
       },
       { action: "decide_return", count: 1 },
@@ -347,7 +405,8 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: { ...recorded, received_on: "2026-12-04" },
         can: { propose_return: true },
-        lines: [line(1, { row: row({ status: "delivered" }) })],
+        lines: [line(1, { row: row(done) })],
+        account: money(5),
       },
       { action: "remainder" },
     ],
@@ -365,15 +424,8 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
     received_state: "unverified",
   } as const;
   const less = { ...far, received_currency: "USD", received_state: "short" } as const;
-  const handed = row({ handed_on: "2026-12-05", handed_amount: 500 });
-  const settled = [line(1, { row: row({ status: "delivered" }) })];
-  const money = (undistributed: number, before_gap = 0, leftover = undistributed) => ({
-    undistributed,
-    leftover,
-    waiting: 0,
-    open_rows: 0,
-    before_gap,
-  });
+  const handed = row({ step: "accept", handed_on: "2026-12-05", handed_amount: 500 });
+  const settled = [line(1, { row: row(done) })];
   it.each([
     [
       "وصل على غير سعره: يقبله من لم يشارك",
@@ -390,13 +442,13 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: far,
         can: { confirm: true },
-        lines: [line(1, { row: row({ problem: "family_unreachable" }) })],
+        lines: [line(1, { row: row(absent) })],
       },
-      { action: "confirm", count: 1 },
+      { action: "absent" },
     ],
     [
       "وعائدٌ محسوبٌ من المبلغ نفسه ينتظر قبوله",
-      { batch: far, can: { confirm: true }, returns: [back({ currency: "LKR" })] },
+      { batch: far, can: { confirm: true }, returns: [back({ currency: "LKR", ready: false })] },
       { action: "wait_accept" },
     ],
     [
@@ -420,16 +472,25 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: less,
         can: { confirm: true },
-        returns: [back({ kind: "shortfall", bank_ref: null, amount: 5 })],
+        returns: [back({ kind: "shortfall", bank_ref: null, amount: 5, ready: false })],
       },
       { action: "wait_accept" },
+    ],
+    [
+      "إلا نقصَ ما عاد قبل أن يصل: لا علاقة له بما وصل، والخادم يقبل قراره",
+      {
+        batch: less,
+        can: { confirm: true },
+        returns: [back({ kind: "shortfall", bank_ref: null, amount: 10 })],
+      },
+      { action: "decide_shortfall", count: 1 },
     ],
     [
       "لم يصل من نصيب أسرةٍ شيء: لا تُنتظر، ويُقترح نقصها",
       {
         batch: { ...less, received_state: "accepted" },
         can: { propose_return: true },
-        lines: [line(1, { row: row({ due: 0, empty: true }) }), line(2, { row: row() })],
+        lines: [line(1, { row: row({ due: 0, step: "empty", ask: 0 }) }), line(2, { row: row() })],
       },
       { action: "shortfall", count: 1 },
     ],
@@ -438,7 +499,10 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: { ...recorded, received_on: "2026-12-04" },
         can: { propose_return: true },
-        lines: [line(1, { row: row({ problem: "child_left" }) }), line(2, { row: row() })],
+        lines: [
+          line(1, { row: row({ step: "left", problem: "child_left" }) }),
+          line(2, { row: row() }),
+        ],
       },
       { action: "child_left", count: 1 },
     ],
@@ -451,6 +515,7 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
           line(1, {
             row: row({
               status: "delivered",
+              step: "left",
               handed_on: "2026-12-05",
               problem: "child_left",
               rest: "stuck",
@@ -465,7 +530,7 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: { ...recorded, received_on: "2026-12-04" },
         can: { confirm: true },
-        lines: [line(1, { row: row({ problem: "child_left" }) })],
+        lines: [line(1, { row: row({ step: "left", problem: "child_left" }) })],
       },
       { action: "wait_remainder" },
     ],
@@ -489,7 +554,7 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: { ...recorded, received_on: "2026-12-04", received_currency: "USD" },
         can: { propose_return: true },
-        lines: [line(1, { row: row({ status: "returned", missing: 5 }) })],
+        lines: [line(1, { row: row({ status: "returned", step: "gap", ask: 5, came: 45 }) })],
         account: money(5),
       },
       { action: "shortfall", count: 1 },
@@ -499,8 +564,7 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: less,
         can: { propose_return: true },
-        lines: [line(1, { row: row({ status: "returned", missing: 5, due: 50 }) })],
-        account: money(5),
+        lines: [line(1, { row: row({ status: "returned", step: "accept", came: 45 }) })],
       },
       { action: "wait_accept" },
     ],
@@ -509,8 +573,10 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       {
         batch: recorded,
         can: { propose_return: true },
-        lines: [line(1, { row: row({ status: "returned", missing: 99 }) })],
-        account: money(0, 99),
+        lines: [
+          line(1, { row: row({ status: "returned", step: "gap", due: null, ask: 99, came: 1 }) }),
+        ],
+        account: money(99),
       },
       { action: "shortfall", count: 1 },
     ],
@@ -550,31 +616,11 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
     expect(nextAction(screen(over as unknown as Parameters<typeof screen>[0]))).toMatchObject(want);
   });
 
-  it("ما ينقص الحساب: ما عند الجهة بعملته، ثم ما أعاده البنك بعملة التحويل", () => {
-    const at = (over: object) => screen(over as Parameters<typeof screen>[0]);
-    // ما بقي رقمٌ واحد تحسبه القاعدة، ولا يُعاد حسابه هنا: 120 عندها، منها 20 محفوظة لأسرة.
-    expect(gapOf(at({ batch: far, account: { ...money(120, 9, 100), waiting: 20 } }))).toEqual({
-      amount: 100,
-      currency: "LKR",
-    });
-    expect(gapOf(at({ batch: far, account: { ...money(20, 9, 0), waiting: 20 } }))).toEqual({
-      amount: 9,
-      currency: "USD",
-    });
-    expect(gapOf(at({ batch: far, account: money(0) }))).toBeNull();
-    // 15.02 دولاراً على أسرتين: لكلٍّ 7.50 نقداً، والسنتُ من التقريب لا يُسمّى نقصاً ولا يُطلب.
-    expect(gapOf(at({ batch: less, account: money(7.51, 0, 7.5) }))).toEqual({
-      amount: 7.5,
-      currency: "USD",
-    });
-    // وكسرُ الألف في الدينار لا يُقرَّب.
-    const dinar = { ...far, received_currency: "TND" };
-    expect(gapOf(at({ batch: dinar, account: money(0.005) }))).toEqual({
-      amount: 0.005,
-      currency: "TND",
-    });
-    expect(awaitsConfirm(handed, at({ batch: far }))).toBe(false);
-    expect(awaitsConfirm(handed, at({ batch: { ...far, received_state: "accepted" } }))).toBe(true);
+  it("ما يُحسم في البطاقة: ما عاد ناقصاً وما لم يصل منه شيء، لا من ينتظر أحداً", () => {
+    const rows = (["gap", "empty", "decide", "accept", "left", "done"] as const).map((step, i) =>
+      line(i + 1, { row: row({ step }) }),
+    );
+    expect(shortRows(screen({ lines: rows })).map((l) => l.line_no)).toEqual([1, 2]);
   });
 
   it("سطر الخطوات: ما تمّ، وواحدةٌ «الآن»، وعدّ التسليم والتأكيد", () => {
@@ -582,8 +628,8 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       batch: { ...recorded, received_on: "2026-12-04" },
       steps: steps(5),
       lines: [
-        line(1, { row: row({ status: "delivered", handed_on: "2026-12-05" }) }),
-        line(2, { row: row({ handed_on: "2026-12-05" }) }),
+        line(1, { row: row({ ...done, handed_on: "2026-12-05" }) }),
+        line(2, { row: row({ step: "check", handed_on: "2026-12-05" }) }),
         line(3, { row: row() }),
       ],
     });
@@ -710,6 +756,8 @@ describe("صفّ الطفل عند الجهة", () => {
     month: "2026-11",
     amount: 50,
     due: 50,
+    step: "hand",
+    ask: 50,
     status: "transferred",
     handed_on: null,
     handed_amount: null,
@@ -723,52 +771,67 @@ describe("صفّ الطفل عند الجهة", () => {
     ...over,
   });
 
-  it("ما ينقصه أوّلاً: لم يُسجَّل، أو سُلّم أقلّ من المستحقّ", () => {
-    expect(orgRowState(r())).toBe("todo");
-    // النقص تقوله القاعدة: قد يزيد النصيب بعد أن سُلّم، فما سُلّم كاملاً يومها ليس ناقصاً.
-    expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 49.99, short: true }))).toBe(
-      "short",
-    );
-    expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 49, more: 1 }))).toBe("more");
-    expect(orgRowState(r({ status: "delivered", handed_on: "2026-12-05", more: 1 }))).toBe("more");
+  it("حالُ الصفّ من خطوته في القاعدة، ولا تُستنتج من مبلغين", () => {
     const part = { handed_on: "2026-12-05", handed_amount: 20, more: 25 };
-    expect(orgRowState(r({ ...part, rest: "stuck" }))).toBe("rest");
-    expect(orgRowState(r({ ...part, status: "delivered", rest: "waiting" }))).toBe("waiting");
-    expect(orgRowState(r({ due: 0 }))).toBe("empty");
-    expect(orgRowState(r({ due: null }))).toBe("todo");
-    expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 50 }))).toBe("sent");
-    expect(orgRowState(r({ problem: "other" }))).toBe("problem");
-    expect(orgRowState(r({ status: "waiting_family", problem: "family_unreachable" }))).toBe(
-      "waiting",
-    );
-    expect(orgRowState(r({ status: "delivered", handed_on: "2026-12-05" }))).toBe("confirmed");
-    expect(orgRowState(r({ status: "returned" }))).toBe("returned");
-    expect(orgRowState(r({ return_pending: true }))).toBe("return_pending");
+    const stuck = { ...part, rest: "stuck" } as const;
+    const all: [Partial<OrgRow>, ReturnType<typeof orgRowState>][] = [
+      [{}, "todo"],
+      [{ step: "arrive", due: null, ask: null }, "todo"],
+      [{ step: "accept", due: null, ask: null }, "todo"],
+      [{ ...part, short: true }, "short"],
+      // زاد النصيب بعد أن سُلّم: ما سُلّم كاملاً يومها ليس ناقصاً.
+      [{ ...part, step: "check" }, "more"],
+      [{ ...part, status: "delivered" }, "more"],
+      [{ ...stuck, step: "check" }, "rest"],
+      [{ ...stuck, step: "accept", more: null }, "rest"],
+      [{ ...stuck, step: "absent", status: "delivered" }, "rest"],
+      [{ ...stuck, step: "gap", status: "delivered" }, "rest"],
+      [{ ...stuck, step: "photo", more: null }, "refused"],
+      // عاد باقيه كلّه: لا يبقى على الجهة فيه شيء.
+      [{ ...stuck, step: "done", status: "delivered", more: null }, "confirmed"],
+      [{ ...part, step: "waits", status: "delivered", rest: "waiting" }, "waiting"],
+      [{ step: "empty", due: 0, ask: 0 }, "empty"],
+      [{ step: "check", handed_on: "2026-12-05", handed_amount: 50 }, "sent"],
+      [{ step: "accept", handed_on: "2026-12-05", handed_amount: 50 }, "sent"],
+      [{ step: "absent", problem: "other" }, "problem"],
+      [{ step: "left", problem: "child_left" }, "problem"],
+      [{ step: "waits", status: "waiting_family", problem: "family_unreachable" }, "waiting"],
+      [{ step: "done", status: "delivered", handed_on: "2026-12-05" }, "confirmed"],
+      [{ step: "done", status: "returned" }, "returned"],
+      [{ step: "decide", return_pending: true }, "return_pending"],
+    ];
+    for (const [over, want] of all) expect(orgRowState(r(over)), JSON.stringify(over)).toBe(want);
+  });
+
+  it("كم تُسلّم: مبلغُ الخطوة، أو باقي من سُلّم له، أو ما في الإيصال الذي رُدّ", () => {
+    expect(toHand(r({ ask: 1.125 }))).toBe(1.125);
+    expect(toHand(r({ step: "check", ask: 20, handed_on: "2026-12-05", more: 25 }))).toBe(25);
+    expect(toHand(r({ step: "photo", ask: 15, handed_on: "2026-12-05", more: null }))).toBe(15);
+    expect(toHand(r({ step: "accept", ask: null }))).toBeNull();
   });
 
   it("كم بقي، ومن التالي", () => {
     const rows = [
-      r({ id: "a", status: "delivered" }),
+      r({ id: "a", status: "delivered", step: "done" }),
       r({ id: "b", handed_on: "2026-12-05", handed_amount: 20, short: true }),
       r({ id: "c" }),
     ];
-    const of = (rows: OrgRow[], waits: Waits | null = null) => ({ rows, waits });
-    expect(orgProgress(of(rows))).toEqual({ done: 1, of: 3, left: 2, nextId: "b" });
+    expect(orgProgress({ rows })).toEqual({ done: 1, of: 3, left: 2, nextId: "b" });
     // حُفظ «ب» ناقصاً: التالي «ج» لا «ب» نفسه؛ وبعد «ج» يعود إلى «ب».
-    expect(nextOrgRow(of(rows), "b")).toBe("c");
-    expect(nextOrgRow(of(rows), "c")).toBe("b");
-    expect(nextOrgRow(of([r({ id: "a" })]), "a")).toBeNull();
+    expect(nextOrgRow({ rows }, "b")).toBe("c");
+    expect(nextOrgRow({ rows }, "c")).toBe("b");
+    expect(nextOrgRow({ rows: [r({ id: "a" })] }, "a")).toBeNull();
   });
 
   it("وما وصل ينتظر من يقبله: لا يُطلب تسليمٌ جديد، ويبقى العدد صادقاً", () => {
+    const waits = { step: "accept", due: null, ask: null } as const;
     const rows = [
-      r({ id: "a", due: null, handed_on: "2026-12-05", handed_amount: 50 }),
-      r({ id: "b", due: null }),
-      r({ id: "c", due: null, slip_refused: "التوقيع ناقص" }),
+      r({ id: "a", ...waits, handed_on: "2026-12-05", handed_amount: 50 }),
+      r({ id: "b", ...waits }),
+      r({ id: "c", due: null, step: "photo", slip_refused: "التوقيع ناقص" }),
     ];
-    expect(orgProgress({ rows, waits: "short" })).toEqual({ done: 1, of: 3, left: 1, nextId: "c" });
-    expect(nextOrgRow({ rows, waits: "short" }, "a")).toBe("c");
-    expect(orgProgress({ rows, waits: null })).toMatchObject({ left: 2, nextId: "b" });
+    expect(orgProgress({ rows })).toEqual({ done: 1, of: 3, left: 1, nextId: "c" });
+    expect(nextOrgRow({ rows }, "a")).toBe("c");
   });
 
   it("ما في الإيصال الأخير وحده: المجموع ناقصاً ما سُلّم قبله", () => {
@@ -776,11 +839,13 @@ describe("صفّ الطفل عند الجهة", () => {
     expect(lastHanded(50, [part])).toBe(16.67);
     expect(lastHanded(50, undefined)).toBe(50);
     expect(lastHanded(null, [])).toBe(0);
+    // ألفُ الدينار لا يُقرَّب.
+    expect(lastHanded(12.375, [{ amount: 1.125 }])).toBe(11.25);
   });
   it("ما حُفظ لأسرةٍ لم يُوصل إليها يبقى ظاهراً بعد أن يكتمل التحويل", () => {
-    const kept = r({ id: "b", problem: "family_unreachable" });
-    const wait = r({ id: "c", status: "waiting_family", problem: "family_unreachable" });
-    const done = r({ id: "a", status: "delivered", handed_on: "2027-01-04", handed_amount: 50 });
+    const kept = r({ id: "b", step: "absent", problem: "family_unreachable" });
+    const wait = r({ id: "c", step: "waits", status: "waiting_family" });
+    const done = r({ id: "a", step: "done", status: "delivered", handed_on: "2027-01-04" });
     expect(orgKept({ rows: [done, kept, wait] })).toEqual([wait]);
   });
 
@@ -791,6 +856,7 @@ describe("صفّ الطفل عند الجهة", () => {
     expect(at(250, "USD")).toBe(0);
     // أعاد البنك خمسين قبل أن يصل: لا ينقص شيء ممّا كان منتظراً.
     expect(at(200, "USD", 200)).toBe(0);
+    expect(at(248.875, "USD")).toBe(1.125);
     expect(at(60000, "LKR")).toBe(0);
     expect(at(null, null)).toBe(0);
   });
@@ -814,20 +880,26 @@ describe("ما عاد ليس تسليماً", () => {
     ).filter((s) => s.step === "handed" || s.step === "confirmed");
 
   it("تحويلٌ عاد مال صفّه الوحيد: سُلّم 0 من 1 وعاد 1، والخطوتان تمّتا", () => {
-    for (const s of counted([{ status: "returned", returned_on: "2026-12-06" }]))
+    for (const s of counted([{ status: "returned", step: "done", returned_on: "2026-12-06" }]))
       expect(s).toMatchObject({ state: "done", done: 0, of: 1, back: 1 });
   });
 
   it("المؤكَّد والمحفوظ لأسرةٍ والعائد، كلٌّ في عدده", () => {
     const [handed, confirmed] = counted([
-      { status: "delivered", handed_on: "2026-12-05" },
-      { status: "waiting_family", problem: "family_unreachable" },
-      { status: "returned" },
-      { handed_on: "2026-12-05", short: false },
+      { status: "delivered", step: "done", handed_on: "2026-12-05" },
+      { status: "waiting_family", step: "waits", problem: "family_unreachable" },
+      { status: "returned", step: "done" },
+      { step: "check", handed_on: "2026-12-05", short: false },
     ]);
     expect(handed).toMatchObject({ state: "done", done: 2, of: 4, back: 1, kept: 1 });
     expect(confirmed).toMatchObject({ done: 1, of: 4, back: 1, kept: 1 });
     expect(confirmed?.state).not.toBe("done");
+  });
+
+  it("من أخذ بعض نصيبه وعاد باقيه كلّه: لا خطوة تبقى «لم تتمّ» في تحويلٍ اكتمل", () => {
+    const part = { status: "delivered", handed_on: "2026-12-05", rest: "stuck" } as const;
+    for (const s of counted([{ ...part, step: "done" }])) expect(s.state).toBe("done");
+    expect(counted([{ ...part, step: "absent" }])[1]?.state).not.toBe("done");
   });
 });
 
@@ -839,6 +911,8 @@ describe("إيصالٌ أُعيد إلى الجهة", () => {
     month: "2026-11",
     amount: 50,
     due: 50,
+    step: "hand",
+    ask: 50,
     status: "transferred",
     handed_on: null,
     handed_amount: null,
@@ -852,17 +926,16 @@ describe("إيصالٌ أُعيد إلى الجهة", () => {
     ...over,
   });
   it("ينتظر الجهة كغير المسجَّل، ويُقال إنه أُعيد", () => {
-    const back = r({ slip_refused: "التوقيع ناقص" });
+    const back = r({ step: "photo", slip_refused: "التوقيع ناقص" });
     expect(orgRowState(back)).toBe("refused");
-    expect(orgProgress({ rows: [back], waits: null })).toMatchObject({
+    expect(orgProgress({ rows: [back] })).toMatchObject({
       done: 0,
       left: 1,
       nextId: "r1",
     });
     // إيصالُ تسليمٍ ثانٍ رُدّ والأوّل مؤكَّد: ينتظر الجهة أيضاً. والتسجيل الجديد تمحو به القاعدة السبب.
     const first = { status: "delivered", handed_on: "2026-12-06", handed_amount: 30 } as const;
-    expect(orgRowState(r({ ...first, slip_refused: "التوقيع ناقص" }))).toBe("refused");
-    expect(orgRowState(r({ handed_on: "2026-12-06", handed_amount: 50 }))).toBe("sent");
+    expect(orgRowState(r({ ...first, step: "photo", slip_refused: "ناقص" }))).toBe("refused");
   });
 });
 

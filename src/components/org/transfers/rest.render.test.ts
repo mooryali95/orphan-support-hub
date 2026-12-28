@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HandoverForm } from "@/components/org/transfers/HandoverForm";
@@ -29,6 +29,8 @@ const row = (over: Partial<OrgRow>) =>
     month: "2026-12",
     amount: 50,
     due: 45,
+    step: "hand",
+    ask: 25,
     status: "transferred",
     handed_on: "2026-12-05",
     handed_amount: 20,
@@ -103,7 +105,7 @@ describe("باقي نصيب أسرةٍ عند الجهة", () => {
   });
 
   it("وتصحيحُ ما سُلّم كاملاً لا يحمل زرّاً يمحوه: يُسحب من بابه", async () => {
-    const { found } = await drawn({ handed_amount: 45, short: false, more: null });
+    const { found } = await drawn({ step: "check", handed_amount: 45, short: false, more: null });
     expect(found("data-org-row")[0]?.props["data-state"]).toBe("sent");
     await act(async () => found("data-row-toggle")[0]?.props["onClick"]());
     expect(found("data-handover-form")).toHaveLength(1);
@@ -112,7 +114,13 @@ describe("باقي نصيب أسرةٍ عند الجهة", () => {
 
   it("ومن تُنتظر بباقيها تبقى في تحويلٍ اكتمل، بما بقي لها", async () => {
     const { page, found } = await drawn(
-      { status: "delivered", rest: "waiting", short: false, problem: "family_unreachable" },
+      {
+        status: "delivered",
+        step: "waits",
+        rest: "waiting",
+        short: false,
+        problem: "family_unreachable",
+      },
       { closed: true },
     );
     expect(found("data-org-row")[0]?.props["data-state"]).toBe("waiting");
@@ -121,10 +129,12 @@ describe("باقي نصيب أسرةٍ عند الجهة", () => {
     expect(found("data-handover-form")).toHaveLength(1);
   });
 
-  it("ومن رُدّت صورة تسليمه الثاني وما وصل لم يُقبل: النموذج للثاني وحده، ولا يُملأ بالأوّل", async () => {
+  it("ومن رُدّت صورة تسليمه الثاني وما وصل لم يُقبل: النموذج للثاني وحده، بمبلغ إيصاله لا بالأوّل", async () => {
     const { page, found } = await drawn(
       {
         handed_amount: 30,
+        step: "photo",
+        ask: 15,
         due: null,
         short: false,
         more: null,
@@ -134,10 +144,14 @@ describe("باقي نصيب أسرةٍ عند الجهة", () => {
     );
     if (!found("data-handover-form").length)
       await act(async () => found("data-row-toggle")[0]?.props["onClick"]());
+    // والمبلغ أعلى السطر مبلغُ الصورة المطلوبة، لا ما سبقها.
+    const said = (n: ReactTestInstance): string =>
+      n.children.map((x) => (typeof x === "string" ? x : said(x))).join(" ");
+    expect(said(found("data-row-toggle")[0]!)).toMatch(/15\.00/);
     const form = page.root.findByType(HandoverForm);
     expect(form.props["add"]).toBe(true);
     const typed = form.findAll((n) => n.type === "input" && n.props["inputMode"] === "decimal");
-    expect(typed.map((n) => n.props["value"])).toEqual([""]);
+    expect(typed.map((n) => n.props["value"])).toEqual(["15"]);
     expect(found("data-cannot")).toHaveLength(0);
   });
 });

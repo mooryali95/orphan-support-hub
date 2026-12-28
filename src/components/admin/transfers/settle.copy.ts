@@ -57,6 +57,10 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
         title: "افتح كلّ إيصال، ثم أكّد وصوله",
         text: "اقرأ في الصورة المبلغ والتاريخ والتوقيع. لا يُؤكَّد طفلٌ قبل فتح إيصاله، ولا زرّ يؤكّد الكلّ.",
       },
+      absent: {
+        title: "لم تصل الجهة إلى أسرة: أيُنتظر لها؟",
+        text: "لا إيصال هنا ليُفتح. إن كان المبلغ يبقى عند الجهة حتى تصل إلى الأسرة فاقبل ذلك عند سطر الطفل. وإن كان يعود فيسجّل أحد المعتمِدين عودته.",
+      },
       decide_return: {
         title: "مالٌ عاد من الجهة، يلزم تأكيدك",
         text: "انظر في كشف البنك: هل وصل المبلغ بهذا الرقم؟ أكّده إن وصل، وارفضه إن لم يصل.",
@@ -84,6 +88,10 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
         text: "يظهر كلّ طفلٍ هنا للتأكيد فور أن تسجّل الجهة إيصاله.",
       },
       wait_confirm: { title: "إيصالاتٌ تنتظر من يؤكّدها", text: "" },
+      wait_absent: {
+        title: "أسرةٌ لم تصل الجهة إليها، وينتظر مبلغها قراراً",
+        text: "يقبل أحد المؤكِّدين أن يبقى المبلغ عند الجهة، أو يسجّل أحد المعتمِدين أنه عاد.",
+      },
       wait_return: {
         title: "مالٌ عائد ينتظر التأكيد",
         text: "يؤكّده شخصٌ غير من سجّله.",
@@ -150,8 +158,6 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
       button: "الباقي لن يعود",
       lead: (amount: string) =>
         `يُسجَّل نقصٌ قدره ${amount} تتحمّله الندوة. يوافق عليه شخصٌ آخر، ثم تصير دفعة الطفل جاهزةً لتُرسل من جديد.`,
-      part: (amount: string) =>
-        `والباقي (${amount}) نقص قبل أن يصل الجهة، ويحسمه قبول المبلغ الذي وصلها، لا هذه الخطوة.`,
       yes: "سجّل النقص",
       reason: "لماذا لن يعود الباقي؟",
       saved: "سُجّل النقص، وينتظر موافقة شخصٍ آخر.",
@@ -195,7 +201,6 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
     noneWhy: "لماذا لم يصل نصيبه؟",
     noneOf: (line: number) => `لم يصل من نصيب السطر ${line} شيء`,
     more: (amount: string) => `بقي للأسرة ${amount} لم يُسلَّم بعد.`,
-    unreachable: "ومن تعذّر الوصول إلى أسرته فباقيه يُعاد:",
     part: (day: string, amount: string) => `وقبله: سُلّم ${amount} في ${day}.`,
     partSlip: "افتح إيصاله",
   },
@@ -253,6 +258,10 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
         title: "Open each slip, then confirm receipt",
         text: "Read the amount, the date and the signature in the photo. No child is confirmed before their slip is opened, and there is no button that confirms them all.",
       },
+      absent: {
+        title: "A family was not reached: should the money wait for it?",
+        text: "There is no slip to open here. If the money stays with the organization until the family is reached, accept that at the child's line. If it comes back, one of the approvers records its return.",
+      },
       decide_return: {
         title: "Money came back, and needs your confirmation",
         text: "Look at the bank statement: did this amount arrive under this reference? Confirm it if it did, refuse it if it did not.",
@@ -280,6 +289,10 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
         text: "Each child appears here for confirmation as soon as the organization records the slip.",
       },
       wait_confirm: { title: "Slips waiting for someone to confirm them", text: "" },
+      wait_absent: {
+        title: "A family was not reached, and its money waits for a decision",
+        text: "One of the confirmers accepts that the money stays with the organization, or one of the approvers records that it came back.",
+      },
       wait_return: {
         title: "Returned money is waiting for confirmation",
         text: "Someone other than the person who recorded it confirms it.",
@@ -353,8 +366,6 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
       button: "The rest will not come back",
       lead: (amount: string) =>
         `This records a shortfall of ${amount} that WAMY bears. Another person agrees to it, then the child's payment is ready to be sent again.`,
-      part: (amount: string) =>
-        `The other ${amount} was lost before it reached the organization. Accepting the amount that arrived settles it, not this step.`,
       yes: "Record the shortfall",
       reason: "Why will the rest not come back?",
       saved: "The shortfall is recorded and waits for another person to agree.",
@@ -386,7 +397,6 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
     noneWhy: "Why did the share not arrive?",
     noneOf: (line: number) => `Nothing of line ${line}'s share arrived`,
     more: (amount: string) => `${amount} is left for the family and not handed over yet.`,
-    unreachable: "If a family cannot be reached, what is left for it is returned:",
     part: (day: string, amount: string) => `Before it: ${amount} handed over on ${day}.`,
     partSlip: "Open its slip",
   },

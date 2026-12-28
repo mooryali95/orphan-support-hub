@@ -249,15 +249,17 @@ function Row({
   const { icon: Icon, tone } = MARK[state];
   const cur = b.received_currency ?? b.currency;
   const money = (n: number, of: string | null = cur) => formatMoneyExact(n, of ?? cur, locale);
-  // ما سُلّم يُكتب بما سُلّم، وما لم يُسلَّم بنصيبه. وقبل أن يُقبل ما وصل لا نصيب يُعرض.
+  // ما سُلّم يُكتب بما سُلّم، وما لم يُسلَّم بنصيبه، والصورة المطلوبة بمبلغها. وقبل أن يُقبل ما وصل لا نصيب يُعرض.
   const amount =
     b.received_on === null
       ? money(row.amount, b.currency)
-      : row.handed_on !== null && row.handed_amount !== null && state !== "short"
-        ? money((row.rest && row.more) || row.handed_amount, row.handed_currency)
-        : row.due !== null
-          ? money(row.due)
-          : null;
+      : state === "refused" && row.ask !== null
+        ? money(row.ask)
+        : row.handed_on !== null && row.handed_amount !== null && state !== "short"
+          ? money((row.rest && row.more) || row.handed_amount, row.handed_currency)
+          : row.due !== null
+            ? money(row.due)
+            : null;
   const left = Number(b.left ?? 0) > 0;
   const usable =
     b.received_on !== null &&

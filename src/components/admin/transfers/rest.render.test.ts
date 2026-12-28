@@ -26,6 +26,9 @@ const drawn = (row: Partial<LineRow>, who: "confirm" | "propose_return") => {
           handed_amount: 20,
           handed_currency: "USD",
           due: 45,
+          step: "absent",
+          ask: 25,
+          ask_currency: "USD",
           short: false,
           more: 25,
           rest: "stuck",
@@ -58,16 +61,22 @@ describe("باقي أسرةٍ أخذت بعض نصيبها", () => {
   });
 
   it("قبل أن يُؤكَّد ما أخذته، أو والعائد ينتظر القرار: لا زرّ يُردّ على ضاغطه", () => {
-    const { text, steps } = drawn({ status: "transferred" }, "propose_return");
+    const { text, steps } = drawn(
+      { status: "transferred", step: "check", ask: 20 },
+      "propose_return",
+    );
+    expect(text).toMatch(/وهو .?25\.00/);
     expect(text).toContain("أكّد ما سُلّم أوّلاً");
     expect(steps).toEqual([]);
-    expect(drawn({ return_pending: true }, "propose_return").steps).toEqual([]);
-    expect(drawn({ return_pending: true }, "confirm").steps).toEqual([]);
+    const decide = { step: "decide", return_pending: true, more: null } as const;
+    expect(drawn(decide, "propose_return").steps).toEqual([]);
+    expect(drawn(decide, "confirm").steps).toEqual([]);
   });
 
   it("ومن تُنتظر بباقيها قد يعود أو يُسجَّل نقصه، ولا تُنتظر مرّتين. ومن غادر لا يُنتظر", () => {
-    expect(drawn({ rest: "waiting" }, "propose_return").steps).toEqual(["return", "rest-lost"]);
-    expect(drawn({ rest: "waiting" }, "confirm").steps).toEqual([]);
-    expect(drawn({ problem: "child_left" }, "confirm").steps).toEqual([]);
+    const waits = { rest: "waiting", step: "waits" } as const;
+    expect(drawn(waits, "propose_return").steps).toEqual(["return", "rest-lost"]);
+    expect(drawn(waits, "confirm").steps).toEqual([]);
+    expect(drawn({ step: "left", problem: "child_left" }, "confirm").steps).toEqual([]);
   });
 });
