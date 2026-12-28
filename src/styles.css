@@ -1696,3 +1696,30 @@ html.try-present {
     stroke: CanvasText;
   }
 }
+
+/* ── الصفحة الأولى: بطلٌ نبيذيّ والعبور مرسوماً (components/home/CrossingStrip) ──
+   الحبر داخل البطل النبيذي يُشتقّ من لون النصّ على الأساسي، فتبقى الأصناف نفسها
+   (text-muted-foreground، border-border) صالحةً فوقه؛ والبطاقة النموذجية خارج هذا النطاق. */
+.hero-deep-ink {
+  --foreground: var(--primary-foreground);
+  --muted-foreground: color-mix(in oklab, var(--primary-foreground) 82%, transparent);
+  --border: color-mix(in oklab, var(--primary-foreground) 24%, transparent);
+  color: var(--primary-foreground);
+}
+.hero-deep-wash {
+  background:
+    radial-gradient(
+      70% 90% at 100% 0%,
+      color-mix(in oklab, var(--primary) 62%, white 12%),
+      transparent 62%
+    ),
+    radial-gradient(
+      55% 80% at 0% 100%,
+      color-mix(in oklab, var(--bridge) 26%, transparent),
+      transparent 60%
+    );
+}
+/* تسمية المحطّة تتوسّط نقطتها؛ transform لأنّ mo-rise يحرّك translate. */
+.crossing-stop {
+  transform: translateX(calc(var(--dir) * -50%));
+}

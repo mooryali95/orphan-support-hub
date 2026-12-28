@@ -27,6 +27,7 @@ import { formatMoney, formatMoneyTotals, undash } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
 import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
+import { CrossingStrip } from "@/components/home/CrossingStrip";
 import { TrustLine } from "@/components/brand/TrustLine";
 import { hallEntryHref, isTrial, showTrialLink, SPONSOR_ENTRY } from "@/config/platform";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
@@ -67,6 +68,16 @@ const homeQuery = queryOptions({
     return { stats, programs: catalogue.programs as PublicProgram[] };
   },
 });
+
+/** البطل النبيذي: لون الهوية يملأ أوّل شاشة، والحبر فوقه من `.hero-deep-ink`. */
+const HERO_DEEP = true;
+const INK = HERO_DEEP ? "hero-deep-ink" : undefined;
+const PROOF_NUM = HERO_DEEP
+  ? "numeral order-first text-5xl text-bridge-bright md:text-6xl"
+  : "numeral order-first text-5xl text-primary md:text-6xl";
+const HERO_OUTLINE = HERO_DEEP
+  ? "h-auto min-h-11 whitespace-normal border-primary-foreground/45 bg-transparent py-2 text-center text-primary-foreground shadow-none hover:bg-primary-foreground/10 hover:text-primary-foreground"
+  : "h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center";
 
 /** لا ملفّ يُستثنى من الاقتراح في الصفحة الأولى */
 const NO_CHILD = "00000000-0000-0000-0000-000000000000";
@@ -161,7 +172,7 @@ const COPY = defineCopy("routes/index", {
     logo: (brand: string) => `شعار ${brand}`,
     h1a: "لا نقدّم رعايةً مؤقّتة،",
     h1b: "بل نبني نظم عمران",
-    lead: "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُصرف على احتياج الطفل المعلَن، وإيصالٌ بكلّ ما دفعته.",
+    lead: "ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُصرف على احتياج الطفل المعلَن، وإيصالٌ بكلّ ما دفعته.",
     supportNow: "ادعم الآن",
     hallEyebrow: "قاعة الأثر · ثلاثية الأبعاد",
     hallH: "العالم كما يتحرّك به عطاؤك",
@@ -310,7 +321,7 @@ const COPY = defineCopy("routes/index", {
     logo: (brand: string) => `${brand} logo`,
     h1a: "We don't offer temporary care:",
     h1b: "we build systems for thriving",
-    lead: "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with a receipt for everything you pay.",
+    lead: "A file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with a receipt for everything you pay.",
     supportNow: "Support now",
     hallEyebrow: "The impact hall · 3D",
     hallH: "The world as your giving moves it",
@@ -542,10 +553,20 @@ function HomePage() {
 
       <main id="main" tabIndex={-1}>
         {/* ── 1 · من نحن ومع مَن: الهوية، والوعد، والفعلان، والشريك، والدليل بالأرقام ── */}
-        <section className="surface-crossing relative overflow-hidden border-b border-border/70">
+        <section
+          data-tone={HERO_DEEP ? "deep" : "light"}
+          className={
+            HERO_DEEP
+              ? "relative overflow-hidden bg-primary"
+              : "surface-crossing relative overflow-hidden border-b border-border/70"
+          }
+        >
+          {HERO_DEEP && (
+            <div aria-hidden="true" className="hero-deep-wash pointer-events-none absolute inset-0" />
+          )}
           <div className="relative mx-auto max-w-6xl px-4 pt-8 pb-8 text-center md:pt-12 md:pb-10 lg:pt-14">
-            <div className="lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-16 lg:text-start">
-              <div>
+            <div className="lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-x-16 lg:gap-y-10 lg:text-start">
+              <div className={`lg:col-start-1 lg:row-start-1 ${INK ?? ""}`}>
                 {/* the lockup is already in the header just above; here the tagline alone opens the page */}
                 <p className="eyebrow">{brand.tagline}</p>
                 {/* whose platform this is, from the one brand source */}
@@ -565,7 +586,15 @@ function HomePage() {
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:justify-start">
                   {/* the one primary act is sponsoring a real child; the trial stays a secondary door
                       (behind TRIAL_ENABLED through trialRoute, so trial removal drops it) */}
-                  <Button asChild size="lg">
+                  <Button
+                    asChild
+                    size="lg"
+                    className={
+                      HERO_DEEP
+                        ? "bg-background bg-none text-primary hover:bg-background"
+                        : undefined
+                    }
+                  >
                     <Link to={SPONSOR_ENTRY} data-hero-action>
                       {c.sponsor}
                       <ArrowLeft className="size-4 ltr:-scale-x-100" />
@@ -578,7 +607,7 @@ function HomePage() {
                       asChild
                       size="lg"
                       variant="outline"
-                      className="h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center"
+                      className={HERO_OUTLINE}
                     >
                       <Link to={trialRoute("/try")} onClick={enterDemo} data-hero-action>
                         <FlaskConical className="size-4" aria-hidden="true" />
@@ -590,7 +619,7 @@ function HomePage() {
                       asChild
                       size="lg"
                       variant="outline"
-                      className="h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center"
+                      className={HERO_OUTLINE}
                     >
                       <Link to="/support" data-hero-action>
                         {c.supportNow}
@@ -604,16 +633,21 @@ function HomePage() {
                   />
                 </div>
               </div>
+              {/* العبور مرسوماً: الرحلة كلّها في خطٍّ واحد قبل أيّ قراءة؛ على الجوال يسبق البطاقة */}
+              <CrossingStrip
+                deep={HERO_DEEP}
+                className={`mt-8 lg:col-span-2 lg:row-start-2 lg:mt-0 ${INK ?? ""}`}
+              />
               {/* ownership is stated once (header lockup and the owner line above); the side card previews the journey as a labelled sample */}
               {/* below md the tab bar sits over the hero's foot: the card keeps a tab bar's height clear under it */}
-              <SampleJourneyPreview className="mx-auto mt-8 mb-[calc(var(--tabbar-h)+1rem)] w-full max-w-sm md:mb-0 lg:mx-0 lg:mt-0 lg:justify-self-end" />
+              <SampleJourneyPreview className="mx-auto mt-8 w-full max-w-sm text-foreground lg:col-start-2 lg:row-start-1 lg:mx-0 lg:mt-0 lg:justify-self-end" />
             </div>
 
             {/* شريط الدليل: أرقامٌ حقيقية فقط — بيانات الندوة البحثية وأعداد المنصّة الحيّة. */}
             {/* a ledger line, not a card: two hairlines and large display numerals */}
             <section
               aria-labelledby="proof-heading"
-              className="mt-14 w-full md:mt-20"
+              className={`mt-10 w-full md:mt-14 ${INK ?? ""}`}
               data-proof-band
               data-home-proof
             >
@@ -641,7 +675,7 @@ function HomePage() {
                       {item.label}
                     </dt>
                     {item.skeleton ? (
-                      <dd className="numeral order-first text-5xl text-primary md:text-6xl">
+                      <dd className={PROOF_NUM}>
                         <span
                           aria-hidden="true"
                           data-home-skeleton
@@ -651,7 +685,7 @@ function HomePage() {
                         </span>
                       </dd>
                     ) : (
-                      <dd className="numeral order-first text-5xl text-primary md:text-6xl">
+                      <dd className={PROOF_NUM}>
                         <CountUp value={item.value} />
                       </dd>
                     )}
