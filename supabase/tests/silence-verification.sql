@@ -371,21 +371,27 @@ EXCEPTION WHEN SQLSTATE 'ZZ003' THEN NULL;
 END $$;
 CREATE FUNCTION pg_temp.sl_pick(VARIADIC _of TEXT[]) RETURNS text LANGUAGE sql VOLATILE AS $$ SELECT _of[1 + floor(random() * cardinality(_of))::int] $$;
 
+-- إلى متى يُحفظ له الطفل، وهل وصل مالٌ بغير عملته وما زلنا نراجعه: من الجداول نفسها.
+CREATE FUNCTION pg_temp.sl_until(_sp UUID) RETURNS timestamptz LANGUAGE sql AS $$
+  SELECT GREATEST(g.reserved_until, (SELECT max(p.created_at) + interval '24 hours' FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sp AND p.status = 'pending'))
+    FROM public.guest_supports g WHERE g.sponsorship_id = _sp $$;
+CREATE FUNCTION pg_temp.sl_review(_sp UUID) RETURNS boolean LANGUAGE sql AS $$
+  SELECT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _sp AND kind = 'currency_mismatch' AND status = 'open') $$;
+
 -- خطوةٌ واحدة. تعيد اسم ما وقع، أو NULL إن لم يكن لها موضعٌ الآن.
 CREATE FUNCTION pg_temp.sl_step(_what TEXT, _sp UUID, _n INTEGER, _cause sl_causes) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE _s public.sponsorships; _l RECORD; _r RECORD; _j JSONB; _ok BOOLEAN; _at TIMESTAMPTZ; _me UUID := pg_temp.who('sponsor'); _charge NUMERIC;
-        _due TEXT[]; _may BOOLEAN; _said TEXT;
+        _may BOOLEAN; _said TEXT; _until TIMESTAMPTZ; _review BOOLEAN; _cur TEXT := CASE _what WHEN 'foreign' THEN 'EUR' ELSE 'USD' END;
 BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _sp;
+  _until := pg_temp.sl_until(_sp); _review := pg_temp.sl_review(_sp);
   IF _what = 'end' THEN
     BEGIN PERFORM pg_temp.as_user('sponsor', format('sponsor_cancel_sponsorship(%L)', _sp));
     EXCEPTION WHEN SQLSTATE '55000' THEN RESET ROLE; RETURN NULL; END;
     RETURN 'طُلب إنهاؤها';
   ELSIF _what = 'open' THEN
-    -- الشاهد من الجداول نفسها: متأخّرةٌ لم يُطلب إنهاؤها، وحجزُها قائمٌ أو لها صفحةٌ مفتوحة منذ أقلّ من يوم.
-    SELECT _s.status = 'paused' AND _s.provider_subscription_id IS NULL AND _s.cancel_requested_at IS NULL AND (g.reserved_until > now() OR EXISTS (
-             SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sp AND p.status = 'pending' AND p.created_at > now() - interval '24 hours'))
-      INTO _may FROM public.guest_supports g WHERE g.sponsorship_id = _sp;
+    -- متأخّرةٌ لم يُطلب إنهاؤها، ولا مالَ لها نراجعه، وحجزُها قائمٌ أو لها صفحةٌ مفتوحة منذ أقلّ من يوم.
+    _may := COALESCE(_s.status = 'paused' AND _s.provider_subscription_id IS NULL AND _s.cancel_requested_at IS NULL AND NOT _review AND _until > now(), false);
     SELECT * INTO _l FROM public.claimed_late(_sp);
     PERFORM pg_temp.is('هل تُفتح لها صفحة', (_l.continue_by IS NOT NULL)::text, _may::text);
     IF _l.continue_by IS NULL OR NOT public.transfer_support_open(pg_temp.child(1)) THEN RETURN NULL; END IF;
@@ -399,7 +405,7 @@ BEGIN
     VALUES (_sp, _me, _s.amount, _s.currency, 'pending', 'fake', 'co-' || _n, 'https://pay.test/' || _n);
     INSERT INTO sl_pages VALUES ('co-' || _n, _s.amount, now());
     RETURN CASE WHEN _s.amount = 50 THEN 'فُتحت الصفحة' ELSE 'فُتحت الصفحة بمبلغٍ آخر' END;
-  ELSIF _what IN ('pay', 'decline') THEN
+  ELSIF _what IN ('pay', 'decline', 'foreign') THEN
     -- صفحة المزوّد تبقى يوماً، ولو أغلقناها عندنا.
     SELECT * INTO _r FROM sl_pages WHERE NOT used AND opened > now() - interval '24 hours' ORDER BY random() LIMIT 1;
     IF NOT FOUND THEN RETURN NULL; END IF;
@@ -408,19 +414,34 @@ BEGIN
       IF _s.provider_subscription_id IS NULL THEN PERFORM pg_temp.is('رفضُ بطاقته', _said, 'ignored'); END IF;
       RETURN CASE WHEN _s.cancel_requested_at IS NOT NULL THEN 'رُفضت بطاقته بعد أن طلب إنهاءها' ELSE 'رُفضت بطاقته' END;
     END IF;
+    IF _what = 'foreign' AND _s.provider_subscription_id IS NOT NULL THEN RETURN NULL; END IF;
     UPDATE sl_pages SET used = true WHERE co = _r.co;
     _at := CASE WHEN random() < 0.5 THEN now() ELSE GREATEST(_r.opened, now() - random() * interval '6 hours') END;
-    INSERT INTO sl_subs VALUES ('sub-' || _r.co, true, _s.cancel_requested_at IS NOT NULL OR _s.status IN ('cancelled', 'completed'));
+    -- وما وصل بغير عملتها يسوّيه المدير ومعه اشتراكه: لا نتتبّعه هنا.
+    IF _what = 'pay' THEN INSERT INTO sl_subs VALUES ('sub-' || _r.co, true, _s.cancel_requested_at IS NOT NULL OR _s.status IN ('cancelled', 'completed')); END IF;
     INSERT INTO sl_taken VALUES ('pay-' || _r.co, _r.amount);
     -- خبرُ الاشتراك قد يسبق خبر خصمه، ووقتُه بعده.
-    IF random() < 0.5 THEN PERFORM public.record_provider_subscription_state(_sp, 'resumed', 'sub-' || _r.co, now()); PERFORM public.billing_state_apply(_sp, 'fake', 'cus', 'active', NULL, now(), 'sub-' || _r.co); END IF;
-    _j := public.record_provider_charge(_sp, 'fake', 'ev-' || _n, 'pay-' || _r.co, _r.co, 'sub-' || _r.co, _r.amount, 'USD', _at, _at);
+    IF _what = 'pay' AND random() < 0.5 THEN PERFORM public.record_provider_subscription_state(_sp, 'resumed', 'sub-' || _r.co, now()); PERFORM public.billing_state_apply(_sp, 'fake', 'cus', 'active', NULL, now(), 'sub-' || _r.co); END IF;
+    -- وخبرُ الخصم الأوّل قد لا يذكر صفحته.
+    _said := CASE WHEN random() < 0.3 THEN _r.co END;
+    _j := public.record_provider_charge(_sp, 'fake', 'ev-' || _n, 'pay-' || _r.co, NULLIF(_r.co, _said), 'sub-' || _r.co, _r.amount, _cur, _at, _at);
     IF _s.provider_subscription_id IS NOT NULL THEN RETURN 'دفع صفحةً ثانية'; END IF;
-    -- صفحةُ العودة تقرأ هذين: صفّاً أغلقناه نحن (`CLOSED` في payment-return.ts)، ومالاً يُردّ إليه.
+    -- صفحةُ العودة تقرأ هذين: حالَ صفّ صفحتها (`CLOSED` في payment-return.ts)، ومالاً وصل ولم يُقيَّد.
     IF _j->>'outcome' = 'refused' THEN
+      SELECT string_agg(state, ',') INTO _said FROM public.refused_money(_sp) m WHERE currency = _cur AND amount >= _r.amount;
+      IF _j->>'reason' = 'currency_mismatch' THEN
+        PERFORM pg_temp.is('ما تقرؤه صفحةُ العودة ومالُه يُراجع', _said, 'checking');
+        RETURN 'وصل ماله بغير عملته';
+      END IF;
       PERFORM pg_temp.is('ما تقرؤه صفحةُ العودة بعد خصمٍ رُدّ', concat_ws(' ',
         (SELECT status = 'failed' AND failure_reason IN ('sponsorship_cancelled', 'amount_changed', 'checkout_expired') FROM public.sponsorship_payments WHERE sponsorship_id = _sp ORDER BY created_at DESC LIMIT 1),
-        (SELECT sum(amount) >= _r.amount FROM public.refused_money(_sp) WHERE state = 'returning')), 't t');
+        _said), 't returning');
+      IF _s.status = 'paused' AND _s.cancel_effective_at <= now() THEN RETURN 'دفع بعد موعد إنهائها وقبل المُطابِق'; END IF;
+    ELSE
+      -- مبلغُها ما رآه في الصفحة ودفعه، وما يُخصم كلّ شهر. ولا بندَ يسأل عن فرقٍ اختاره بنفسه.
+      PERFORM pg_temp.is('ومبلغُها ما دُفع', (SELECT amount FROM public.sponsorships WHERE id = _sp)::text, _r.amount::numeric(12,2)::text);
+      IF EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _sp AND kind = 'amount_mismatch') THEN RAISE EXCEPTION 'FAIL — بندُ مبلغٍ مخالف لما دُفع كما طُلب'; END IF;
+      IF _r.amount <> _s.amount THEN PERFORM pg_temp.did('دفع صفحةً فتحها قبل أن يغيّر المبلغ'); END IF;
     END IF;
     RETURN CASE WHEN _j->>'outcome' = 'refused' THEN 'دفع بعد أن انتهت' WHEN _s.status = 'cancelled' THEN 'وصل خبرُ دفعه بعد أن انتهت'
                 WHEN _s.cancel_requested_at IS NOT NULL THEN 'دفع بعد أن طلب إنهاءها' ELSE 'دفع فعادت جارية' END;
@@ -429,12 +450,21 @@ BEGIN
     EXCEPTION WHEN SQLSTATE '55000' OR SQLSTATE '0A000' THEN RESET ROLE;
       IF _s.cancel_requested_at IS NULL AND _s.provider_subscription_id IS NULL AND _s.status = 'paused' THEN PERFORM pg_temp.did('رُدّ تغييرُ المبلغ في يومها الأخير'); END IF;
       RETURN NULL; END;
+    IF pg_temp.sl_until(_sp) < _until THEN RAISE EXCEPTION 'FAIL — غيّر المبلغ فقَرُب موعدُه: كان % وصار %', _until, pg_temp.sl_until(_sp); END IF;
     RETURN 'تغيّر المبلغ';
   ELSIF _what = 'put' THEN
     -- ملفٌّ عليه كفالةٌ جارية لا يعود إلى المراجعة.
     BEGIN EXECUTE _cause.put; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'orphan_locked' THEN RAISE; END IF; RETURN NULL; END;
     RETURN 'وُضع المانع';
   ELSIF _what = 'lift' THEN EXECUTE _cause.lift; RETURN 'رُفع المانع';
+  ELSIF _what = 'settle' THEN
+    IF NOT _review THEN RETURN NULL; END IF;
+    UPDATE public.money_issues SET status = 'resolved', resolved_at = now() WHERE sponsorship_id = _sp AND kind = 'currency_mismatch';
+    RETURN 'أُغلق بندُ العملة';
+  ELSIF _what = 'wait' THEN
+    -- يحلّ موعدٌ والمُطابِق لم يمرّ بعد.
+    PERFORM pg_temp.sl_pass(_sp, pg_temp.sl_pick('1 hour', '7 hours', '12 hours')::interval);
+    RETURN 'مضى وقتٌ ولم يمرّ المُطابِق';
   END IF;
   -- يمضي وقتٌ ثم يمرّ المُطابِق بترتيبه، والمزوّد يجيب أكثر المرّات.
   PERFORM pg_temp.sl_pass(_sp, pg_temp.sl_pick('1 hour', '5 hours', '12 hours', '20 hours', '4 days')::interval);
@@ -452,28 +482,30 @@ BEGIN
   END LOOP;
   SELECT EXISTS (SELECT 1 FROM public.sponsorship_payments p JOIN public.guest_supports g ON g.sponsorship_id = _sp
                   WHERE p.sponsorship_id = _sp AND p.status = 'pending' AND p.created_at > now() - interval '24 hours') INTO _may;
+  _until := pg_temp.sl_until(_sp);
   IF public.guest_release_lapsed_resumes(50) > 0 THEN
+    IF _review THEN RAISE EXCEPTION 'FAIL — انتهت مدّتها وماله عندنا نراجعه'; END IF;
     IF _may THEN RAISE EXCEPTION 'FAIL — انتهت مدّتها وصفحةُ دفعها مفتوحة'; END IF;
     PERFORM pg_temp.did('انتهت مدّتها');
+  ELSIF _review AND _until <= now() AND _s.status = 'paused' THEN PERFORM pg_temp.did('مضت مدّتها وماله عندنا نراجعه');
   END IF;
   RETURN 'مضى وقت';
 END $$;
 
 -- ما يجب أن يصحّ بعد كلّ خطوة. يُسأل عنه من الجداول ومن جواب الشاشة، لا من الدالّة التي تحكم.
 CREATE FUNCTION pg_temp.sl_agree(_sp UUID, _what TEXT, _before JSONB) RETURNS jsonb LANGUAGE plpgsql AS $$
-DECLARE _s public.sponsorships; _g public.guest_supports; _state JSONB; _mine JSONB; _r RECORD; _day DATE; _until TIMESTAMPTZ; _n INTEGER;
+DECLARE _s public.sponsorships; _g public.guest_supports; _state JSONB; _mine JSONB; _r RECORD; _day DATE; _until TIMESTAMPTZ := pg_temp.sl_until(_sp); _n INTEGER;
 BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _sp;
   SELECT * INTO _g FROM public.guest_supports WHERE sponsorship_id = _sp;
   _state := pg_temp.as_user('sponsor', 'my_giving_state()');
   SELECT x INTO _mine FROM jsonb_array_elements(_state->'sponsorships') x WHERE x->>'id' = _sp::text;
   -- الشاشة: يُطلب منه أن يتابع ما دام يستطيع، وإلى متى، ولا يُطلب ممّن أنهاها أو عادت جارية.
-  _until := GREATEST(_g.reserved_until, (SELECT max(p.created_at) + interval '24 hours' FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sp AND p.status = 'pending'));
-  _day := CASE WHEN _s.status = 'paused' AND _s.provider_subscription_id IS NULL AND _s.cancel_requested_at IS NULL AND _until > now() THEN public.cc_local_day(_until) END;
+  _day := CASE WHEN _s.status = 'paused' AND _s.provider_subscription_id IS NULL AND _s.cancel_requested_at IS NULL AND _until > now() AND NOT pg_temp.sl_review(_sp) THEN public.cc_local_day(_until) END;
   IF _day IS NOT NULL AND _g.reserved_until <= now() THEN PERFORM pg_temp.did('مضى الحجز وصفحته مفتوحة'); END IF;
   PERFORM pg_temp.is('موعدُ المتابعة على الشاشة', _mine->>'continue_by', _day::text);
   PERFORM pg_temp.is('ولا شهرَ متعثّراً لبطاقةٍ رُفضت في صفحة المتابعة', _mine->>'past_due_month', NULL);
-  PERFORM pg_temp.is('ويومُها الأخير', COALESCE(_mine ? 'last_day', false)::text, (_s.status = 'paused' AND _s.provider_subscription_id IS NULL AND _g.reserved_until <= now())::text);
+  PERFORM pg_temp.is('ويومُها الأخير', COALESCE(_mine ? 'last_day', false)::text, (_s.status = 'paused' AND _s.provider_subscription_id IS NULL AND (_g.reserved_until <= now() OR _until > _g.reserved_until))::text);
   IF _what = 'amount' AND (_before->'sponsorships'->0) ? 'continue_by' AND _day IS NULL THEN RAISE EXCEPTION 'FAIL — غيّر المبلغ فذهب ما كان له أن يتابعه'; END IF;
   -- المانع لا يغيّر شيئاً يقرؤه صاحبها.
   IF _what IN ('put', 'lift') AND _s.provider_subscription_id IS NULL THEN PERFORM pg_temp.is('ما يراه بعد المانع', _state::text, _before::text); END IF;
@@ -502,11 +534,15 @@ BEGIN
   PERFORM pg_temp.is('ومن انتهت مدّته عرف مرّةً واحدة', _n::text, (_s.end_reason IS NOT DISTINCT FROM 'not_resumed')::int::text);
   -- المال: كلّ خصمٍ شهرٌ مدفوع أو بندٌ يُردّ، مرّةً واحدة، ومجموع أماكنه ما دُفع.
   FOR _r IN SELECT t.*, (SELECT count(*) FROM public.sponsorship_payments p WHERE p.sponsorship_id = _sp AND p.provider_payment_id = t.ref AND p.status = 'paid' AND p.amount = t.amount)
-                      + (SELECT count(*) FROM public.money_issues m WHERE m.sponsorship_id = _sp AND m.provider_payment_id = t.ref AND m.kind = 'charge_after_end' AND m.amount = t.amount) AS seen FROM sl_taken t LOOP
+                      + (SELECT count(*) FROM public.money_issues m WHERE m.sponsorship_id = _sp AND m.provider_payment_id = t.ref AND m.kind IN ('charge_after_end', 'currency_mismatch') AND m.amount = t.amount) AS seen FROM sl_taken t LOOP
     IF _r.seen <> 1 THEN RAISE EXCEPTION 'FAIL — خصمٌ سُجّل % مرّة: %', _r.seen, _r; END IF;
   END LOOP;
   IF _what IN ('pay', 'time') THEN PERFORM pg_temp.is('مجموعُ ما دُفع', (SELECT sum(p.paid)::numeric(12,2)::text FROM public.payment_places(NULL, NULL, ARRAY[_sp]) p),
     (50 + COALESCE((SELECT sum(amount) FROM public.sponsorship_payments WHERE sponsorship_id = _sp AND status = 'paid'), 0))::numeric(12,2)::text); END IF;
+  -- وشهرُه في صفحة الطفل: صفحةٌ أغلقناها أو انقضت ليست دفعاً تعذّر.
+  IF NOT EXISTS (SELECT 1 FROM public.sponsorship_payments WHERE sponsorship_id = _sp AND failure_reason = 'declined')
+     AND pg_temp.as_user('sponsor', format('sponsorship_ledger(%L)', _sp))->'months' @? '$[*] ? (@.payment_status == "failed")' THEN
+    RAISE EXCEPTION 'FAIL — تقول صفحة الطفل تعذّر الدفع، ولا بطاقةَ رُفضت'; END IF;
   -- والطفل له ما دامت قائمة.
   IF _s.status IN ('active', 'paused') AND public.guest_child_free(pg_temp.child(1)) THEN RAISE EXCEPTION 'FAIL — كفالةٌ قائمة وطفلها متاحٌ لغيره'; END IF;
   RETURN _state;
@@ -525,7 +561,7 @@ BEGIN
       SELECT * INTO _c FROM sl_causes ORDER BY random() LIMIT 1;
       _g := public.create_guest_child_support(pg_temp.child(1), 50, 'USD', _h, NULL, 'SA', 'explicit');
       UPDATE public.guest_supports SET provider = 'fake', provider_checkout_id = 'co-sl' WHERE id = _g;
-      PERFORM public.record_guest_payment(_g, 'fake', 'co-sl', 'pay-sl', 'cus', 'sub-sl', 'tw-sponsor@example.test', 50, 'USD', now() - COALESCE((ARRAY['38 days 12 hours', '26 days', '36 days', '26 days'])[1 + _life % 6], pg_temp.sl_pick('26 days', '30 days 20 hours', '36 days'))::interval);
+      PERFORM public.record_guest_payment(_g, 'fake', 'co-sl', 'pay-sl', 'cus', 'sub-sl', 'tw-sponsor@example.test', 50, 'USD', now() - COALESCE((ARRAY['38 days 12 hours', '26 days', '36 days', '26 days', '1 month -6 hours', '38 days 12 hours', '26 days'])[1 + _life % 9], pg_temp.sl_pick('26 days', '30 days 20 hours', '36 days'))::interval);
       PERFORM public.guest_subscription_stops_due(50), public.mark_guest_subscription_stop(_g, true, NULL);
       _sp := (pg_temp.as_user('sponsor', format('claim_guest_support(%L)', _h))->>'sponsorship_id')::uuid;
       INSERT INTO public.sponsorship_amounts (scope, currency, monthly_amount, status, version, created_by, approved_by, published_at, effective_from)
@@ -535,10 +571,13 @@ BEGIN
       FOR _n IN 1..12 LOOP
         PERFORM pg_temp.sl_pass(_sp, interval '1 minute');
         _seen := pg_temp.as_user('sponsor', 'my_giving_state()');
-        _what := pg_temp.sl_pick('open', 'open', 'open', 'pay', 'pay', 'decline', 'decline', 'time', 'time', 'time', 'end', 'amount', 'amount', CASE WHEN _put THEN 'lift' ELSE 'put' END);
-        -- أربعٌ من كلّ ستٍّ تبدأ بما يندر: يمضي الحجز وصفحته مفتوحة، ويطلب إنهاءها ثم يدفع صفحةً فتحها قبله، وتنتهي في لحظتها ثم يدفع، ويدفع صفحتين.
-        _what := COALESCE((CASE _life % 6 WHEN 0 THEN ARRAY['open', 'time', 'decline'] WHEN 1 THEN ARRAY['open', 'end', 'decline', 'pay']
-          WHEN 2 THEN ARRAY['open', 'end', 'pay'] WHEN 3 THEN ARRAY['open', 'open', 'open', 'pay', 'pay'] END)[_n], _what);
+        _what := pg_temp.sl_pick('open', 'open', 'open', 'pay', 'pay', 'decline', 'decline', 'wait', 'foreign', 'settle', 'time', 'time', 'time', 'end', 'amount', 'amount', CASE WHEN _put THEN 'lift' ELSE 'put' END);
+        -- ثمانٍ من كلّ تسعٍ تبدأ بما يندر: يمضي الحجز وصفحته مفتوحة، ويطلب إنهاءها ثم يدفع صفحةً فتحها قبله، وتنتهي في لحظتها ثم يدفع، ويدفع
+        -- صفحتين، ويحلّ موعدُ إنهائها ولم يمرّ المُطابِق، ويصل مالُه بغير عملته ثم تمضي مدّتها، ويدفع صفحةً فتحها قبل أن يغيّر
+        -- المبلغ، ويغيّره قبل أن يفتحها.
+        _what := COALESCE((CASE _life % 9 WHEN 0 THEN ARRAY['open', 'time', 'decline'] WHEN 1 THEN ARRAY['open', 'end', 'decline', 'pay']
+          WHEN 2 THEN ARRAY['open', 'end', 'pay'] WHEN 3 THEN ARRAY['open', 'open', 'open', 'pay', 'pay']
+          WHEN 4 THEN ARRAY['open', 'end', 'wait', 'pay'] WHEN 5 THEN ARRAY['open', 'foreign', 'time', 'time', 'time'] WHEN 6 THEN ARRAY['open', 'amount', 'pay'] WHEN 7 THEN ARRAY['amount', 'open'] END)[_n], _what);
         _did := pg_temp.sl_step(_what, _sp, _n, _c);
         CONTINUE WHEN _did IS NULL;
         IF _what IN ('put', 'lift') THEN _put := NOT _put; END IF;
@@ -554,7 +593,8 @@ BEGIN
   END LOOP;
   IF _lives >= 60 THEN
     SELECT array_agg(x) INTO _all FROM unnest(ARRAY['طُلب إنهاؤها', 'فُتحت الصفحة', 'فُتحت الصفحة بمبلغٍ آخر', 'رُفض مبلغٌ أقلّ من المنشور', 'رُفضت بطاقته', 'رُفضت بطاقته بعد أن طلب إنهاءها', 'مضى الحجز وصفحته مفتوحة', 'دفع فعادت جارية', 'دفع بعد أن طلب إنهاءها',
-      'دفع بعد أن انتهت', 'وصل خبرُ دفعه بعد أن انتهت', 'دفع صفحةً ثانية', 'مضى وقت', 'وُضع المانع', 'رُفع المانع', 'تغيّر المبلغ', 'رُدّ تغييرُ المبلغ في يومها الأخير', 'أُلغي اشتراكٌ لدى المزوّد', 'لم يجب المزوّد', 'انتهت مدّتها', 'قيل له إن مدّتها انتهت']) x
+      'دفع بعد أن انتهت', 'وصل خبرُ دفعه بعد أن انتهت', 'دفع صفحةً ثانية', 'مضى وقت', 'وُضع المانع', 'رُفع المانع', 'تغيّر المبلغ', 'رُدّ تغييرُ المبلغ في يومها الأخير', 'أُلغي اشتراكٌ لدى المزوّد', 'لم يجب المزوّد', 'انتهت مدّتها', 'قيل له إن مدّتها انتهت',
+      'دفع بعد موعد إنهائها وقبل المُطابِق', 'وصل ماله بغير عملته', 'أُغلق بندُ العملة', 'مضى وقتٌ ولم يمرّ المُطابِق', 'مضت مدّتها وماله عندنا نراجعه', 'دفع صفحةً فتحها قبل أن يغيّر المبلغ']) x
      WHERE NOT EXISTS (SELECT 1 FROM sl_did d WHERE d.what = x);
     IF _all IS NOT NULL THEN RAISE EXCEPTION 'FAIL — خطواتٌ لم تقع مرّة، فلا تفحص شيئاً: %', _all; END IF;
   END IF;

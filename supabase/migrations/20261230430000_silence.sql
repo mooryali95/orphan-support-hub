@@ -207,12 +207,15 @@ END $function$;
 -- كفالةٌ رُبطت بعد مهلتها وقد أُلغي اشتراكها: سطرٌ لها، ولا شيء لغيرها. الحكم كلّه هنا، ومنه وحده يقرأ صاحبُها موعدَه
 -- (`my_giving_state`)، وتُفتح صفحة دفعها (`startCheckout`)، ويُعرف أن رفض بطاقته ليس شهراً متعثّراً، وتنتهي مدّتها.
 -- `continue_by`: آخر يومٍ تُتابَع فيه، ما دام الحجز قائماً أو له صفحةُ بطاقةٍ مفتوحة ما زالت تقبل منه. فارغٌ حين مضى،
---   وحين طُلب إنهاؤها. `agreed`: مبلغها وعملتها ما زالا ما دفعه ضيفاً. `payer_country`: الدولة التي دفع منها يومها.
---   `last_day`: انقضى الحجز، ولا يحفظ الطفلَ إلا صفحةٌ مفتوحة، فلا يُغلقها تعديلُ المبلغ (`sponsor_change_amount`).
+--   وحين طُلب إنهاؤها، وحين وصل ماله بغير عملتها وما زلنا نراجعه: لا يُطلب منه أن يدفع ثانيةً. `agreed`: مبلغها وعملتها ما زالا ما دفعه ضيفاً. `payer_country`: الدولة التي دفع منها يومها.
+--   `last_day`: انقضى الحجز، أو مدّته صفحةٌ مفتوحة إلى ما بعده: يومُه معلّقٌ بها، فلا يُغلقها تعديلُ المبلغ (`sponsor_change_amount`).
 CREATE FUNCTION public.claimed_late(_sponsorship UUID) RETURNS TABLE (continue_by date, agreed boolean, payer_country text, last_day boolean)
 LANGUAGE sql STABLE SECURITY DEFINER ROWS 1 SET search_path = public AS $fn$
-  SELECT CASE WHEN s.cancel_requested_at IS NULL AND s.cancel_effective_at IS NULL AND u.at > now() THEN public.cc_local_day(u.at) END,
-         COALESCE(s.charge_amount, s.amount) = g.paid_amount AND COALESCE(s.charge_currency, s.currency) = g.paid_currency, g.payer_country, g.reserved_until <= now()
+  SELECT CASE WHEN s.cancel_requested_at IS NULL AND s.cancel_effective_at IS NULL AND u.at > now()
+                    AND NOT EXISTS (SELECT 1 FROM public.money_issues m WHERE m.sponsorship_id = s.id AND m.kind = 'currency_mismatch' AND m.status = 'open')
+              THEN public.cc_local_day(u.at) END,
+         COALESCE(s.charge_amount, s.amount) = g.paid_amount AND COALESCE(s.charge_currency, s.currency) = g.paid_currency, g.payer_country,
+         g.reserved_until <= now() OR u.at > g.reserved_until
     FROM public.sponsorships s JOIN public.guest_supports g ON g.sponsorship_id = s.id
    CROSS JOIN LATERAL (SELECT GREATEST(g.reserved_until, (SELECT max(p.created_at) + public.child_hold_for('card') FROM public.sponsorship_payments p
            WHERE p.sponsorship_id = s.id AND p.status = 'pending')) AS at) u
@@ -234,7 +237,7 @@ END $patch$;
 -- وتُقرأ مع كلّ عودةٍ إلى الصفحة لكفالةٍ أو اثنتين: لا يُترجم استعلامها مهما قُدّر له من صفوف (ثلثُ ثانيةٍ في كلّ قراءة).
 ALTER FUNCTION public.my_giving_state() SET jit = off;
 
--- وتعديلُ المبلغ يُغلق صفحة الدفع المفتوحة، فلا يُقبل وهي وحدها ما يحفظ له الطفل: كان ينهي ما طلب صاحبُه أن يتابعه.
+-- وتعديلُ المبلغ يُغلق صفحة الدفع المفتوحة، فلا يُقبل وموعدُه معلّقٌ بها: كان ينهي ما طلب صاحبُه أن يتابعه، أو يقرّب يومَه بلا أن يُقال له.
 DO $patch$
 DECLARE _def TEXT := pg_get_functiondef('public.sponsor_change_amount(uuid, numeric)'::regprocedure);
   _old TEXT := $a$ OR _s.cancel_effective_at IS NOT NULL THEN$a$;
@@ -242,6 +245,25 @@ BEGIN
   IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: sponsor_change_amount'; END IF;
   EXECUTE replace(_def, _old, $b$ OR _s.cancel_effective_at IS NOT NULL
      OR EXISTS (SELECT 1 FROM public.claimed_late(_sponsorship) l WHERE l.last_day) THEN$b$);
+END $patch$;
+
+-- وشهرٌ ليس فيه إلا صفحةٌ أغلقناها نحن أو انقضت: لم يُدفع، ولم تُرفض فيه بطاقة. يُقال آخرُ ما وقع غيرها إن كان، ورفضُ البطاقة
+-- يبقى رفضاً. وبصمةُ الإيصال مما كانت تُحسب منه: إيصالٌ صدر لا يتغيّر رقمُه. والأسبابُ نفسها `CLOSED` في payment-return.ts.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.sponsorship_ledger(uuid)'::regprocedure);
+  _old TEXT := $a$           'payments', public.month_payments(_s.id, m.month),
+$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: sponsorship_ledger'; END IF;
+  EXECUTE replace(_def, _old, _old || $b$           'payment_status', CASE WHEN m.payment_status IS DISTINCT FROM 'failed' THEN m.payment_status ELSE (
+              SELECT q.status FROM (
+                SELECT p.status::text AS status, p.created_at FROM public.sponsorship_payments p
+                 WHERE p.sponsorship_id = _s.id AND to_char(COALESCE(p.period_start, p.paid_at::date, p.created_at::date), 'YYYY-MM') = m.month
+                   AND NOT (p.status = 'failed' AND COALESCE(p.failure_reason, '') IN ('sponsorship_cancelled', 'child_exit', 'child_taken', 'replaced',
+                              'request_ended', 'paid_another_way', 'amount_changed', 'checkout_expired'))
+                UNION ALL SELECT _g.status, _g.created_at WHERE to_char(_gm, 'YYYY-MM') = m.month) q
+               ORDER BY q.created_at DESC LIMIT 1) END,
+$b$);
 END $patch$;
 
 -- وبطاقةٌ رُفضت في صفحة متابعتها: لا شهرَ متعثّراً ولا بطاقةَ تُحدَّث، فلم تعد جاريةً بعد. يعيد المحاولة من الصفحة نفسها.
@@ -253,6 +275,30 @@ BEGIN
   IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: record_provider_failure'; END IF;
   EXECUTE replace(_def, _old, $b$  IF public.sponsorship_ended_at(_s, now()) OR EXISTS (SELECT 1 FROM public.claimed_late(_s.id)) THEN
 $b$);
+END $patch$;
+
+-- وخصمٌ وصل بعد موعد إنهائها وقبل أن يمرّ المُطابِق ينهيها في مكانه: فتُغلق صفحاتُها معها كما يغلقها، ولا تبقى صفحةٌ دُفعت «قيد التأكيد».
+-- وأوّلُ خصمٍ يعيدها جارية، من صفحةٍ فُتحت قبل أن يتغيّر المبلغ أو معه في نافذةٍ أخرى: ما رآه ودفعه، وما يُخصم كلّ شهر، هو مبلغُها، كما
+-- يكون لطلبٍ لم يبدأ (`request_as_paid`). وأوّلُه ما لم تسبقه دفعةٌ لها: شهرُها الأوّل دُفع ضيفاً.
+DO $patch$
+DECLARE _x RECORD; _def TEXT := pg_get_functiondef((SELECT p.oid FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'record_provider_charge'));
+BEGIN
+  FOR _x IN SELECT * FROM (VALUES
+    ($a$        IF _taken THEN PERFORM public.close_pending_payments(_s.id, 'child_taken'); END IF;$a$,
+     $b$        PERFORM public.close_pending_payments(_s.id, CASE WHEN _taken THEN 'child_taken' ELSE 'sponsorship_cancelled' END);$b$),
+    ($a$  -- التحصيل على كفالةٍ منتهية أو بعملةٍ مخالفة لا يُقيَّد: يُرفع للإدارة.$a$,
+     $b$  IF _s.started_at IS NOT NULL AND _s.charge_amount IS NULL AND _amt <> _s.amount AND NOT _other AND NOT public.sponsorship_ended_at(_s, _at)
+     AND EXISTS (SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = _s.id AND p.provider = _provider AND p.amount = _amt AND p.currency = _cur)
+     AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = _s.id AND p.status IN ('paid', 'refunded', 'disputed')) THEN
+    UPDATE public.sponsorships s SET amount = _amt, excess_at_creation = GREATEST(_amt - o.monthly_need, 0), exceeds_gap = _amt > o.monthly_need
+      FROM public.orphans o WHERE s.id = _s.id AND o.id = s.orphan_id RETURNING s.* INTO _s;
+    _exp_amt := _amt;
+  END IF;
+  -- التحصيل على كفالةٍ منتهية أو بعملةٍ مخالفة لا يُقيَّد: يُرفع للإدارة.$b$)) v(old, new) LOOP
+    IF length(_def) - length(replace(_def, _x.old, '')) <> length(_x.old) THEN RAISE EXCEPTION 'patch failed: record_provider_charge %', left(_x.old, 60); END IF;
+    _def := replace(_def, _x.old, _x.new);
+  END LOOP;
+  EXECUTE _def;
 END $patch$;
 
 -- اشتراكٌ جديد وصل على كفالة، من أيّ طريقٍ كتبه. طُلب إنهاؤها أو انتهت: يُطلب إلغاؤه لدى المزوّد فوراً، وما دُفع به شهرٌ
@@ -324,6 +370,8 @@ BEGIN
       JOIN public.orphans o ON o.id = s.orphan_id
      WHERE g.kind = 'child_monthly' AND g.status = 'claimed' AND g.reserved_until <= now()
        AND EXISTS (SELECT 1 FROM public.claimed_late(s.id) l WHERE l.continue_by IS NULL)
+       -- ولا تنتهي وماله عندنا نراجعه: بغير عملتها وصل، وما قيل له إلا ألا يدفع ثانيةً.
+       AND NOT EXISTS (SELECT 1 FROM public.money_issues m WHERE m.sponsorship_id = s.id AND m.kind = 'currency_mismatch' AND m.status = 'open')
      ORDER BY g.reserved_until
      LIMIT GREATEST(_limit, 0)
      FOR NO KEY UPDATE OF o, s, g SKIP LOCKED
