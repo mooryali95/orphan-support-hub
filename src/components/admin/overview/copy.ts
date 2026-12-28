@@ -199,6 +199,7 @@ export const COPY = defineCopy("components/admin/overview", {
       children: "ما زال يُرسل للأطفال",
       promised: "وُعد أصحابه بردّه",
       outside: "سُوّي خارج المنصّة",
+      rest: "باقي أنصبةٍ عاد، ولم يُقرَّر فيه",
       add: "على الندوة أن تضيف",
     },
     owedPart: {
@@ -522,6 +523,7 @@ export const COPY = defineCopy("components/admin/overview", {
       children: "Still to be sent to the children",
       promised: "Promised back to the payers",
       outside: "Settled outside the platform",
+      rest: "Rest of shares that came back, not decided yet",
       add: "WAMY has to add",
     },
     owedPart: {

@@ -375,13 +375,13 @@ describe("notification text per recipient locale", () => {
       .join("\n");
     const written = [
       ...`${calls}\n${sql}`.matchAll(
-        /'(transfer_(?:accept|batch_overdue|slip_refused|family_waiting)\w*)'/g,
+        /'(transfer_(?:accept|batch_overdue|slip_refused|family_waiting|rest_back)\w*)'/g,
       ),
     ]
       .map((m) => m[1]!)
       .filter((e) => !e.endsWith("_"));
     const all = [...new Set([...written, ...WAITS.slice(1).map((w) => `transfer_accept_${w}`)])];
-    expect(all.length).toBe(12);
+    expect(all.length).toBe(13);
     for (const e of all) expect(NOTIFICATION_TEXT_COPY.en.kinds[`other:${e}`], e).toBeTruthy();
     const en = (entity: string, body: string) =>
       localizeNotification({ kind: "other", entity, title: "عنوان", body }, "en").body!;

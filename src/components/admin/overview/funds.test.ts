@@ -131,6 +131,46 @@ describe.each(["ar", "en"] as const)("أموال الكفالات التي لم 
     );
   });
 
+  it("باقي نصيبٍ عاد سطرٌ وحده باسمه: ليس ممّا يُرسل للأطفال ولا ممّا ضاع، وبه يكتمل الجمع", () => {
+    const back = (owed: object, undisbursed: number) =>
+      render(
+        locale,
+        h(SupportPanel, {
+          rows: supportRows({
+            ...sampleOverview(Date.UTC(2026, 11, 20)).overview,
+            orphans_by_currency: [],
+            committed_by_currency: [],
+            money_by_currency: [
+              {
+                ...CLOSED_MONTH[1]!,
+                currency: "KWD",
+                undisbursed,
+                owed: { ...CLOSED_MONTH[1]!.owed!, promised: 0, ...owed },
+              },
+            ],
+          }),
+          activeSponsorships: 9,
+          awaitingPayment: 0,
+          summary: null,
+          absent: true,
+          period: 12,
+          onPeriod: noop,
+          onRetry: noop,
+          tag: null,
+        }),
+      )
+        .split('data-funds-owed="true"')[1]
+        ?.split("</dl>")[0];
+    const money = (html: string | undefined) =>
+      [...text(html ?? "").matchAll(/\d+\.\d+/g)].map(([n]) => Number(n));
+    // ألفُ الدينار لا يُقرَّب في مجموع ما على الندوة.
+    const shown = back({ fees: 0, refunds: 0, lost: 1.125, rest_back: 3.375 }, 72.25);
+    expect(shown).toContain(t.owedLine.rest);
+    expect(money(shown)).toEqual([70, 3.375, 1.125, 1.125]);
+    // ولو ساوى ما على الندوة ما عاد: السطران يُكتبان، ولا يُخفيهما أن الرقم لم يتغيّر.
+    expect(back({ fees: 0, refunds: 0, lost: 3, rest_back: 3 }, 70)).toContain(t.owedLine.rest);
+  });
+
   it("اسمه ما هو: لا يُسمّى رصيداً ولا خزينة، ويُقال إنه ليس حساباً بنكياً وما لم يُعرف رسمه", () => {
     expect(hero).toContain(t.funds);
     expect(panel).toContain(t.funds);

@@ -506,6 +506,22 @@ function FundsAccount({ funds, currency }: { funds: FundsStatement; currency: st
   const t = useCopy(COPY);
   const locale = useLocale();
   const money = (n: number) => formatMoneyExact(n, currency, locale);
+  const o = funds.owed;
+  const parts = (["fees", "refunds", "lost"] as const)
+    .filter((k) => o && o[k] !== 0)
+    .map((k) => t.owedPart[k](money(o?.[k] ?? 0)))
+    .join(locale === "ar" ? "، " : ", ");
+  const owed = (
+    o
+      ? ([
+          ["children", o.children, ""],
+          ["promised", o.promised, ""],
+          ["outside", o.outside, ""],
+          ["rest", o.rest, ""],
+          ["add", owedByOwner(o), parts],
+        ] as const)
+      : []
+  ).filter(([k, n]) => n !== 0 || k === "children");
   return (
     <div className="mt-4" data-funds={currency}>
       <h4 className="text-xs font-semibold text-muted-foreground">{t.fundsHead}</h4>
@@ -532,37 +548,21 @@ function FundsAccount({ funds, currency }: { funds: FundsStatement; currency: st
           </dd>
         </div>
       </dl>
-      {funds.owed && funds.owed.children !== funds.undisbursed && (
+      {owed.length > 1 && (
         <dl className="ov-divide mt-1" data-funds-owed>
-          {(
-            [
-              ["children", funds.owed.children, ""],
-              ["promised", funds.owed.promised, ""],
-              ["outside", funds.owed.outside, ""],
-              [
-                "add",
-                owedByOwner(funds.owed),
-                (["fees", "refunds", "lost"] as const)
-                  .filter((k) => funds.owed && funds.owed[k] !== 0)
-                  .map((k) => t.owedPart[k](money(funds.owed?.[k] ?? 0)))
-                  .join(locale === "ar" ? "، " : ", "),
-              ],
-            ] as const
-          )
-            .filter(([k, n]) => n !== 0 || k === "children")
-            .map(([k, n, note]) => (
-              <div key={k} className="flex items-baseline justify-between gap-4 py-1.5">
-                <dt className="min-w-0 text-sm leading-6">
-                  {t.owedLine[k]}
-                  {note && (
-                    <span className="block text-xs leading-5 text-muted-foreground">{note}</span>
-                  )}
-                </dt>
-                <dd className="shrink-0 text-sm leading-6 font-semibold">
-                  <SignedMoney amount={n} currency={currency} />
-                </dd>
-              </div>
-            ))}
+          {owed.map(([k, n, note]) => (
+            <div key={k} className="flex items-baseline justify-between gap-4 py-1.5">
+              <dt className="min-w-0 text-sm leading-6">
+                {t.owedLine[k]}
+                {note && (
+                  <span className="block text-xs leading-5 text-muted-foreground">{note}</span>
+                )}
+              </dt>
+              <dd className="shrink-0 text-sm leading-6 font-semibold">
+                <SignedMoney amount={n} currency={currency} />
+              </dd>
+            </div>
+          ))}
         </dl>
       )}
       {funds.unsettled > 0 && (

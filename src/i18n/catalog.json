@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9449,
+ "count": 9452,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -17123,6 +17123,13 @@
    "ar": "وُعد أصحابه بردّه",
    "kind": "text",
    "hash": "2d1423779473",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.owedLine.rest": {
+   "en": "Rest of shares that came back, not decided yet",
+   "ar": "باقي أنصبةٍ عاد، ولم يُقرَّر فيه",
+   "kind": "text",
+   "hash": "3c9e9bb3ca9e",
    "file": "src/components/admin/overview/copy.ts"
   },
   "components/admin/overview.owedPart.fees": {
@@ -54463,6 +54470,20 @@
    "ar": "",
    "kind": "text",
    "hash": "8d22f48ba210",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_rest_back.body": {
+   "en": "Some families took part of their shares, and the rest came back to WAMY's account. This money is not sent again by itself. You will find its total in the report.",
+   "ar": "",
+   "kind": "text",
+   "hash": "91ae789001db",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_rest_back.title": {
+   "en": "The rest of a share came back to WAMY's account",
+   "ar": "",
+   "kind": "text",
+   "hash": "cc0bf7aef996",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:transfer_slip_refused.body": {
