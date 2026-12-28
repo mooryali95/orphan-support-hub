@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EXPORT_DATASETS, exportAdminCsv, listAdminRows } from "@/lib/admin.functions";
 import { formatDate, formatMoney, formatMoneyTotals, fundingPercent } from "@/lib/format";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const PAGE = 50;
 
@@ -50,7 +51,7 @@ function Toolbar({ label, paged }: { label: string; paged: ReturnType<typeof use
     <div className="mt-8 flex flex-wrap items-end gap-3">
       <form
         role="search"
-        className="flex items-end gap-2"
+        className="flex w-full items-end gap-2 sm:w-auto"
         onSubmit={(e) => {
           e.preventDefault();
           paged.search();
@@ -64,7 +65,7 @@ function Toolbar({ label, paged }: { label: string; paged: ReturnType<typeof use
             id={id}
             value={paged.q}
             onChange={(e) => paged.setQ(e.target.value)}
-            className="mt-1 w-64"
+            className="mt-1 w-full sm:w-64"
           />
         </div>
         <Button type="submit" variant="outline" size="sm">
@@ -97,7 +98,17 @@ function Toolbar({ label, paged }: { label: string; paged: ReturnType<typeof use
   );
 }
 
-function Grid({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]; empty: string }) {
+function Grid({
+  label,
+  head,
+  rows,
+  empty,
+}: {
+  label: string;
+  head: string[];
+  rows: React.ReactNode[][];
+  empty: string;
+}) {
   if (rows.length === 0) {
     return (
       <p className="border-border text-muted-foreground mt-4 rounded-2xl border border-dashed p-6 text-center text-sm">
@@ -106,7 +117,7 @@ function Grid({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]
     );
   }
   return (
-    <div className="border-border mt-4 overflow-x-auto rounded-2xl border">
+    <TableScroll label={label} className="border-border mt-4 rounded-2xl border">
       <table className="bg-card w-full min-w-[720px] border-collapse text-sm">
         <thead>
           <tr className="bg-secondary/60 border-border border-b">
@@ -133,7 +144,7 @@ function Grid({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -146,6 +157,7 @@ export function AdminOrphansList({ currency }: { currency: string }) {
     <>
       <Toolbar label="ابحث بالرمز أو الاسم أو الجهة أو المدينة" paged={paged} />
       <Grid
+        label="ملفات الأطفال المنشورة"
         head={["الملفّ", "الجهة", "الاحتياج", "المموَّل", "المتبقّي", "الكفلاء", "التغطية"]}
         empty={paged.loading ? "يُحمَّل…" : "لا توجد ملفات منشورة."}
         rows={paged.rows.map((r) => {
@@ -182,6 +194,7 @@ export function AdminSponsorsList({ currency }: { currency: string }) {
     <>
       <Toolbar label="ابحث بالبريد أو الاسم" paged={paged} />
       <Grid
+        label="الكفلاء"
         head={["الكافل", "كفالات", "نشطة", "التزام شهري", "المسدَّد", "منذ"]}
         empty={paged.loading ? "يُحمَّل…" : "لا يوجد كفلاء بعد."}
         rows={paged.rows.map((r) => [

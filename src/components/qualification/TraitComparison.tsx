@@ -3,6 +3,7 @@ import { ArrowLeftRight } from "lucide-react";
 import { compareAssessments, CORE_TRAIT_THRESHOLD } from "@/lib/qualification.functions";
 import type { AssessmentRow } from "@/integrations/supabase/types.extra";
 import { formatDate } from "@/lib/format";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const TRAIT_NAMES: Record<string, string> = {
   dirayah: "الدراية",
@@ -68,51 +69,53 @@ export function TraitComparison({ assessments }: { assessments: AssessmentRow[] 
         </span>
       </p>
 
-      <table className="mt-3 w-full text-xs">
-        <caption className="sr-only">
-          مقارنة توزيع السمات بين القياس {PHASE_NAMES[c.before.phase]} والقياس{" "}
-          {PHASE_NAMES[c.after.phase]}
-        </caption>
-        <thead>
-          <tr className="text-muted-foreground">
-            <th scope="col" className="pb-1 text-start font-semibold">
-              السمة
-            </th>
-            <th scope="col" className="pb-1 text-start font-semibold">
-              {PHASE_NAMES[c.before.phase]} — {formatDate(c.before.at)}
-            </th>
-            <th scope="col" className="pb-1 text-start font-semibold">
-              {PHASE_NAMES[c.after.phase]} — {formatDate(c.after.at)}
-            </th>
-            <th scope="col" className="pb-1 text-start font-semibold">
-              الفرق
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {c.deltas.map((d) => (
-            <tr key={d.slug} className="border-t border-border/60">
-              <th scope="row" className="py-1.5 text-start font-semibold">
-                {TRAIT_NAMES[d.slug] ?? d.slug}
+      <TableScroll label="ما قبل البرنامج وبعده" className="mt-3">
+        <table className="w-full text-xs">
+          <caption className="sr-only">
+            مقارنة توزيع السمات بين القياس {PHASE_NAMES[c.before.phase]} والقياس{" "}
+            {PHASE_NAMES[c.after.phase]}
+          </caption>
+          <thead>
+            <tr className="text-muted-foreground">
+              <th scope="col" className="pb-1 text-start font-semibold">
+                السمة
               </th>
-              <td className="py-1.5">
-                <Bar value={d.before} muted />
-              </td>
-              <td className="py-1.5">
-                <Bar value={d.after} />
-              </td>
-              {/* عدداً محايداً بلا لون: الانخفاض هنا إعادةُ توزيعٍ لا حكم.
+              <th scope="col" className="pb-1 text-start font-semibold">
+                {PHASE_NAMES[c.before.phase]} — {formatDate(c.before.at)}
+              </th>
+              <th scope="col" className="pb-1 text-start font-semibold">
+                {PHASE_NAMES[c.after.phase]} — {formatDate(c.after.at)}
+              </th>
+              <th scope="col" className="pb-1 text-start font-semibold">
+                الفرق
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.deltas.map((d) => (
+              <tr key={d.slug} className="border-t border-border/60">
+                <th scope="row" className="py-1.5 text-start font-semibold">
+                  {TRAIT_NAMES[d.slug] ?? d.slug}
+                </th>
+                <td className="py-1.5">
+                  <Bar value={d.before} muted />
+                </td>
+                <td className="py-1.5">
+                  <Bar value={d.after} />
+                </td>
+                {/* عدداً محايداً بلا لون: الانخفاض هنا إعادةُ توزيعٍ لا حكم.
                   و`bdi` لازمة: الإشارة محايدةُ الاتجاه، فتنقلب في سطرٍ
                   عربيّ فيُقرأ «+20» عشرين ناقصاً. */}
-              <td className="py-1.5 text-muted-foreground">
-                <bdi dir="ltr" className="tabular-nums">
-                  {d.shift > 0 ? `+${d.shift}` : String(d.shift)}
-                </bdi>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                <td className="py-1.5 text-muted-foreground">
+                  <bdi dir="ltr" className="tabular-nums">
+                    {d.shift > 0 ? `+${d.shift}` : String(d.shift)}
+                  </bdi>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
 
       <p className="mt-2 text-xs leading-6 text-muted-foreground">
         الخريطة نسبية مجموعها مئة، فانخفاض سمةٍ قد يكون إعادةَ توزيعٍ لا تراجعاً — نمت غيرُها فأخذت

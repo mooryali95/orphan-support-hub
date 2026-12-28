@@ -3,6 +3,7 @@ import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { SupportKindKey, TrendView } from "@/lib/admin-overview";
 import { formatMoney } from "@/lib/format";
 import { dirOf, intlOf, useLocale } from "@/lib/locale";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const W = 240;
 const H = 56;
@@ -134,18 +135,20 @@ export default function TrendSpark({
 export function TrendTable({
   view,
   kinds,
+  label,
   monthHeading,
   blocked,
 }: {
   view: TrendView;
   kinds: Record<SupportKindKey, string>;
+  label: string;
   monthHeading: string;
   /** ما يُكتب مكان قيمةٍ لا تُجمع (عملتان بلا سعرٍ معتمد). */
   blocked: string;
 }) {
   const locale = useLocale();
   return (
-    <div className="mt-3 overflow-x-auto">
+    <TableScroll label={label} className="mt-3">
       <table className="ov-table w-full text-sm">
         <thead>
           <tr className="border-b border-border text-muted-foreground">
@@ -174,6 +177,6 @@ export function TrendTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

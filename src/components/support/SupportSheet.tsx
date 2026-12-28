@@ -839,6 +839,7 @@ export function SupportSheet({
             <details className="text-sm">
               <summary className="cursor-pointer text-xs text-muted-foreground">{t.note}</summary>
               <Textarea
+                aria-label={t.note}
                 rows={2}
                 className="mt-2"
                 value={note}

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
 const COPY_HEAD = defineCopy("routes/developers.head", {
@@ -374,7 +375,7 @@ function DevelopersPage() {
 
           <section className="mt-10">
             <h2 className="font-bold">{t.errors}</h2>
-            <div className="mt-3 overflow-x-auto">
+            <TableScroll label={t.errors} className="mt-3">
               <table className="w-full text-sm">
                 <thead className="sr-only">
                   <tr>
@@ -397,7 +398,7 @@ function DevelopersPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </section>
         </div>
       </main>

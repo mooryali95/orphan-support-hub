@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { SOURCES_COPY } from "../data/sources-copy";
 import { TRUST_COPY } from "./copy";
 import { CARD, Empty, Loadable, SectionHead, TD, TH, useCountryLabel, useWhen } from "./ui";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const SELECT =
   "h-11 w-full rounded-md border border-input bg-background px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm";
@@ -103,12 +104,9 @@ export function DecisionLog({
             <Empty>{c.noDecisions}</Empty>
           ) : (
             <>
-              <div
-                className={cn(
-                  CARD,
-                  "relative overflow-x-auto transition-opacity",
-                  query.isPlaceholderData && "opacity-60",
-                )}
+              <TableScroll
+                label={c.decisionsTitle}
+                className={cn(CARD, "transition-opacity", query.isPlaceholderData && "opacity-60")}
                 aria-busy={query.isPlaceholderData}
               >
                 <table className="w-full min-w-[44rem] text-sm">
@@ -137,7 +135,7 @@ export function DecisionLog({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
               <div className="mt-3 flex items-center justify-between gap-3">
                 <span className="text-muted-foreground text-sm tabular-nums">
                   {c.page(stack.length)}

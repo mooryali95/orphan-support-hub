@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { TRUST_COPY } from "./copy";
 import { ShareTrend } from "./ShareTrend";
 import { CARD, Loadable, NUM, SectionHead, TD, TH, useCountryLabel } from "./ui";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /**
  * التقرير الأسبوعي لدولة: ما يُعاد بناؤه من الطوابع، وحصّة الموثَّق من اللقطة
@@ -127,7 +128,7 @@ function WeeklyBody({ w, name }: { w: TrustWeekly; name: string }) {
         <ShareTrend weeks={w.weeks} />
       </div>
 
-      <div className={cn(CARD, "relative overflow-x-auto")}>
+      <TableScroll label={c.weeklyTitle} className={CARD}>
         <table className="w-full min-w-[46rem] text-sm">
           <thead className="border-border border-b">
             <tr>
@@ -172,7 +173,7 @@ function WeeklyBody({ w, name }: { w: TrustWeekly; name: string }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">{quiet ? c.weeklyQuiet : ""}</p>
         <Button type="button" variant="outline" onClick={download}>

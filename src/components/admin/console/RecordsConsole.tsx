@@ -43,6 +43,7 @@ import { STATUS_COPY } from "@/components/sponsorship/status-copy";
 import { Failed, Quiet } from "@/components/admin/overview/parts";
 import { PanelSkeleton } from "@/components/admin/PanelState";
 import { copyOf, defineCopy, dirOf, pluralOf, useCopy, useLocale, type Locale } from "@/lib/locale";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /* ─────────────────────────────────────────────────────────────────────
    لوحة البيانات: جدولٌ واحد لكلّ أنواع البيانات.
@@ -937,6 +938,7 @@ function PledgeActions({ record, run, c }: { record: PledgeRecord; run: ActionRu
     <div className="space-y-3">
       <Textarea
         rows={2}
+        aria-label={c.reasonPlaceholder}
         placeholder={c.reasonPlaceholder}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
@@ -990,6 +992,7 @@ function DocumentActions({
       </Button>
       <Textarea
         rows={2}
+        aria-label={c.notePlaceholder}
         placeholder={c.notePlaceholder}
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -1187,7 +1190,7 @@ export function RecordsConsole({
         )}
         <form
           role="search"
-          className="ms-auto flex items-center gap-2"
+          className="ms-auto flex max-w-full items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             setPage(0);
@@ -1199,7 +1202,7 @@ export function RecordsConsole({
             placeholder={entity.searchHint}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="h-11 w-64 max-w-full"
+            className="h-11 w-64 min-w-0"
           />
           <Button
             type="submit"
@@ -1213,7 +1216,7 @@ export function RecordsConsole({
         </form>
       </div>
 
-      <div className="border-border bg-card mt-4 overflow-hidden rounded-2xl border">
+      <TableScroll label={entity.title} className="border-border bg-card mt-4 rounded-2xl border">
         <table className="w-full text-sm">
           <thead className="bg-secondary/50 text-muted-foreground text-xs">
             <tr>
@@ -1269,7 +1272,7 @@ export function RecordsConsole({
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <div className="mt-3 flex items-center justify-between text-xs">
         <span className="text-muted-foreground tabular-nums">

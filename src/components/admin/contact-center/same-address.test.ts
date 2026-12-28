@@ -10,7 +10,10 @@ const draw = (same: string[] | undefined, locale: "ar" | "en", open?: () => void
   renderToStaticMarkup(
     createElement(LocaleProvider, {
       locale,
-      children: createElement(SameAddress, { contact: { same_address: same }, onOpen: open }),
+      children: createElement(SameAddress, {
+        contact: same ? { same_address: same } : {},
+        ...(open ? { onOpen: open } : {}),
+      }),
     }),
   );
 

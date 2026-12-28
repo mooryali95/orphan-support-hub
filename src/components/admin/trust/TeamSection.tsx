@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 import { TRUST_COPY } from "./copy";
 import { CARD, CountryCell, Empty, InnerLink, NUM, SectionHead, TD, TH } from "./ui";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /** فريق كل دولة بأدواره، والعينان: أقلّ من مشرفَين داخلَين يُعلَّم بأيقونةٍ ونصّ. */
 export function TeamSection({
@@ -20,7 +21,7 @@ export function TeamSection({
   return (
     <section aria-labelledby="trust-team">
       <SectionHead id="trust-team" title={c.teamTitle} hint={c.teamHint} />
-      <div className={cn(CARD, "relative overflow-x-auto")}>
+      <TableScroll label={c.teamTitle} className={CARD}>
         <table className="w-full min-w-[46rem] text-sm">
           <thead className="border-border border-b">
             <tr>
@@ -90,7 +91,7 @@ export function TeamSection({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </section>
   );
 }

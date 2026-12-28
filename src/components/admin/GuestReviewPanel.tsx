@@ -18,6 +18,7 @@ import {
 } from "@/lib/guest-review.functions";
 import { countryName } from "@/lib/countries";
 import { defineCopy, useCopy, useLocale, type Locale } from "@/lib/locale";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 /**
  * دعمٌ بلا حساب ينتظر الإدارة: دفعةٌ لا تطابق ما حُفظ عند البدء، أو ردٌّ جزئيّ أو
@@ -264,7 +265,7 @@ function TransferLog() {
           {null}
         </PanelState>
         {rows.length > 0 && (
-          <div className="border-border overflow-x-auto rounded-2xl border">
+          <TableScroll label={t.title} className="border-border rounded-2xl border">
             <table className="bg-card w-full min-w-[40rem] border-collapse text-sm">
               <caption className="sr-only">{t.caption}</caption>
               <thead>
@@ -301,7 +302,7 @@ function TransferLog() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {q.hasNextPage && (
           <Button

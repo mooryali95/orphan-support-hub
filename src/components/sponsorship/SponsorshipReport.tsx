@@ -29,6 +29,7 @@ import {
 } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
   ar: {
@@ -223,7 +224,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
         ))}
       </div>
 
-      <div className="mt-8 overflow-x-auto">
+      <TableScroll label={c.title(year)} className="mt-8">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
@@ -264,7 +265,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <footer className="mt-10 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
         {c.issued(formatDate(new Date().toISOString(), locale))} {told && c.footerDelivered}{" "}

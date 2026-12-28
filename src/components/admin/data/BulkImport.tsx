@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { COPY } from "./copy";
 import { ACCENT } from "./shared";
 import { CARD, NeedsUpdate, Pill, SectionHead, useErrorText, type Shared } from "./shared";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 type Loaded = {
   sheet: ParsedSheet;
@@ -293,7 +294,7 @@ export function BulkImport({ shared }: { shared: Shared }) {
             </div>
           )}
 
-          <div className={cn(CARD, "overflow-x-auto")}>
+          <TableScroll label={t.previewTitle} className={CARD}>
             <table className="w-full min-w-[36rem] text-sm">
               <caption className="sr-only">{t.previewTitle}</caption>
               <thead className="bg-secondary/60 text-xs text-muted-foreground">
@@ -410,7 +411,7 @@ export function BulkImport({ shared }: { shared: Shared }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
 
           <div className="flex flex-wrap items-center gap-2">
             {!done && (
