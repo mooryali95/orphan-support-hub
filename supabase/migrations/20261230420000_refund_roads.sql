@@ -18,6 +18,7 @@ BEGIN
     ('public.admin_resolve_money_issue(uuid,text)', '27e655714d6c9706b946985eea5c9197'),
     ('public.bank_refund_target(uuid)', 'bb775019842873b756afddb43b9fac63'),
     ('public.charge_hold_touch(uuid[])', '40df3663d8b4dc8c40e327befad534d9'),
+    ('public.charge_stop_mistake(uuid,uuid)', 'eb2cb952ae21848526f677690f73b66b'),
     ('public.charge_stop_verdict(uuid,timestamp with time zone)', 'dba565cc5aa2e9940acf6ede7fdc20d0'),
     ('public.refund_being_recorded(uuid)', '5b07011e935fa210f572a5609ee33b58'),
     ('public.refund_due_amount_follows()', '8c6d3c3d5f0859734ccca493f1e8e550'),
@@ -621,3 +622,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
      AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
    ORDER BY t.state = 'ended', t.created_at DESC LIMIT 1
 $$;
+-- خصمٌ بالخطأ سبق ضغطته ووصل خبرُه بعدها يُردّ، ولا يقول شيئاً عن طلب العودة الذي ينتظر جوابه.
+CREATE OR REPLACE FUNCTION public.charge_stop_mistake(_sponsorship UUID, _payment UUID) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _p public.sponsorship_payments;
+BEGIN
+  SELECT * INTO STRICT _p FROM public.sponsorship_payments WHERE id = _payment;
+  PERFORM public.refund_due_open(_sponsorship, 'payment', _payment, true);
+  IF public.sponsorship_charge_stopped(_sponsorship) THEN PERFORM public.charge_stop_resumed(_sponsorship); END IF;
+  PERFORM public.charge_mistake_notice(_sponsorship, _p.amount, _p.currency, _p.paid_at, _p.period_start);
+END $$;
