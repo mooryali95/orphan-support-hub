@@ -91,7 +91,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       confirm: "افتح الإيصالات وأكّد الوصول",
       recheck: "قيل إن المال لم يخرج: انظر في كشف البنك وقرّر",
       accept: "راجع المبلغ الذي وصل الجهة، ثم اقبله",
-      gap: "عاد من المال أقلّ ممّا يجب: احسب الباقي",
+      gap: "بقي من المال ما لم يُحسب: احسبه",
       moved: "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة: قل أسُوّيت عند جهتها الأولى أم تُرسل",
       moved_nobody:
         "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة، ولا أحد يستطيع أن يجيب عنها: كلّ مديرٍ يملك إحدى الجهتين. يلزم مديرٌ جديد لا يملك أيّاً منهما.",
@@ -553,7 +553,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       confirm: "Open the slips and confirm receipt",
       recheck: "Someone said the money did not leave: check the bank and decide",
       accept: "Check the amount that reached the organization, then accept it",
-      gap: "Less money came back than it should: account for the rest",
+      gap: "Part of the money is not accounted for: settle it",
       moved:
         "Months of children who moved to this organization: say if their first organization settled them or if they are sent",
       moved_nobody:

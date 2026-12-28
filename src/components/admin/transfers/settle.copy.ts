@@ -49,6 +49,10 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
         title: "نصيب طفلٍ ناقص",
         text: "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
       },
+      child_left: {
+        title: "طفلٌ لم يعد عند الجهة، فيعود نصيبه",
+        text: "حين يصل المبلغ إلى حساب الندوة سجّله عند سطر الطفل أدناه، ويؤكّده شخصٌ آخر.",
+      },
       confirm: {
         title: "افتح كلّ إيصال، ثم أكّد وصوله",
         text: "اقرأ في الصورة المبلغ والتاريخ والتوقيع. لا يُؤكَّد طفلٌ قبل فتح إيصاله، ولا زرّ يؤكّد الكلّ.",
@@ -240,6 +244,10 @@ export const SETTLE_COPY = defineCopy("components/admin/transfers/settle", {
       shortfall: {
         title: "A child's share is short",
         text: "The child's payment is not sent again until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
+      },
+      child_left: {
+        title: "A child is no longer with the organization, so the share comes back",
+        text: "When the money reaches WAMY's account, record it at the child's line below. Someone else confirms it.",
       },
       confirm: {
         title: "Open each slip, then confirm receipt",

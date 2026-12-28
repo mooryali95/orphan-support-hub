@@ -593,6 +593,26 @@ BEGIN
 END $$;
 ROLLBACK TO tf;
 
+-- TF-21 طفلٌ لم يعد عند الجهة: لا تُنتظر أسرتُه، فيُدعى من يسجّل ما عاد من نصيبه أو نقصه، لا من لا زرّ له فيه. ثم من يؤكّد ذلك.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-21'); _d UUID[] := pg_temp.rows_of(_b); _j JSONB;
+BEGIN
+  PERFORM pg_temp.is('أخذ الأوّل ثلاثين', concat_ws(' ', pg_temp.got(_b, 100, 'USD', 5), pg_temp.gave(_d[1], 30, 'USD', 4)), 'ok ok');
+  PERFORM pg_temp.want('غادر الأوّل بعدها', 'owner', format('org_rest_problem(%L, %L)', _d[1], 'child_left'), 'ok');
+  PERFORM pg_temp.want('وغادر الثاني', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _d[2], 'child_left'), 'ok');
+  PERFORM pg_temp.is('ما أخذه الأوّل يُؤكَّد أوّلاً', pg_temp.turns(_b) || ' ' || pg_temp.confirms(_d[1]), '- confirm - ok');
+  PERFORM pg_temp.is('ثم يُدعى المعتمِد وحده', pg_temp.turns(_b), '- - gap');
+  _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 50, %L)', _d[2], public.transfer_today(), 'LEFT-21', 'غادر وأعادت الجهة نصيبه'));
+  PERFORM pg_temp.is('سجّل ما عاد: يُدعى من يؤكّده', pg_temp.turns(_b), '- confirm -');
+  PERFORM pg_temp.want('رآه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الحساب'), 'ok');
+  PERFORM pg_temp.is('وبقي باقي الأوّل', pg_temp.turns(_b), '- - gap');
+  _j := pg_temp.as_user('approver', format('transfer_shortfall_propose(%L, %L, 20)', _d[1], 'أُنفق قبل أن يُعلم'));
+  PERFORM pg_temp.want('قرّره غيرُه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'تتحمّله الندوة'), 'ok');
+  PERFORM pg_temp.is('وأُغلق', pg_temp.turns(_b) || ' ' || pg_temp.closed(_b), '- - - true');
+  RAISE NOTICE 'PASS TF-21 من غادر لا يُنتظر، ويُدعى من يسجّل ما عاد من نصيبه';
+END $$;
+ROLLBACK TO tf;
+
 -- TF-12 تحويلٌ بخمسمئة سطر: القاعدة نفسها لا تُحسب مرّةً لكلّ سطر، فلا تطول شاشةٌ على جهةٍ ولا على مدير، قبل القبول وبعده.
 DO $$
 DECLARE _b UUID; _d UUID[]; _t TIMESTAMPTZ; _ms NUMERIC; _r RECORD; _all TEXT := '';

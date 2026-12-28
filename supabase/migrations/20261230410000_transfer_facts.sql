@@ -749,21 +749,26 @@ ALTER FUNCTION public.sponsorship_balance() SET jit = off;
 -- ٧) الدور والتنبيه
 -- ═══════════════════════════════════════════════════════════════
 SELECT pg_temp.patch('public.transfer_turns()', $a$OR s.state <> 'unverified' AND d.status IN ('transferred', 'waiting_family') AND d.handed_amount >= u.due)$a$,
-  $b$AND d.handed_on IS NULL AND d.slip_refused_amount IS NULL AND u.due IS DISTINCT FROM 0
+  $b$AND d.handover_problem <> 'child_left' AND d.handed_on IS NULL AND d.slip_refused_amount IS NULL AND u.due IS DISTINCT FROM 0
                        -- ما سُلّم كاملاً أو قيل إن باقيه تعذّر، ومن أُكّد له ما أخذه وباقيه ينتظر أن يُقال: تُنتظر أسرتُه؟
                        OR s.state NOT IN ('unverified', 'short') AND (d.status IN ('transferred', 'waiting_family') AND d.handed_on IS NOT NULL AND m.short IS NOT TRUE
-                            OR d.status = 'delivered' AND d.rest_state = 'stuck' AND d.slip_refused_amount IS NULL AND m.rest > 0))$b$);
+                            OR d.status = 'delivered' AND d.rest_state = 'stuck' AND d.handover_problem <> 'child_left' AND d.slip_refused_amount IS NULL AND m.rest > 0))$b$);
 SELECT pg_temp.patch('public.transfer_turns()', $a$LEFT JOIN public.transfer_batch_dues(b.id) u ON u.id = d.id WHERE d.batch_id = b.id AND$a$,
   $b$LEFT JOIN public.transfer_batch_dues(b.id) u ON u.id = d.id LEFT JOIN public.transfer_batch_more(b.id) m ON m.id = d.id WHERE d.batch_id = b.id AND$b$);
 SELECT pg_temp.patch('public.transfer_turns()', $a$AND (x.before_receipt OR s.state <> 'unverified')) AS n) r$a$,
   $b$AND (x.before_receipt OR s.state <> 'unverified') AND NOT (x.kind = 'shortfall' AND s.state = 'short')) AS n) r$b$);
--- ويُدعى المعتمِد حين لا ينتظر التحويل غيرَه: قُبل ما وصل، ولا شيء عند المؤكِّد، ولا مالَ لأسرةٍ تسلّمه الجهة. إلا من لم يصل من نصيبه شيء: لا ينتظر بقيّة الأسر.
+-- ويُدعى المعتمِد حين لا ينتظر التحويل غيرَه: قُبل ما وصل، ولا شيء عند المؤكِّد، ولا مالَ لأسرةٍ تسلّمه الجهة. إلا من لم يصل من نصيبه شيء، ومن لم يعد
+-- عند الجهة: لا تُنتظر أسرتُه، فلا يُدعى إليه المؤكِّد، ولا ينتظر هو بقيّة الأسر.
 SELECT pg_temp.patch('public.transfer_turns()', $a$SELECT s.state, NOT s.pending AND s.state IS DISTINCT FROM 'unverified' AND x.open_rows = 0
                    AND (x.leftover > 0 OR x.before_gap > 0)
                    -- وصل ناقصاً ولم يُقبل، ونصيبُ طفلٍ عاد ناقصاً: لا يُعرف نقصُه حتى يُقبل، فلا يُدعى المعتمِد إلى رفض.
                    AND NOT (s.state = 'short' AND EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = b.id AND d.status = 'returned'
                               AND public.transfer_row_due(d.id) IS NOT NULL AND public.transfer_row_missing(d.id) > 0)) AS gap$a$, $b$SELECT s.state, NOT s.pending AND public.transfer_waits(b.id) IS NULL
-                   AND (EXISTS (SELECT 1 FROM public.transfer_batch_empty(b.id)) OR x.open_rows = 0 AND (x.leftover > 0 OR x.before_gap > 0)
+                   AND (EXISTS (SELECT 1 FROM public.transfer_batch_empty(b.id))
+                        OR EXISTS (SELECT 1 FROM public.disbursements d LEFT JOIN public.transfer_batch_more(b.id) m ON m.id = d.id
+                                    WHERE d.batch_id = b.id AND d.handover_problem = 'child_left' AND d.slip_refused_amount IS NULL
+                                      AND (d.status = 'transferred' AND d.handed_on IS NULL OR d.status = 'delivered' AND d.rest_state = 'stuck' AND m.rest > 0))
+                        OR x.open_rows = 0 AND (x.leftover > 0 OR x.before_gap > 0)
                         AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_more(b.id) m JOIN public.disbursements d ON d.id = m.id AND d.rest_state IS NULL WHERE m.more > 0)) AS gap$b$);
 SELECT pg_temp.patch('public.transfer_turns()', $a$WHEN g.gap AND$a$, $b$WHEN g.gap AND r.n = 0 AND$b$);
 

@@ -434,6 +434,42 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       { action: "shortfall", count: 1 },
     ],
     [
+      "لم يعد الطفل عند الجهة: يُدعى من يسجّل ما عاد من نصيبه، والبقيّةُ تُسلَّم",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { propose_return: true },
+        lines: [line(1, { row: row({ problem: "child_left" }) }), line(2, { row: row() })],
+      },
+      { action: "child_left", count: 1 },
+    ],
+    [
+      "ومن أخذ بعض نصيبه ثم غادر كذلك، بعد أن يُؤكَّد ما أخذه",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { propose_return: true },
+        lines: [
+          line(1, {
+            row: row({
+              status: "delivered",
+              handed_on: "2026-12-05",
+              problem: "child_left",
+              rest: "stuck",
+            }),
+          }),
+        ],
+      },
+      { action: "child_left", count: 1 },
+    ],
+    [
+      "ولا يُدعى المؤكِّد إلى ما لا زرّ له فيه",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { confirm: true },
+        lines: [line(1, { row: row({ problem: "child_left" }) })],
+      },
+      { action: "wait_remainder" },
+    ],
+    [
       "زاد نصيب أسرةٍ بعد أن أُكّد: يُنتظر باقيها",
       {
         batch: { ...less, received_state: "accepted" },

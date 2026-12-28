@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9435,
+ "count": 9437,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -24153,10 +24153,10 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.turn.gap": {
-   "en": "Less money came back than it should: account for the rest",
-   "ar": "عاد من المال أقلّ ممّا يجب: احسب الباقي",
+   "en": "Part of the money is not accounted for: settle it",
+   "ar": "بقي من المال ما لم يُحسب: احسبه",
    "kind": "text",
-   "hash": "40157e4b8b40",
+   "hash": "c92419d2f9d0",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.turn.moved": {
@@ -24725,6 +24725,20 @@
    "ar": "أُلغيت هذه القائمة",
    "kind": "text",
    "hash": "854678e74de1",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.child_left.text": {
+   "en": "When the money reaches WAMY's account, record it at the child's line below. Someone else confirms it.",
+   "ar": "حين يصل المبلغ إلى حساب الندوة سجّله عند سطر الطفل أدناه، ويؤكّده شخصٌ آخر.",
+   "kind": "text",
+   "hash": "dabf5548b11a",
+   "file": "src/components/admin/transfers/settle.copy.ts"
+  },
+  "components/admin/transfers/settle.next.child_left.title": {
+   "en": "A child is no longer with the organization, so the share comes back",
+   "ar": "طفلٌ لم يعد عند الجهة، فيعود نصيبه",
+   "kind": "text",
+   "hash": "2013463cca5d",
    "file": "src/components/admin/transfers/settle.copy.ts"
   },
   "components/admin/transfers/settle.next.closed.text": {

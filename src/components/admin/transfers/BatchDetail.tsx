@@ -518,6 +518,7 @@ const MINE: NextAction[] = [
   "decide_shortfall",
   "accept",
   "shortfall",
+  "child_left",
   "remainder",
 ];
 
