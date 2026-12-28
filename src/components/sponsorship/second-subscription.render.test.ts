@@ -42,6 +42,7 @@ vi.mock("@/components/ui/dialog", () => {
 const { ManageSponsorship } = await import("./ManageSponsorship");
 const { CancelForm } = await import("./SponsorshipControls");
 const { ChildExitNote } = await import("./ChildExitNote");
+const { useStateWords } = await import("./state-words");
 const { listMySponsorships } = await import("@/lib/sponsorships.functions");
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -118,6 +119,23 @@ describe("الوعد بألّا يُخصم شيءٌ بعد النهاية", () =
         expect(quiet).not.toMatch(/[،,] ?\.|\.\s?\.(?!\.)/);
         expect(quiet.length).toBeGreaterThan(said.length * 0.6);
       });
+});
+
+describe("كلمة الحال والثاني حيّ", () => {
+  const word = (s: MySponsorship, charge: string, locale: string) => {
+    const Word = () => createElement("i", null, useStateWords()(s, charge));
+    return text(s, createElement(Word), locale);
+  };
+  // خصمٌ آخر للكفالة نفسها ما زال يجري: لا يُقال إن خصمها أُوقف، ولا إنه متوقّف.
+  it.each([
+    ["stopped", "ar", "أوقفنا خصمها الشهري", "موقوفة الآن"],
+    ["released", "ar", "خصمها متوقّف", "موقوفة الآن"],
+    ["stopped", "en", "We stopped its monthly charge", "Paused now"],
+    ["released", "en", "Its charge is stopped", "Paused now"],
+  ])("%s (%s) تُقال لمن لا ثانيَ له وحده", async (charge, locale, said, quiet) => {
+    expect(await word(paused, charge, locale)).toContain(said);
+    expect((await word({ ...paused, second_live: true }, charge, locale)).trim()).toBe(quiet);
+  });
 });
 
 describe("كفالات صاحب الجلسة تقول إن كان لها اشتراكٌ ثانٍ", () => {

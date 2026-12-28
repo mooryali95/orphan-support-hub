@@ -110,7 +110,9 @@ export function BrandEmail({
 
           <Section style={card}>
             <Text style={eyebrowStyle}>{eyebrow}</Text>
-            <Text style={h1}>{heading}</Text>
+            <Text style={h1} dir="auto">
+              {heading}
+            </Text>
             {children}
             {footNote && (
               <>
@@ -164,7 +166,11 @@ export function BrandButton({ href, children }: { href: string; children: React.
 
 /** فقرة متن قياسية. */
 export function BrandText({ children }: { children: React.ReactNode }) {
-  return <Text style={text}>{children}</Text>;
+  return (
+    <Text style={text} dir="auto">
+      {children}
+    </Text>
+  );
 }
 
 /** الرابط الاحتياطي حين يحجب عميل البريد الأزرار. */

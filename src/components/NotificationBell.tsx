@@ -147,9 +147,13 @@ export function NotificationBell() {
             {items.map((n) => {
               const inner = (
                 <>
-                  <p className={cn("text-sm", !n.read_at && "font-bold")}>{n.title}</p>
+                  <p dir="auto" className={cn("text-sm", !n.read_at && "font-bold")}>
+                    {n.title}
+                  </p>
                   {n.body && (
-                    <p className="text-muted-foreground mt-0.5 text-xs leading-5">{n.body}</p>
+                    <p dir="auto" className="text-muted-foreground mt-0.5 text-xs leading-5">
+                      {n.body}
+                    </p>
                   )}
                   <p className="text-muted-foreground mt-1 text-xs">
                     {formatDate(n.created_at, locale)}
