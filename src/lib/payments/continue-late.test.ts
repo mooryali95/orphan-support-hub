@@ -199,7 +199,9 @@ describe("continuing a sponsorship that was claimed after its subscription was c
     const en = sentenceOf("late_not_now", ["2027-02-08"], "en")!;
     expect(answer.error).toMatch(/قبل [^.]*2027[^.]* انتهت.*راسلنا/);
     expect(en).toMatch(/before [^.]*2027[^.]*, it ends.*write to us/);
-    expect(`${answer.error} ${en}`).not.toMatch(/جديدة|التحقّق|اختر|\bnew\b|verif|choose|2027-02-08/i);
+    expect(`${answer.error} ${en}`).not.toMatch(
+      /جديدة|التحقّق|اختر|\bnew\b|verif|choose|2027-02-08/i,
+    );
   });
 
   it("asks for the published amount only when the amount or currency is no longer the agreed one", async () => {
