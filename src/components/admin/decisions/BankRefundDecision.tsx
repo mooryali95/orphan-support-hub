@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { focusSoon } from "@/components/admin/transfers/use-transfer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,11 +21,21 @@ export const BANK_REFUND_COPY = defineCopy("components/admin/decisions/BankRefun
     left: (money: string) => `سُجّل أن ${money} خرج إلى الكافل بتحويل بنكي.`,
     dueNow: (money: string) =>
       `المطلوب رده الآن ${money}، وهو غير المبلغ المسجّل. يُؤكَّد المسجّل وحده، وما بقي بعده يُرد بتحويل آخر.`,
+    moot: "لم يعد هذا المبلغ مطلوبًا: ردّه مزوّد الدفع، أو نازعه صاحبه لدى بنكه. إن خرج من بنكنا فأكّده، ويُفتح بند بما خرج مرتين.",
     came: (date: string, ref: string) => `وصل في ${date}، ومرجعه ${ref}.`,
+    provider: (money: string) =>
+      `رُدّ ${money} من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.`,
+    providerNo:
+      "إن كان المزوّد لا يردّه فرُدّه بتحويل بنكي. ولا ترده من الطريقين: يخرج المبلغ مرتين.",
+    byBank: "المزوّد لا يردّه: سجّل تحويلًا بنكيًا",
     explain:
       "حوّل المبلغ من البنك أولًا، ثم سجّل مرجعه هنا. يؤكّده مدير آخر من كشف الحساب، فيُسجّل الرد ويصل الكافل خبره ويُغلق البند.",
     date: "تاريخ خروج المبلغ من البنك",
     amount: (currency: string) => `المبلغ الذي خرج من البنك (${currency})`,
+    referenceHint:
+      "إن رد تحويل واحد دفعات لهذا الكافل نفسه، فسجّل مرجعه وتاريخه في بند كل دفعة، ومعه نصيبها.",
+    whole: (n: number, money: string) =>
+      `بهذا المرجع ${n === 2 ? "دفعتان" : n <= 10 ? `${n} دفعات` : `${n} دفعة`}، ومبلغ التحويل كله في كشف الحساب ${money}.`,
     amountHint: (money: string) =>
       `المطلوب رده الآن ${money}، واكتبه كما في كشف البنك. إن كان أقل بقي الباقي موعودًا، ويُرد بتحويل آخر.`,
     reference: "مرجع التحويل",
@@ -57,7 +68,8 @@ export const BANK_REFUND_COPY = defineCopy("components/admin/decisions/BankRefun
         "تغيّر المسجّل بعد أن فتحت البند. راجع المبلغ والمرجع المعروضين الآن من كشف الحساب.",
       bad_date: "التاريخ بين يوم وصول الدفعة واليوم.",
       already_recorded: "سجّله مدير قبلك. حدّث الصفحة لتؤكّده.",
-      reference_used: "هذا مرجع تحويل آخر. اكتب مرجع التحويل الذي خرج.",
+      reference_used:
+        "هذا مرجع تحويل آخر: لكافل آخر، أو بتاريخ آخر، أو لهذه الدفعة من قبل. اكتب مرجع التحويل الذي خرج.",
       not_recorded: "لم يُسجّل خروج المبلغ بعد.",
       same_person: "أنت من سجّله، فيؤكّده مدير آخر.",
       bad_decision: "اختر: خرج، أو ليس في الكشف.",
@@ -68,11 +80,21 @@ export const BANK_REFUND_COPY = defineCopy("components/admin/decisions/BankRefun
     left: (money: string) => `${money} is recorded as sent to the sponsor by bank transfer.`,
     dueNow: (money: string) =>
       `${money} is due back now, which is not the recorded amount. Only the recorded amount is confirmed. Whatever remains after it is returned by another transfer.`,
+    moot: "This amount is no longer due: the payment provider returned it, or the sponsor disputed it at their bank. If it left our bank, confirm it, and an item opens for what left twice.",
     came: (date: string, ref: string) => `It arrived on ${date} with reference ${ref}.`,
+    provider: (money: string) =>
+      `Refund ${money} on the payment provider's dashboard. The item closes by itself when the provider reports the refund, and the amount enters no transfer before that.`,
+    providerNo:
+      "If the provider will not return it, return it by bank transfer. Do not use both: the amount would leave twice.",
+    byBank: "The provider will not return it: record a bank transfer",
     explain:
       "Send the amount from the bank first, then record its reference here. Another admin confirms it from the bank statement. The refund is then recorded, the sponsor is told and the item closes.",
     date: "Date the amount left the bank",
     amount: (currency: string) => `Amount that left the bank (${currency})`,
+    referenceHint:
+      "If one transfer returns several payments of this same sponsor, record its reference and date in the item of each payment, with that payment's share.",
+    whole: (n: number, money: string) =>
+      `${n} payments share this reference, and the whole transfer on the bank statement is ${money}.`,
     amountHint: (money: string) =>
       `${money} is due back now. Write the amount as the bank statement shows it. If it is less, the rest stays promised and is returned by another transfer.`,
     reference: "Transfer reference",
@@ -106,7 +128,8 @@ export const BANK_REFUND_COPY = defineCopy("components/admin/decisions/BankRefun
         "The record changed after you opened the item. Check the amount and reference shown now against the bank statement.",
       bad_date: "The date is between the day the payment arrived and today.",
       already_recorded: "Another admin recorded it before you. Refresh the page to confirm it.",
-      reference_used: "This reference belongs to another transfer. Write the one that left.",
+      reference_used:
+        "This reference belongs to another transfer: for another sponsor, on another date, or already recorded for this payment. Write the one that left.",
       not_recorded: "The amount is not recorded as sent yet.",
       same_person: "You recorded it, so another admin confirms it.",
       bad_decision: "Choose: it left, or not on the statement.",
@@ -141,6 +164,7 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [byBank, setByBank] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   if (isPending) return <Skeleton className="h-40 rounded-xl" />;
@@ -150,7 +174,7 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
         {c.errors[data?.error ?? ""] ?? c.loadFailed}
       </p>
     );
-  const { amount, currency, paid_on, paid_reference, recorded } = data.data;
+  const { amount, currency, paid_on, paid_reference, by_provider, recorded } = data.data;
   const money = (n: number) => formatMoneyPaid(n, currency, locale);
 
   async function run(call: () => Promise<{ ok: boolean; error?: string }>, done: string) {
@@ -198,24 +222,48 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
     </div>
   );
 
+  // ما دُفع لدى مزوّدٍ يُردّ من لوحته أوّلاً: البنك طريقُ ما لا يردّه، ويُفتح بضغطةٍ تقول ذلك.
+  const providerFirst = by_provider && !recorded && !byBank;
+
   return (
     <div className="space-y-4">
       <div className="space-y-2 rounded-xl border border-border p-4 text-small leading-7">
         <p className="font-semibold tabular-nums">
-          {recorded ? c.left(money(recorded.amount)) : c.owed(money(amount))}
+          {recorded
+            ? c.left(money(recorded.amount))
+            : (providerFirst ? c.provider : c.owed)(money(amount))}
         </p>
         {recorded && recorded.amount !== amount && (
-          <p data-bank-refund-due>{c.dueNow(money(amount))}</p>
+          <p data-bank-refund-due>{amount > 0 ? c.dueNow(money(amount)) : c.moot}</p>
         )}
         {paid_on && paid_reference && <p>{c.came(formatDate(paid_on, locale), paid_reference)}</p>}
         {recorded && (
           <>
             <p>{c.recorded(formatDate(recorded.returned_on, locale), recorded.reference)}</p>
-            <p className="text-muted-foreground">{recorded.note}</p>
+            {(recorded.payments ?? 1) > 1 && recorded.total != null && (
+              <p data-bank-refund-whole>{c.whole(recorded.payments!, money(recorded.total))}</p>
+            )}
+            <p className="text-muted-foreground" dir="auto">
+              {recorded.note}
+            </p>
           </>
         )}
       </div>
-      {recorded?.mine ? (
+      {providerFirst ? (
+        <>
+          <p className="text-small leading-7 text-muted-foreground">{c.providerNo}</p>
+          <Button
+            variant="outline"
+            className="h-auto min-h-11 whitespace-normal"
+            onClick={() => {
+              setByBank(true);
+              focusSoon(() => document.getElementById("bank-refund-day"));
+            }}
+          >
+            {c.byBank}
+          </Button>
+        </>
+      ) : recorded?.mine ? (
         <p className="text-small leading-7">{c.waiting}</p>
       ) : recorded ? (
         <>
@@ -305,8 +353,12 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
               autoComplete="off"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
+              aria-describedby="bank-refund-reference-hint"
               className="mt-1.5 h-11 text-start"
             />
+            <p id="bank-refund-reference-hint" className="mt-1 text-caption text-muted-foreground">
+              {c.referenceHint}
+            </p>
           </div>
           {noteField}
           <div role="alert" className="text-small text-destructive empty:hidden">

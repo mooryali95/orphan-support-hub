@@ -82,16 +82,11 @@ export function refusedClose(code: string | undefined): "gone" | "changed" | nul
 }
 
 /**
- * نوع البند كما يُعرض، بشرحه وأزراره. مبلغٌ وصل بتحويلٍ بنكي ويجب ردّه نوعٌ وحده: لا لوحةَ مزوّدٍ يُردّ منها.
- * وخصمٌ لم يؤكَّد إيقافه وزال سببه (`lifted`) يُغلقه مدير، بما قيل للكافل. وما خرج مرّتين بمنازعةٍ يُسجَّل كسبُها من بنده.
+ * نوع البند كما يُعرض، بشرحه وأزراره. خصمٌ لم يؤكَّد إيقافه وزال سببه (`lifted`) يُغلقه مدير، بما قيل للكافل. وما خرج
+ * مرّتين بمنازعةٍ يُسجَّل كسبُها من بنده.
  */
-export function moneyIssueKind(row: {
-  kind: string;
-  provider: string | null;
-  detail: unknown;
-}): string {
+export function moneyIssueKind(row: { kind: string; detail: unknown }): string {
   const d = (row.detail ?? {}) as { lifted?: string; over?: Record<string, unknown> };
-  if (row.kind === "refund_due" && row.provider === "manual") return "bank_refund_due";
   if (row.kind === "charge_stop_failed" && d.lifted) return `charge_stop_lifted_${d.lifted}`;
   if (row.kind === "refund_twice" && d.over?.["dispute"] != null) return "refund_twice_disputed";
   return row.kind;
@@ -104,7 +99,7 @@ export const getMoneyIssueKind = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("money_issues")
-      .select("kind, provider, detail")
+      .select("kind, detail")
       .eq("id", data.id)
       .maybeSingle();
     return error || !row ? null : moneyIssueKind(row);

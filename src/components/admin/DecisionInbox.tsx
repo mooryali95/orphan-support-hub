@@ -42,7 +42,7 @@ const ChargeHoldDecision = lazy(() =>
   })),
 );
 
-/** لمبلغٍ يجب ردّه وقد وصل بتحويلٍ بنكي */
+/** لمبلغٍ وُعد صاحبه بردّه: من لوحة المزوّد، أو بتحويلٍ بنكي */
 const BankRefundDecision = lazy(() =>
   import("@/components/admin/decisions/BankRefundDecision").then((m) => ({
     default: m.BankRefundDecision,
@@ -344,11 +344,11 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   // قبل أن يُعرف نوعه لا يُعرض زرٌّ قد لا يصحّ له.
   if (isPending) return <Skeleton className="mt-6 h-40 rounded-xl" />;
   // لوحاهما يقولان المبلغ وأشهره بأنفسهما، فلا يُعاد سطر القائمة فوقهما.
-  if (kind === "charge_held_month" || kind === "bank_refund_due")
+  if (kind === "charge_held_month" || kind === "refund_due")
     return (
       <div className="mt-6">
         <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
-          {kind === "bank_refund_due" ? (
+          {kind === "refund_due" ? (
             <BankRefundDecision issueId={item.id} onDone={onDone} />
           ) : (
             <ChargeHoldDecision issueId={item.id} onDone={onDone} />

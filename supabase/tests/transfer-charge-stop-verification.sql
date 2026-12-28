@@ -629,6 +629,20 @@ END $$;
 CREATE FUNCTION pg_temp.issue(_s UUID, _kind TEXT) RETURNS uuid LANGUAGE sql AS $$
   SELECT id FROM public.money_issues WHERE sponsorship_id = _s AND kind = _kind ORDER BY (status = 'open') DESC, created_at DESC LIMIT 1 $$;
 CREATE FUNCTION pg_temp.paid_sp(_n INTEGER) RETURNS uuid LANGUAGE sql AS $$ SELECT id FROM public.sponsorships WHERE orphan_id = pg_temp.child(_n) ORDER BY created_at DESC LIMIT 1 $$;
+CREATE FUNCTION pg_temp.inbox_has(_issue UUID) RETURNS boolean LANGUAGE sql AS $$
+  SELECT EXISTS (SELECT 1 FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_decision_inbox()')) x WHERE x->>'kind' = 'money_issue' AND x->>'id' = _issue::text) $$;
+CREATE FUNCTION pg_temp.hand_close(_i UUID) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.as_user('plain', format('admin_resolve_money_issue(%L, %L)', _i, 'نظرتُ في لوحة المزوّد'));
+  RETURN 'closed';
+EXCEPTION WHEN OTHERS THEN RETURN SQLSTATE; END $$;
+CREATE FUNCTION pg_temp.twice(_src UUID) RETURNS numeric LANGUAGE sql AS $$
+  SELECT COALESCE(sum(amount), 0) FROM public.money_issues WHERE kind = 'refund_twice' AND status = 'open' AND detail->>'source_id' = _src::text $$;
+CREATE FUNCTION pg_temp.bank_out(_i UUID, _amount NUMERIC, _confirm BOOLEAN DEFAULT true) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.want('خرج من البنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %s)', _i, public.transfer_today() - 1, 'BANK-' || gen_random_uuid(), 'لا يردّه المزوّد', _amount), 'ok');
+  IF _confirm THEN PERFORM pg_temp.want('رآه آخر', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok'); END IF;
+END $$;
 CREATE FUNCTION pg_temp.paid_of(_s UUID) RETURNS uuid LANGUAGE sql AS $$ SELECT id FROM public.sponsorship_payments WHERE sponsorship_id = _s $$;
 SAVEPOINT t;
 
@@ -695,13 +709,8 @@ BEGIN
   PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 0 AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL), 'البند أو الوعد باقٍ');
   PERFORM pg_temp.must(pg_temp.told(_p) = 'sponsorship_payment' AND (SELECT count(*) = 4 FROM public.audit_log WHERE action LIKE 'bank_refund.%'), 'الخبر أو الأثر ناقص');
   PERFORM pg_temp.want('بعد إغلاقه', 'finance', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'not_found');
-  -- مرجعٌ واحد لا يردّ دفعتين، وما دُفع ببطاقة لا يُردّ من هذا الباب.
-  _s := pg_temp.month_held(2, true);
-  PERFORM pg_temp.want('نردّ الثانية', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
-  PERFORM pg_temp.want('المرجع نفسه', 'plain', format(_rec, pg_temp.issue(_s, 'refund_due'), _day, ' out-1 ', 'رُدّ من حساب الندوة'), 'reference_used');
   _card := pg_temp.month_held(3);
   PERFORM pg_temp.want('نردّ البطاقة', 'plain', pg_temp.tf_decide(pg_temp.issue(_card, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
-  PERFORM pg_temp.want('بطاقةٌ من باب البنك', 'plain', format(_rec, pg_temp.issue(_card, 'refund_due'), _day, 'OUT-3', 'رُدّ من حساب الندوة'), 'not_found');
   PERFORM pg_temp.must((SELECT provider_cancel_state = 'pending' FROM public.sponsorships WHERE id = _card), 'اشتراك البطاقة لا يُلغى');
   RAISE NOTICE 'PASS — CS-24: التحويل البنكي يُردّ باليد بمديرين، ويُقيَّد كأيّ ردّ';
 END $$;
@@ -907,8 +916,6 @@ ROLLBACK TO t;
 
 -- CS-34 وعدٌ بالردّ أُعيد السؤال عنه: «رُدّ هذا المبلغ» لا يقف بجانب سؤاله في الصندوق، ويعود حين يُجاب «يُردّ». ويبقى ما لا يُسأل
 -- عنه: خصمٌ أخذناه بالخطأ، وما خرج من البنك وينتظر من يؤكّده.
-CREATE FUNCTION pg_temp.inbox_has(_issue UUID) RETURNS boolean LANGUAGE sql AS $$
-  SELECT EXISTS (SELECT 1 FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_decision_inbox()')) x WHERE x->>'kind' = 'money_issue' AND x->>'id' = _issue::text) $$;
 DO $$
 DECLARE _bank UUID := pg_temp.month_held(1, true); _s UUID := pg_temp.sp(2, interval '45 days'); _x UUID := pg_temp.child(3); _g UUID; _gs UUID; _due UUID; _wrong UUID; _gdue UUID; _i UUID;
 BEGIN
@@ -942,11 +949,6 @@ ROLLBACK TO t;
 
 -- CS-35 «يُغلق البند وحده» لا تُقال إلا لما ترفض القاعدة إغلاقه باليد: قائمةٌ واحدة، وخصمٌ لم يؤكّد المزوّد إيقافه وزال سببه يُغلقه
 -- من نظر في لوحة المزوّد، أأكّد إيقافه مرّةً من قبل أم لم يؤكّده قطّ، ثم لا يعود البند، ولا يعود خصمٌ قيل لصاحبه إنه توقّف إلا بضغطته.
-CREATE FUNCTION pg_temp.hand_close(_i UUID) RETURNS text LANGUAGE plpgsql AS $$
-BEGIN
-  PERFORM pg_temp.as_user('plain', format('admin_resolve_money_issue(%L, %L)', _i, 'نظرتُ في لوحة المزوّد'));
-  RETURN 'closed';
-EXCEPTION WHEN OTHERS THEN RETURN SQLSTATE; END $$;
 DO $$
 DECLARE _k TEXT; _i UUID; _s UUID; _n INTEGER; _no TEXT[] := '{}'; _yes TEXT[] := '{}'; _x INTEGER;
 BEGIN
@@ -991,6 +993,173 @@ BEGIN
   FOR _k IN SELECT p.action FROM public.charge_pauses_due() p WHERE p.stop_id = _i LOOP PERFORM public.mark_charge_pause_result(_i, 'resume', 'error', 'HTTP 500'); END LOOP;
   PERFORM pg_temp.must(pg_temp.issues(_s, 'charge_resume_failed') = 0 AND pg_temp.charge(_s) = 'released', 'أُغلق فعاد بعد ساعة');
   RAISE NOTICE 'PASS — CS-35: ما يُغلق وحده هو ما لا يُغلق باليد';
+END $$;
+ROLLBACK TO t;
+
+-- CS-36 وعدٌ بالردّ لا يردّه المزوّد يُردّ من البنك، بطاقةً كان أو شهر ضيفٍ ربطه بحسابه: كاملاً أو على مرّتين، بمديرين، ولا
+-- يُعاد السؤال عنه وقد خرج، ويصل صاحبَه خبرُه مرّةً.
+DO $$
+DECLARE _card UUID := pg_temp.month_held(1); _g UUID := pg_temp.tf_claimed_guest(pg_temp.child(2), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+        _gs UUID; _p UUID; _i UUID; _s UUID; _src UUID; _rec TEXT := 'admin_bank_refund_record(%L, %L, %L, %L, %s)'; _dec TEXT := 'admin_bank_refund_decide(%L, %L, %L, %L)';
+        _day DATE := public.transfer_today() - 1; _n INTEGER := 0; _j JSONB; _x UUID;
+BEGIN
+  SELECT sponsorship_id INTO _gs FROM public.guest_supports WHERE id = _g;
+  PERFORM pg_temp.freeze(2); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+  _p := pg_temp.paid_of(_card);
+  FOREACH _s IN ARRAY ARRAY[_card, _gs] LOOP
+    _n := _n + 1; _src := CASE _n WHEN 1 THEN _p ELSE _g END;
+    PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    DELETE FROM public.notifications WHERE user_id = pg_temp.who('sponsor');
+    _i := pg_temp.issue(_s, 'refund_due');
+    _j := pg_temp.as_user('plain', format('admin_bank_refund_context(%L)', _i));
+    PERFORM pg_temp.must((_j->>'amount')::numeric = 50 AND (_j->>'by_provider')::boolean, _n || ': السياق لا يقول إن المزوّد أوّلاً: ' || _j::text);
+    PERFORM pg_temp.want(_n || ' أكثر من الموعود', 'plain', format(_rec, _i, _day, 'BANK-36-' || _n, 'لا يردّه المزوّد', 50.01), 'over_due');
+    PERFORM pg_temp.want(_n || ' بعضه', 'plain', format(_rec, _i, _day, 'BANK-36-' || _n, 'لا يردّه المزوّد', 20), 'ok');
+    _x := (SELECT id FROM public.transfer_exclusions WHERE reason = 'refund_due' AND lifted_at IS NULL AND _src IN (payment_id, guest_support_id));
+    PERFORM pg_temp.want(_n || ' يُعاد السؤال وقد خرج', 'finance', format('admin_refund_ask_again(%L, %L)', _x, 'زال السبب'), 'refund_recorded');
+    PERFORM pg_temp.want(_n || ' من سجّله يؤكّده', 'plain', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'same_person');
+    PERFORM pg_temp.want(_n || ' ليس في الكشف', 'finance', format(_dec, _i, false, 'ليس في كشف الحساب', pg_temp.tf_out(_i)), 'ok');
+    PERFORM pg_temp.must((SELECT refunded = 0 FROM public.paid_sums WHERE source_id = _src) AND pg_temp.told(_src) = '', _n || ': الرفض غيّر المال أو أخبر صاحبه');
+    PERFORM pg_temp.want(_n || ' بعضه ثانيةً', 'plain', format(_rec, _i, _day, 'BANK-36-' || _n, 'لا يردّه المزوّد', 20), 'ok');
+    PERFORM pg_temp.want(_n || ' يؤكّده آخر', 'finance', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
+    PERFORM pg_temp.must((SELECT refunded = 20 AND state = 'paid' FROM public.paid_sums WHERE source_id = _src) AND pg_temp.tf_due(_i) = 30 AND pg_temp.issues(_s, 'refund_due') = 1,
+      _n || ': ما رُدّ بعضه ليس كذلك');
+    PERFORM pg_temp.want(_n || ' يُعاد السؤال عمّا بقي', 'finance', format('admin_refund_ask_again(%L, %L)', _x, 'زال السبب'), 'ok');
+    PERFORM pg_temp.want(_n || ' يُردّ ما بقي', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'نردّه كما وعدنا'), 'ok');
+    PERFORM pg_temp.want(_n || ' الباقي', 'finance', format(_rec, _i, _day, 'BANK-36-' || _n || '-2', 'لا يردّه المزوّد', 30), 'ok');
+    PERFORM pg_temp.want(_n || ' يؤكّد الباقي', 'plain', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
+    PERFORM pg_temp.must((SELECT refunded = 50 AND state = 'refunded' FROM public.paid_sums WHERE source_id = _src) AND pg_temp.issues(_s, 'refund_due') = 0
+      AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE id = _x AND lifted_at IS NULL) AND pg_temp.issues(_s, 'refund_twice') = 0, _n || ': رُدّ كلُّه وبقي منه شيء');
+    PERFORM pg_temp.must((SELECT count(*) = 2 FROM public.notifications WHERE user_id = pg_temp.who('sponsor') AND entity_id = _src), _n || ': خبران لردّين لم يصلا: ' || pg_temp.told(_src));
+  END LOOP;
+  PERFORM pg_temp.must((SELECT count(*) = 2 AND count(DISTINCT credit_note_no) = 2 FROM public.sponsorship_refund_events WHERE payment_id = _p), 'لا إشعار دائنٍ لكلّ ردّ');
+  PERFORM pg_temp.must((SELECT array_agg(refunded_total ORDER BY id) = ARRAY[20.00, 50.00] FROM public.guest_refund_events WHERE guest_id = _g), 'سجلّ ردّ الضيف ناقص');
+  PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_guest_review_queue()')::text NOT LIKE '%' || _g || '%', 'ردٌّ قرّرناه عاد إلى المراجعة');
+  RAISE NOTICE 'PASS — CS-36: كلّ وعدٍ بالردّ له طريقٌ من البنك';
+END $$;
+ROLLBACK TO t;
+
+-- CS-37 ما خرج مرّتين بندٌ واحد: مجموعُ ما عاد فوق المدفوع حدثاً حدثاً، ولا يزيد على ما خرج من البنك، والخبر المُعاد لا يضيف،
+-- وكسبُ المنازعة يُنقصه ويُسجَّل من بنده ولو صارت الدفعة مردودة، ولا يدخل به شهرُ الضيف صفّ المراجعة.
+DO $$
+DECLARE _n INTEGER; _s UUID; _src UUID; _i UUID; _t UUID; _ref TEXT; _q TEXT;
+BEGIN
+  FOR _n IN 1..2 LOOP
+    IF _n = 1 THEN _s := pg_temp.month_held(1); _src := pg_temp.paid_of(_s); _ref := 'pay-1-1';
+    ELSE
+      _src := pg_temp.tf_claimed_guest(pg_temp.child(2), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+      SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _src;
+      PERFORM pg_temp.freeze(2); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+    END IF;
+    PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    _i := pg_temp.issue(_s, 'refund_due');
+    _q := CASE _n WHEN 1 THEN format('public.mark_provider_payment(%L, %L, %L, NULL, %%L, %%s, %%L, %%L, %L)', _s, 'fake', _ref, 'USD')
+                  ELSE format('public.mark_guest_payment(%L, %%L, %%s, %L, %%L, %%L, %L)', _src, _ref, 'USD') END;
+    PERFORM pg_temp.bank_out(_i, 30);
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 0, _n || ': بندٌ ولم يخرج شيء مرّتين');
+    -- بقي 20، فردّ المزوّد 35: خمسة عشر خرجت مرّتين. والحدث نفسه، والردّ نفسه بحدثٍ آخر، لا يضيفان.
+    EXECUTE 'SELECT ' || format(_q, 'refunded', 35, 'evt-a' || _n, 'ref-a' || _n);
+    EXECUTE 'SELECT ' || format(_q, 'refunded', 35, 'evt-a' || _n, 'ref-a' || _n);
+    EXECUTE 'SELECT ' || format(_q, 'refunded', 35, 'evt-a2' || _n, 'ref-a' || _n);
+    PERFORM pg_temp.must((SELECT state = 'refunded' AND refunded = 50 FROM public.paid_sums WHERE source_id = _src) AND pg_temp.twice(_src) = 15, _n || ': ردّ المزوّد ما رددناه: ' || pg_temp.twice(_src));
+    EXECUTE 'SELECT ' || format(_q, 'refunded', 10, 'evt-b' || _n, 'ref-b' || _n);
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 25, _n || ': ردٌّ ثانٍ لا يُضاف: ' || pg_temp.twice(_src));
+    -- ونازع الدفعة كلَّها: لا يزيد على ما خرج من البنك.
+    EXECUTE 'SELECT ' || format(_q, 'disputed', 'NULL', 'evt-d' || _n, 'dp-' || _n);
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 30, _n || ': زاد على ما خرج من البنك: ' || pg_temp.twice(_src));
+    PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_decision_inbox()')::text LIKE '%خرج المبلغ مرّتين: بمنازعةٍ وبتحويل بنكي · 30.00 USD%', _n || ': الصندوق لا يقولها');
+    _t := pg_temp.issue(_s, 'refund_twice');
+    PERFORM pg_temp.must(pg_temp.hand_close(_t) = 'closed', _n || ': لا يُغلقه مدير');
+    EXECUTE 'SELECT ' || format(_q, 'refunded', 10, 'evt-b' || _n, 'ref-b' || _n);
+    EXECUTE 'SELECT ' || format(_q, 'disputed', 'NULL', 'evt-d' || _n, 'dp-' || _n);
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 0, _n || ': خبرٌ مُعاد أعاد فتح ما أغلقه مدير');
+    UPDATE public.money_issues SET status = 'open' WHERE id = _t;
+    PERFORM pg_temp.want(_n || ' كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', _t, 'حُسمت المنازعة لنا'), 'ok');
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 25 AND (SELECT state = 'refunded' FROM public.paid_sums WHERE source_id = _src), _n || ': كسبناها ولم ينقص: ' || pg_temp.twice(_src));
+    EXECUTE 'SELECT ' || format(_q, 'disputed', 'NULL', 'evt-d' || _n, 'dp-' || _n);
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 25, _n || ': منازعةٌ كسبناها عادت بخبرها القديم');
+    PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_guest_review_queue()')::text NOT LIKE '%' || _src || '%', _n || ': دخل صفّ المراجعة');
+  END LOOP;
+  -- منازعةٌ وحدها بعد ردّ البنك كلِّه، وكسبُها بخبر المزوّد يُغلق البند.
+  FOR _n IN 3..4 LOOP
+    IF _n = 3 THEN _s := pg_temp.month_held(3); _src := pg_temp.paid_of(_s); _ref := 'pay-1-3';
+    ELSE
+      _src := pg_temp.tf_claimed_guest(pg_temp.child(4), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+      SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _src;
+      PERFORM pg_temp.freeze(4); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+    END IF;
+    PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    _i := pg_temp.issue(_s, 'refund_due');
+    _q := CASE _n WHEN 3 THEN format('public.mark_provider_payment(%L, %L, %L, NULL, %%L, %%s, %%L, %%L, %L)', _s, 'fake', _ref, 'USD')
+                  ELSE format('public.mark_guest_payment(%L, %%L, %%s, %L, %%L, %%L, %L)', _src, _ref, 'USD') END;
+    -- سُجّل خروجه ولم يؤكَّد، ثم نازعها صاحبها: يبقى يُرى لمن يؤكّده، ولا يصير «مرّتين» إلا بتأكيده.
+    PERFORM pg_temp.bank_out(_i, 50, false);
+    EXECUTE 'SELECT ' || format(_q, 'disputed', 'NULL', 'evt-e' || _n, 'dq-' || _n);
+    PERFORM pg_temp.must(pg_temp.inbox_has(_i) AND pg_temp.twice(_src) = 0, _n || ': ما سُجّل خروجه غاب حين نازعها');
+    PERFORM pg_temp.want(_n || ' رآه آخر', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
+    PERFORM pg_temp.must(NOT pg_temp.inbox_has(_i) AND pg_temp.twice(_src) = 50 AND (SELECT state = 'refunded' FROM public.paid_sums WHERE source_id = _src), _n || ': نازعها وخرجت من البنك: ' || pg_temp.twice(_src));
+    EXECUTE 'SELECT ' || format(_q, 'dispute_won', 'NULL', 'evt-w' || _n, 'dw-' || _n);
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 0 AND (SELECT status = 'resolved' FROM public.money_issues WHERE kind = 'refund_twice' AND detail->>'source_id' = _src::text), _n || ': كسبُها لم يُغلقه');
+    PERFORM pg_temp.must(pg_temp.issues(_s, 'payment_disputed') = 0, _n || ': بندان لمنازعةٍ واحدة');
+  END LOOP;
+  -- وردٌّ كامل من المزوّد سبق تأكيد ما خرج من البنك.
+  _s := pg_temp.month_held(5); _src := pg_temp.paid_of(_s);
+  PERFORM pg_temp.want('5 نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+  _i := pg_temp.issue(_s, 'refund_due'); PERFORM pg_temp.bank_out(_i, 50, false);
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-5', NULL, 'refunded', NULL, 'evt-f', 'ref-f', 'USD');
+  PERFORM pg_temp.must(pg_temp.inbox_has(_i) AND pg_temp.twice(_src) = 0, '5: ردّه المزوّد فغاب ما سُجّل خروجه من البنك');
+  PERFORM pg_temp.want('5 رآه آخر', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
+  PERFORM pg_temp.must(pg_temp.twice(_src) = 50 AND (SELECT count(*) = 1 AND sum(amount) = 50 FROM public.sponsorship_refund_events WHERE payment_id = _src AND kind = 'refund')
+    AND (SELECT refunded_amount = 50 FROM public.sponsorship_payments WHERE id = _src), '5: خرج مرّتين ولم يُقَل، أو قُيّد مرّتين');
+  -- رُدّ بعضها من البنك ثم نازعها كلَّها: يُقال ما خرج مرّتين، وكسبُها يعيدها بما بقي من وعدها.
+  FOR _n IN 7..8 LOOP
+    IF _n = 7 THEN _s := pg_temp.month_held(7); _src := pg_temp.paid_of(_s);
+    ELSE
+      _src := pg_temp.tf_claimed_guest(pg_temp.child(8), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+      SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _src;
+      PERFORM pg_temp.freeze(8); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+    END IF;
+    PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    _i := pg_temp.issue(_s, 'refund_due'); PERFORM pg_temp.bank_out(_i, 20);
+    IF _n = 7 THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-7', NULL, 'disputed', NULL, 'evt-7', 'dp-7', 'USD');
+    ELSE PERFORM public.mark_guest_payment(_src, 'disputed', NULL, _ref, 'evt-8', 'dp-8', 'USD'); END IF;
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 20 AND NOT pg_temp.inbox_has(_i), _n || ': نازعها كلَّها وقد رددنا بعضها: ' || pg_temp.twice(_src));
+    IF _n = 7 THEN PERFORM pg_temp.want('7 كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', pg_temp.issue(_s, 'payment_disputed'), 'حُسمت المنازعة لنا'), 'ok');
+    ELSE PERFORM pg_temp.want('8 كسبناها', 'finance', format('admin_money_issue_dispute_won(%L, %L)', pg_temp.issue(_s, 'refund_twice'), 'حُسمت المنازعة لنا'), 'ok'); END IF;
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 0 AND (SELECT state = 'paid' AND refunded = 20 FROM public.paid_sums WHERE source_id = _src)
+      AND pg_temp.tf_due(_i) = 30 AND pg_temp.inbox_has(_i), _n || ': كسبناها ولم يعد ما بقي من وعدها');
+  END LOOP;
+  -- وردٌّ بلا تحويلٍ منّا لا يفتح شيئاً.
+  _s := pg_temp.month_held(6); _src := pg_temp.paid_of(_s);
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-6', NULL, 'refunded', NULL, 'evt-g', 'ref-g', 'USD');
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-6', NULL, 'refunded', 50, 'evt-h', 'ref-h', 'USD');
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-6', NULL, 'disputed', NULL, 'evt-i', 'dp-i', 'USD');
+  PERFORM pg_temp.must(pg_temp.twice(_src) = 0, '6: بندٌ ولم نرسل من بنكنا شيئاً');
+  RAISE NOTICE 'PASS — CS-37: ما خرج مرّتين يُقال مرّةً وبمبلغه';
+END $$;
+ROLLBACK TO t;
+
+-- CS-38 تحويلٌ واحد يردّ دفعات كافلٍ واحد: مرجعُه ويومُه يُسجَّلان لكلّ دفعة. ولا يُسجَّل لغيره، ولا بيومٍ آخر، ولا للدفعة نفسها مرّتين.
+DO $$
+DECLARE _a UUID := pg_temp.month_held(1); _b UUID := pg_temp.month_held(2, true); _c UUID := pg_temp.month_held(3); _s UUID; _day DATE := public.transfer_today() - 1;
+        _rec TEXT := 'admin_bank_refund_record(%L, %L, %L, %L, %s)'; _j JSONB;
+BEGIN
+  SET LOCAL session_replication_role = replica;
+  UPDATE public.sponsorships SET sponsor_id = pg_temp.who('sponsor2') WHERE id = _c; UPDATE public.sponsorship_payments SET sponsor_id = pg_temp.who('sponsor2') WHERE sponsorship_id = _c;
+  SET LOCAL session_replication_role = origin;
+  FOREACH _s IN ARRAY ARRAY[_a, _b, _c] LOOP
+    PERFORM pg_temp.want('نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+  END LOOP;
+  PERFORM pg_temp.want('الأولى', 'plain', format(_rec, pg_temp.issue(_a, 'refund_due'), _day, 'OUT-38', 'تحويلٌ واحد لدفعتيه', 20), 'ok');
+  PERFORM pg_temp.want('لغيره', 'plain', format(_rec, pg_temp.issue(_c, 'refund_due'), _day, 'out-38', 'تحويلٌ واحد لدفعتيه', 50), 'reference_used');
+  PERFORM pg_temp.want('بيومٍ آخر', 'plain', format(_rec, pg_temp.issue(_b, 'refund_due'), _day - 1, 'OUT-38', 'تحويلٌ واحد لدفعتيه', 50), 'reference_used');
+  PERFORM pg_temp.want('الثانية', 'plain', format(_rec, pg_temp.issue(_b, 'refund_due'), _day, ' out-38 ', 'تحويلٌ واحد لدفعتيه', 50), 'ok');
+  _j := pg_temp.as_user('finance', format('admin_bank_refund_context(%L)', pg_temp.issue(_a, 'refund_due')));
+  PERFORM pg_temp.must((_j->'recorded'->>'total')::numeric = 70 AND (_j->'recorded'->>'payments')::integer = 2, 'من يؤكّد لا يرى مبلغ التحويل كلّه: ' || _j::text);
+  PERFORM pg_temp.want('يؤكّد الأولى', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', pg_temp.issue(_a, 'refund_due'), 'رأيته في الكشف', pg_temp.tf_out(pg_temp.issue(_a, 'refund_due'))), 'ok');
+  PERFORM pg_temp.want('ما بقي منها بالمرجع نفسه', 'plain', format(_rec, pg_temp.issue(_a, 'refund_due'), _day, 'OUT-38', 'تحويلٌ واحد لدفعتيه', 30), 'reference_used');
+  PERFORM pg_temp.want('يؤكّد الثانية', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', pg_temp.issue(_b, 'refund_due'), 'رأيته في الكشف', pg_temp.tf_out(pg_temp.issue(_b, 'refund_due'))), 'ok');
+  RAISE NOTICE 'PASS — CS-38: مرجعٌ واحد لدفعات كافلٍ واحد';
 END $$;
 ROLLBACK TO t;
 ROLLBACK;

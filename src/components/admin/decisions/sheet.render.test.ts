@@ -100,7 +100,7 @@ it("ما يُغلقه خبرُ المزوّد وحده لا زرَّ يُغلق�
     qc.setQueryData(["money-issue-kind", "m1"], kind);
     return read(createElement(DecisionPanel, { item, onDone: () => {} }), qc);
   };
-  for (const kind of ["refund_due", "second_subscription", "charge_stop_failed"]) {
+  for (const kind of ["second_subscription", "charge_stop_failed"]) {
     expect(sheet(kind)).toContain("يُغلق البند وحده");
     expect(sheet(kind)).not.toContain("أُغلق: عولج");
   }

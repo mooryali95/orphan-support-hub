@@ -42,7 +42,7 @@ export const getChargeHold = createServerFn({ method: "GET" })
   );
 
 /**
- * ردٌّ بتحويلٍ بنكي لدفعةٍ وصلت بتحويلٍ بنكي: لا مزوّد يخبرنا به، فيسجّله مديرٌ ويؤكّده آخر. القاعدة تفحص
+ * ردٌّ بتحويلٍ بنكي لدفعةٍ وُعد صاحبها بردّها: وصلت بتحويل، أو ببطاقةٍ لا يردّها المزوّد. لا أحد يخبرنا به، فيسجّله مديرٌ ويؤكّده آخر. القاعدة تفحص
  * الإدارة والعامل الثاني، وأنّ المؤكِّد غير المسجِّل، وأنّ أيّاً منهما ليس صاحب الجهة.
  */
 export type BankRefund = {
@@ -51,6 +51,8 @@ export type BankRefund = {
   currency: string;
   paid_reference: string | null;
   paid_on: string | null;
+  /** دُفع لدى مزوّد: لوحتُه بابُه الأوّل. */
+  by_provider?: boolean;
   recorded: {
     id: string;
     amount: number;
@@ -58,6 +60,9 @@ export type BankRefund = {
     reference: string;
     note: string;
     mine: boolean;
+    /** تحويلٌ واحد يردّ دفعاتٍ للكافل نفسه: عددُها، ومبلغُه كلُّه كما في كشف الحساب. */
+    payments?: number;
+    total?: number | null;
   } | null;
 };
 

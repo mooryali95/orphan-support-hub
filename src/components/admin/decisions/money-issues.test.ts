@@ -13,9 +13,9 @@ const last = (pattern: RegExp) =>
     .at(-1)![1]!;
 const names = (sql: string) => [...sql.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
 
-/** الأنواع كما يحصرها قيد القاعدة نفسه. لبند الاحتجاز لوحُه، فلا يقرأ من هنا. */
+/** الأنواع كما يحصرها قيد القاعدة نفسه. لبند الاحتجاز ولمبلغٍ يُردّ لوحاهما، فلا يقرآن من هنا. */
 const stored = names(last(/money_issues_kind_check CHECK \(kind IN \(([\s\S]*?)\)\);/g)).filter(
-  (k) => k !== "charge_held_month",
+  (k) => k !== "charge_held_month" && k !== "refund_due",
 );
 /** وما تقسمه الشاشة منها بحاله (`moneyIssueKind`). */
 const shown = ["charge_stop_lifted_quiet", "charge_stop_lifted_told", "refund_twice_disputed"];
@@ -28,16 +28,14 @@ it("قائمةُ ما يُغلق وحده هي قائمةُ ما ترفض الق
   expect([...CLOSES_ITSELF].sort()).toEqual(names(sql).sort());
 });
 
-it("نوع البند كما يُعرض: ما وصل بتحويل، وما زال سببُ إيقافه، وما خرج مرّتين بمنازعة", () => {
-  const kind = (kind: string, provider: string | null = "creem", detail: unknown = {}) =>
-    moneyIssueKind({ kind, provider, detail });
+it("نوع البند كما يُعرض: ما زال سببُ إيقافه، وما خرج مرّتين بمنازعة", () => {
+  const kind = (kind: string, detail: unknown = {}) => moneyIssueKind({ kind, detail });
   expect(kind("refund_due")).toBe("refund_due");
-  expect(kind("refund_due", "manual")).toBe("bank_refund_due");
-  expect(kind("charge_stop_failed", "creem", null)).toBe("charge_stop_failed");
-  expect(kind("charge_stop_failed", "creem", { lifted: "quiet" })).toBe("charge_stop_lifted_quiet");
-  expect(kind("charge_stop_failed", "creem", { lifted: "told" })).toBe("charge_stop_lifted_told");
-  expect(kind("refund_twice", "creem", { over: { "evt:1": 20 } })).toBe("refund_twice");
-  expect(kind("refund_twice", "creem", { over: { dispute: 50 } })).toBe("refund_twice_disputed");
+  expect(kind("charge_stop_failed", null)).toBe("charge_stop_failed");
+  expect(kind("charge_stop_failed", { lifted: "quiet" })).toBe("charge_stop_lifted_quiet");
+  expect(kind("charge_stop_failed", { lifted: "told" })).toBe("charge_stop_lifted_told");
+  expect(kind("refund_twice", { over: { "evt:1": 20 } })).toBe("refund_twice");
+  expect(kind("refund_twice", { over: { dispute: 50 } })).toBe("refund_twice_disputed");
   expect([refusedClose("P0002"), refusedClose("55000"), refusedClose("22023")]).toEqual([
     "gone",
     "changed",

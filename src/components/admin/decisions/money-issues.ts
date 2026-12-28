@@ -33,8 +33,6 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
         "المنازعة تُنهي الكفالة وتوقف اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فتبقى الكفالة ويستمر الخصم، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
       payment_refunded:
         "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية ويستمر خصمها: إن كان الرد لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
-      refund_due:
-        "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
       guest_extra_charge:
         "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. ودفعتُه الأولى تبقى كما هي. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ثم اكتب ما فُعل.",
       second_subscription:
@@ -87,8 +85,6 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
         "A dispute ends the sponsorship and stops its subscription at the provider, unless the sponsor paid a later month: then the sponsorship stays and keeps being charged. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
       payment_refunded:
         "The payment was refunded in full and the sponsor has a credit note. The sponsorship is still on and keeps being charged: if the refund was meant to end it, cancel its subscription on the provider's dashboard and it ends here by itself, then write what was done.",
-      refund_due:
-        "Refund this amount on the payment provider's dashboard. The item closes by itself when the provider reports the refund, and the amount enters no transfer before that.",
       guest_extra_charge:
         "Another amount was charged to the card of someone who paid without an account, and there is no sponsorship to carry it. Their first payment stays as it is. Refund this charge only, by its reference, on the payment provider's dashboard, then write what was done.",
       second_subscription:

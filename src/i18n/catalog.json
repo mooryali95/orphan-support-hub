@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9172,
+ "count": 9177,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14203,6 +14203,13 @@
    "hash": "2f87e2c35e41",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
+  "components/admin/decisions/BankRefundDecision.byBank": {
+   "en": "The provider will not return it: record a bank transfer",
+   "ar": "المزوّد لا يردّه: سجّل تحويلًا بنكيًا",
+   "kind": "text",
+   "hash": "b74e39e3d358",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
   "components/admin/decisions/BankRefundDecision.came": {
    "en": "It arrived on {0} with reference {1}.",
    "ar": "وصل في {0}، ومرجعه {1}.",
@@ -14332,10 +14339,10 @@
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.errors.reference_used": {
-   "en": "This reference belongs to another transfer. Write the one that left.",
-   "ar": "هذا مرجع تحويل آخر. اكتب مرجع التحويل الذي خرج.",
+   "en": "This reference belongs to another transfer: for another sponsor, on another date, or already recorded for this payment. Write the one that left.",
+   "ar": "هذا مرجع تحويل آخر: لكافل آخر، أو بتاريخ آخر، أو لهذه الدفعة من قبل. اكتب مرجع التحويل الذي خرج.",
    "kind": "text",
-   "hash": "74f99f332295",
+   "hash": "4a6a86992fe9",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.errors.same_person": {
@@ -14381,6 +14388,13 @@
    "hash": "dd11cf5fa1ed",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
+  "components/admin/decisions/BankRefundDecision.moot": {
+   "en": "This amount is no longer due: the payment provider returned it, or the sponsor disputed it at their bank. If it left our bank, confirm it, and an item opens for what left twice.",
+   "ar": "لم يعد هذا المبلغ مطلوبًا: ردّه مزوّد الدفع، أو نازعه صاحبه لدى بنكه. إن خرج من بنكنا فأكّده، ويُفتح بند بما خرج مرتين.",
+   "kind": "text",
+   "hash": "864abfeb4d50",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
   "components/admin/decisions/BankRefundDecision.note": {
    "en": "Note",
    "ar": "ملاحظة",
@@ -14411,6 +14425,21 @@
    "hash": "a3cff5d33576",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
+  "components/admin/decisions/BankRefundDecision.provider": {
+   "en": "Refund {0} on the payment provider's dashboard. The item closes by itself when the provider reports the refund, and the amount enters no transfer before that.",
+   "ar": "رُدّ {0} من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "731f542061fe",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.providerNo": {
+   "en": "If the provider will not return it, return it by bank transfer. Do not use both: the amount would leave twice.",
+   "ar": "إن كان المزوّد لا يردّه فرُدّه بتحويل بنكي. ولا ترده من الطريقين: يخرج المبلغ مرتين.",
+   "kind": "text",
+   "hash": "c2b9bbcda94f",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
   "components/admin/decisions/BankRefundDecision.record": {
    "en": "Record the refund",
    "ar": "سجّل الرد",
@@ -14431,6 +14460,13 @@
    "ar": "مرجع التحويل",
    "kind": "text",
    "hash": "69e622bcbaac",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.referenceHint": {
+   "en": "If one transfer returns several payments of this same sponsor, record its reference and date in the item of each payment, with that payment's share.",
+   "ar": "إن رد تحويل واحد دفعات لهذا الكافل نفسه، فسجّل مرجعه وتاريخه في بند كل دفعة، ومعه نصيبها.",
+   "kind": "text",
+   "hash": "84dbce8d59b3",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.reject": {
@@ -14459,6 +14495,14 @@
    "ar": "سجّلته أنت. يؤكّده مدير آخر من كشف الحساب.",
    "kind": "text",
    "hash": "4e127d95bb3b",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.whole": {
+   "en": "{0} payments share this reference, and the whole transfer on the bank statement is {1}.",
+   "ar": "",
+   "kind": "template",
+   "params": 2,
+   "hash": "2b9b3728d15b",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.again": {
@@ -15043,13 +15087,6 @@
    "ar": "انتهت الكفالة ولم يؤكّد المزوّد إلغاء اشتراكها، فقد يُخصم من صاحبها. ألغِ الاشتراك من لوحة المزوّد، ثم اكتب ما فُعل.",
    "kind": "text",
    "hash": "5303dcbca5c8",
-   "file": "src/components/admin/decisions/money-issues.ts"
-  },
-  "components/admin/decisions/money-issues.help.refund_due": {
-   "en": "Refund this amount on the payment provider's dashboard. The item closes by itself when the provider reports the refund, and the amount enters no transfer before that.",
-   "ar": "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
-   "kind": "text",
-   "hash": "6b9b85573456",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.refund_twice": {
