@@ -199,10 +199,10 @@ BEGIN
                    || COALESCE(m.amount::text, 'كامل') || ' · ' || COALESCE(m.provider_payment_id, '')
                  WHEN 'dispute_unmatched' THEN 'منازعةٌ لا تطابق دفعة · ' || COALESCE(m.provider_payment_id, '')
                  WHEN 'payment_disputed' THEN 'منازعةٌ على دفعة · '
-                   || COALESCE(m.amount::text || ' ' || m.currency, '') || CASE WHEN m.detail ? 'paid_since' THEN ' · دفع صاحبها بعدها، فالكفالة باقية والخصم مستمر؛ إن كسبناها فسجّل ذلك'
+                   || COALESCE(m.amount::text || ' ' || m.currency, '') || CASE WHEN m.detail ? 'paid_since' THEN ' · دفع صاحبها بعدها، فلم تُنهها المنازعة؛ إن كسبناها فسجّل ذلك'
                              ELSE ' · أُنهيت الكفالة وأُوقف التحصيل؛ إن كسبناها فسجّل ذلك' END
                  WHEN 'payment_refunded' THEN 'رُدّت دفعةٌ كاملة · '
-                   || COALESCE(m.amount::text || ' ' || m.currency, '') || ' · الكفالة باقية: قرّر إبقاءها أو إنهاءها'
+                   || COALESCE(m.amount::text || ' ' || m.currency, '') || ' · قرّر إبقاء الكفالة أو إنهاءها'
                  WHEN 'second_subscription' THEN 'اشتراكٌ ثانٍ يخصم للكفالة نفسها · ' || COALESCE(m.amount::text || ' ' || m.currency, '')
                    || ' · ألغِه وحده من لوحة المزوّد · ' || m.provider_payment_id
                  WHEN 'refund_due' THEN CASE WHEN b.id IS NOT NULL THEN 'رد بتحويل بنكي ينتظر تأكيد مديرٍ آخر · '

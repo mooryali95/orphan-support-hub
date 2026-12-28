@@ -79,14 +79,14 @@ const SAID: Record<string, [string, string][]> = {
       "A disputed payment · $50 · the sponsorship ended and charging stopped. If we win it, record that",
     ],
     [
-      "منازعةٌ على دفعة · 50.00 USD · دفع صاحبها بعدها، فالكفالة باقية والخصم مستمر؛ إن كسبناها فسجّل ذلك",
-      "A disputed payment · $50 · the sponsor paid after it, so the sponsorship and the charge continue. If we win it, record that",
+      "منازعةٌ على دفعة · 50.00 USD · دفع صاحبها بعدها، فلم تُنهها المنازعة؛ إن كسبناها فسجّل ذلك",
+      "A disputed payment · $50 · the sponsor paid after it, so it did not end the sponsorship. If we win it, record that",
     ],
   ],
   payment_refunded: [
     [
-      "رُدّت دفعةٌ كاملة · 50.00 USD · الكفالة باقية: قرّر إبقاءها أو إنهاءها",
-      "A payment was refunded in full · $50 · the sponsorship continues: decide whether to keep it or end it",
+      "رُدّت دفعةٌ كاملة · 50.00 USD · قرّر إبقاء الكفالة أو إنهاءها",
+      "A payment was refunded in full · $50 · decide whether to keep the sponsorship or end it",
     ],
   ],
   second_subscription: [
@@ -253,6 +253,14 @@ describe("سطر بند المال بلغة قارئه", () => {
       expect(inboxTitle("money_issue", "سلمى", "en")).toBe("سلمى");
       expect(inboxTitle("org", "دفعة", "en")).toBe("دفعة");
     });
+  });
+
+  // قد يكون خصمُها موقوفاً (محتجزة، أو طفلها مجمَّد)، أو انتهت بعد أن كُتب البند: لا يقول بندٌ إن الخصم مستمر.
+  it("ولا سطرَ ولا شرحَ يقول إن الكفالة ما زالت تُخصم", () => {
+    const ON = /مستمر|يستمر|(?:keeps being|still) charged|charge (?:continues?|goes on)/;
+    for (const w of words(body("admin_decision_inbox"))) expect(w).not.toMatch(ON);
+    for (const f of ["today/money-line.ts", "decisions/money-issues.ts", "GuestReviewPanel.tsx"])
+      expect(readFileSync(`src/components/admin/${f}`, "utf8")).not.toMatch(ON);
   });
 
   // «اليوم» وما تحمله تُفتح بها الإدارة: لا كلمة إنجليزية فيها لمن يقرأ العربية.

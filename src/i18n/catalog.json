@@ -2097,10 +2097,10 @@
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.continues": {
-   "en": "The sponsorship stays and keeps being charged: a later month was paid",
-   "ar": "الكفالة باقية ويستمر خصمها: دُفع شهرٌ بعده",
+   "en": "It did not end the sponsorship: a later month was paid",
+   "ar": "لم تنتهِ الكفالة به: دُفع شهرٌ بعده",
    "kind": "text",
-   "hash": "b4e019274670",
+   "hash": "64736dcfa248",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.disputeWon": {
@@ -15147,17 +15147,17 @@
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.payment_disputed": {
-   "en": "A dispute ends the sponsorship and stops its subscription at the provider, unless the sponsor paid a later month: then the sponsorship stays and keeps being charged. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
-   "ar": "المنازعة تُنهي الكفالة وتوقف اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فتبقى الكفالة ويستمر الخصم، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
+   "en": "A dispute ends the sponsorship and cancels its subscription at the provider, unless the sponsor paid a later month: then it does not end it. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
+   "ar": "المنازعة تُنهي الكفالة وتلغي اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فلا تُنهيها، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
    "kind": "text",
-   "hash": "23ce47b0dc26",
+   "hash": "177ce7b0168c",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.payment_refunded": {
-   "en": "The payment was refunded in full and the sponsor has a credit note. The sponsorship is still on and keeps being charged: if the refund was meant to end it, cancel its subscription on the provider's dashboard and it ends here by itself, then write what was done.",
-   "ar": "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية ويستمر خصمها: إن كان الرد لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
+   "en": "The payment was refunded in full and the sponsor has a credit note. A refund alone does not end the sponsorship: if it was meant to, cancel the subscription on the provider's dashboard and the sponsorship ends here by itself, then write what was done.",
+   "ar": "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الرد وحده لا يُنهي الكفالة: إن كان لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
    "kind": "text",
-   "hash": "466cafb3c727",
+   "hash": "7794627e407e",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.provider_cancel_failed": {
@@ -20737,10 +20737,10 @@
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/today/money-line.parts.payment_disputed_since": {
-   "en": "the sponsor paid after it, so the sponsorship and the charge continue. If we win it, record that",
-   "ar": "دفع صاحبها بعدها، فالكفالة باقية والخصم مستمر؛ إن كسبناها فسجّل ذلك",
+   "en": "the sponsor paid after it, so it did not end the sponsorship. If we win it, record that",
+   "ar": "دفع صاحبها بعدها، فلم تُنهها المنازعة؛ إن كسبناها فسجّل ذلك",
    "kind": "text",
-   "hash": "bf1892a64937",
+   "hash": "84c6036b5f1d",
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/today/money-line.parts.payment_refunded": {
@@ -20751,10 +20751,10 @@
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/today/money-line.parts.payment_refunded_do": {
-   "en": "the sponsorship continues: decide whether to keep it or end it",
-   "ar": "الكفالة باقية: قرّر إبقاءها أو إنهاءها",
+   "en": "decide whether to keep the sponsorship or end it",
+   "ar": "قرّر إبقاء الكفالة أو إنهاءها",
    "kind": "text",
-   "hash": "862663332072",
+   "hash": "2fee3ddd14dd",
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/today/money-line.parts.provider_cancel_failed": {

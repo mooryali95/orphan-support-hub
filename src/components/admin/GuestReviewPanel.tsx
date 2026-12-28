@@ -57,7 +57,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     extra: (m: string) => `رُدّ هذا الخصم وحده: ${m}`,
     first: (ref: string) => `الدفعة الأولى تبقى: ${ref}`,
     /** شهرٌ أوّل رُدّ أو نوزع بعد الربط: ما صارت إليه كفالته. */
-    continues: "الكفالة باقية ويستمر خصمها: دُفع شهرٌ بعده",
+    continues: "لم تنتهِ الكفالة به: دُفع شهرٌ بعده",
     ended: "انتهت الكفالة",
     refunded: (m: string) => `رُدّ ${m}`,
     receipt: (r: string) => `إيصال ${r}`,
@@ -117,7 +117,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     } as Record<string, string>,
     extra: (m: string) => `Refund this charge only: ${m}`,
     first: (ref: string) => `The first payment stays: ${ref}`,
-    continues: "The sponsorship stays and keeps being charged: a later month was paid",
+    continues: "It did not end the sponsorship: a later month was paid",
     ended: "The sponsorship has ended",
     refunded: (m: string) => `Refunded ${m}`,
     receipt: (r: string) => `Receipt ${r}`,
