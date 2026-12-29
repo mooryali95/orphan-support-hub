@@ -1,3 +1,4 @@
+import heroCss from "@/components/home/home.css?inline";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -230,6 +231,16 @@ function useMatchSource(): () => Promise<MatchSource> {
   };
 }
 
+/**
+ * تنسيق هذه الصفحة وحدها، في وسمٍ داخلها لا في الملفّ العامّ، فلا تحمله بوّابات ما بعد الدخول
+ * (ميزانية الصفحات الموقَّعة): حبر البطل النبيذي وغسلته من ملفّ الصفحة الأولى نفسه
+ * (`hero-deep-ink`، `hero-deep-wash`)، ثم تخطيط بطاقة الطفل على الشاشة العريضة.
+ */
+const MATCH_CSS =
+  heroCss +
+  "@media (min-width:48rem){.match-card{display:grid;grid-template-columns:.8fr 1.2fr}" +
+  ".match-pic{aspect-ratio:auto;min-height:16rem}}";
+
 export function ChildMatcher({ search }: { search: MatchSearch }) {
   const c = useCopy(COPY);
   const g = useGivingCopy();
@@ -274,6 +285,7 @@ export function ChildMatcher({ search }: { search: MatchSearch }) {
 
   return (
     <>
+      <style>{MATCH_CSS}</style>
       <section data-tone="deep" className="relative overflow-hidden bg-wine">
         <div aria-hidden="true" className="hero-deep-wash pointer-events-none absolute inset-0" />
         <div className="hero-deep-ink relative mx-auto max-w-3xl px-4 pt-8 pb-20 md:pt-12">
@@ -741,10 +753,10 @@ function Result({
 
       <article
         data-match-child
-        className="mo-settle mt-5 overflow-hidden rounded-2xl border border-border bg-background md:grid md:grid-cols-[0.8fr_1.2fr]"
+        className="match-card mo-settle mt-5 overflow-hidden rounded-2xl border border-border bg-background"
       >
         {/* لا صورة: النائب الهوياتيّ وحده، كما في بطاقة الدليل */}
-        <div className="relative aspect-[16/7] bg-secondary md:aspect-auto md:min-h-64">
+        <div className="match-pic relative aspect-[16/7] bg-secondary">
           <MuralImage
             photoUrl={null}
             displayName={child.display_name}

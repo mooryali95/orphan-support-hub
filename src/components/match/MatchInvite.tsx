@@ -39,12 +39,12 @@ export function MatchInvite({
     <section
       aria-labelledby="match-invite"
       data-match-invite
-      className={cn(!compact && "mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-14 md:pb-10", className)}
+      className={cn(!compact && "mx-auto max-w-6xl px-4 pt-10 pb-10 md:pt-14", className)}
     >
       <div
         ref={ref}
         data-inview={inView}
-        className="grid gap-6 rounded-3xl border border-border bg-card p-5 shadow-soft md:grid-cols-[1.2fr_0.8fr] md:items-center md:gap-10 md:p-8"
+        className="match-invite-card grid gap-6 rounded-3xl border border-border bg-card p-5 shadow-soft md:items-center md:p-8"
       >
         <div>
           <p className="eyebrow">{c.eyebrow}</p>

@@ -14,11 +14,11 @@ import type { MatchSearch } from "@/lib/child-match-search";
 export const Route = createFileRoute("/orphans/match")({
   validateSearch: (raw: Record<string, unknown>) => raw as MatchSearch,
   head: ({ match }) => {
-    const en = match.context.locale === "en";
+    const l = match.context.locale ?? "ar";
     const title = pageTitle(
-      en ? "Three questions that suggest a child" : "ثلاثة أسئلة ترشّح لك طفلاً",
+      l === "en" ? "Three questions that suggest a child" : "ثلاثة أسئلة ترشّح لك طفلاً",
       true,
-      en ? "en" : "ar",
+      l,
     );
     return { meta: [{ title }, { property: "og:title", content: title }] };
   },
