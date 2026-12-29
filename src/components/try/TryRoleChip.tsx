@@ -20,6 +20,8 @@ export const ROLE_COPY = defineCopy("components/try/TryRoleChip", {
       supervisor: "المشرف",
       guardian: "الوليّ",
       decider: "صاحب القرار",
+      protection: "مسؤول الحماية",
+      accountant: "المحاسب",
     } satisfies Record<TryRole, string>,
   },
   en: {
@@ -33,6 +35,8 @@ export const ROLE_COPY = defineCopy("components/try/TryRoleChip", {
       supervisor: "Supervisor",
       guardian: "Guardian",
       decider: "Decision-maker",
+      protection: "Safeguarding officer",
+      accountant: "Accountant",
     } satisfies Record<TryRole, string>,
   },
 });

@@ -46,6 +46,7 @@ import { Route as SupportThanksRouteImport } from './routes/support_.thanks'
 import { Route as TryIndexRouteImport } from './routes/try.index'
 import { Route as TryChildIdRouteImport } from './routes/try.$childId'
 import { Route as TryAccountRouteImport } from './routes/try.account'
+import { Route as TryAccountantRouteImport } from './routes/try.accountant'
 import { Route as TryAdminRouteImport } from './routes/try.admin'
 import { Route as TryAskRouteImport } from './routes/try.ask'
 import { Route as TryBoardRouteImport } from './routes/try.board'
@@ -58,6 +59,7 @@ import { Route as TryJourneyRouteImport } from './routes/try.journey'
 import { Route as TryOfficeRouteImport } from './routes/try.office'
 import { Route as TryOrgRouteImport } from './routes/try.org'
 import { Route as TryPayRouteImport } from './routes/try.pay'
+import { Route as TryProtectionRouteImport } from './routes/try.protection'
 import { Route as TryStatementRouteImport } from './routes/try.statement'
 import { Route as TrySupervisorRouteImport } from './routes/try.supervisor'
 import { Route as TrySupportRouteImport } from './routes/try.support'
@@ -298,6 +300,13 @@ const TryAccountRoute = TryAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => TryRoute,
 } as any)
+const TryAccountantRoute = TryAccountantRouteImport.update({
+  id: '/accountant',
+  path: '/accountant',
+  getParentRoute: () => TryRoute,
+} as any).lazy(() =>
+  import('./routes/try.accountant.lazy').then((d) => d.Route),
+)
 const TryAdminRoute = TryAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -358,6 +367,13 @@ const TryPayRoute = TryPayRouteImport.update({
   path: '/pay',
   getParentRoute: () => TryRoute,
 } as any)
+const TryProtectionRoute = TryProtectionRouteImport.update({
+  id: '/protection',
+  path: '/protection',
+  getParentRoute: () => TryRoute,
+} as any).lazy(() =>
+  import('./routes/try.protection.lazy').then((d) => d.Route),
+)
 const TryStatementRoute = TryStatementRouteImport.update({
   id: '/statement',
   path: '/statement',
@@ -690,6 +706,7 @@ export interface FileRoutesByFullPath {
   '/support/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
+  '/try/accountant': typeof TryAccountantRoute
   '/try/admin': typeof TryAdminRoute
   '/try/ask': typeof TryAskRoute
   '/try/board': typeof TryBoardRoute
@@ -702,6 +719,7 @@ export interface FileRoutesByFullPath {
   '/try/office': typeof TryOfficeRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
+  '/try/protection': typeof TryProtectionRoute
   '/try/statement': typeof TryStatementRoute
   '/try/supervisor': typeof TrySupervisorRoute
   '/try/support': typeof TrySupportRoute
@@ -793,6 +811,7 @@ export interface FileRoutesByTo {
   '/support/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
+  '/try/accountant': typeof TryAccountantRoute
   '/try/admin': typeof TryAdminRoute
   '/try/ask': typeof TryAskRoute
   '/try/board': typeof TryBoardRoute
@@ -805,6 +824,7 @@ export interface FileRoutesByTo {
   '/try/office': typeof TryOfficeRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
+  '/try/protection': typeof TryProtectionRoute
   '/try/statement': typeof TryStatementRoute
   '/try/supervisor': typeof TrySupervisorRoute
   '/try/support': typeof TrySupportRoute
@@ -899,6 +919,7 @@ export interface FileRoutesById {
   '/support_/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
+  '/try/accountant': typeof TryAccountantRoute
   '/try/admin': typeof TryAdminRoute
   '/try/ask': typeof TryAskRoute
   '/try/board': typeof TryBoardRoute
@@ -911,6 +932,7 @@ export interface FileRoutesById {
   '/try/office': typeof TryOfficeRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
+  '/try/protection': typeof TryProtectionRoute
   '/try/statement': typeof TryStatementRoute
   '/try/supervisor': typeof TrySupervisorRoute
   '/try/support': typeof TrySupportRoute
@@ -1005,6 +1027,7 @@ export interface FileRouteTypes {
     | '/support/thanks'
     | '/try/$childId'
     | '/try/account'
+    | '/try/accountant'
     | '/try/admin'
     | '/try/ask'
     | '/try/board'
@@ -1017,6 +1040,7 @@ export interface FileRouteTypes {
     | '/try/office'
     | '/try/org'
     | '/try/pay'
+    | '/try/protection'
     | '/try/statement'
     | '/try/supervisor'
     | '/try/support'
@@ -1108,6 +1132,7 @@ export interface FileRouteTypes {
     | '/support/thanks'
     | '/try/$childId'
     | '/try/account'
+    | '/try/accountant'
     | '/try/admin'
     | '/try/ask'
     | '/try/board'
@@ -1120,6 +1145,7 @@ export interface FileRouteTypes {
     | '/try/office'
     | '/try/org'
     | '/try/pay'
+    | '/try/protection'
     | '/try/statement'
     | '/try/supervisor'
     | '/try/support'
@@ -1213,6 +1239,7 @@ export interface FileRouteTypes {
     | '/support_/thanks'
     | '/try/$childId'
     | '/try/account'
+    | '/try/accountant'
     | '/try/admin'
     | '/try/ask'
     | '/try/board'
@@ -1225,6 +1252,7 @@ export interface FileRouteTypes {
     | '/try/office'
     | '/try/org'
     | '/try/pay'
+    | '/try/protection'
     | '/try/statement'
     | '/try/supervisor'
     | '/try/support'
@@ -1599,6 +1627,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TryAccountRouteImport
       parentRoute: typeof TryRoute
     }
+    '/try/accountant': {
+      id: '/try/accountant'
+      path: '/accountant'
+      fullPath: '/try/accountant'
+      preLoaderRoute: typeof TryAccountantRouteImport
+      parentRoute: typeof TryRoute
+    }
     '/try/admin': {
       id: '/try/admin'
       path: '/admin'
@@ -1681,6 +1716,13 @@ declare module '@tanstack/react-router' {
       path: '/pay'
       fullPath: '/try/pay'
       preLoaderRoute: typeof TryPayRouteImport
+      parentRoute: typeof TryRoute
+    }
+    '/try/protection': {
+      id: '/try/protection'
+      path: '/protection'
+      fullPath: '/try/protection'
+      preLoaderRoute: typeof TryProtectionRouteImport
       parentRoute: typeof TryRoute
     }
     '/try/statement': {
@@ -2124,6 +2166,7 @@ const AuthenticatedRouteRouteWithChildren =
 interface TryRouteChildren {
   TryChildIdRoute: typeof TryChildIdRoute
   TryAccountRoute: typeof TryAccountRoute
+  TryAccountantRoute: typeof TryAccountantRoute
   TryAdminRoute: typeof TryAdminRoute
   TryAskRoute: typeof TryAskRoute
   TryBoardRoute: typeof TryBoardRoute
@@ -2136,6 +2179,7 @@ interface TryRouteChildren {
   TryOfficeRoute: typeof TryOfficeRoute
   TryOrgRoute: typeof TryOrgRoute
   TryPayRoute: typeof TryPayRoute
+  TryProtectionRoute: typeof TryProtectionRoute
   TryStatementRoute: typeof TryStatementRoute
   TrySupervisorRoute: typeof TrySupervisorRoute
   TrySupportRoute: typeof TrySupportRoute
@@ -2156,6 +2200,7 @@ interface TryRouteChildren {
 const TryRouteChildren: TryRouteChildren = {
   TryChildIdRoute: TryChildIdRoute,
   TryAccountRoute: TryAccountRoute,
+  TryAccountantRoute: TryAccountantRoute,
   TryAdminRoute: TryAdminRoute,
   TryAskRoute: TryAskRoute,
   TryBoardRoute: TryBoardRoute,
@@ -2168,6 +2213,7 @@ const TryRouteChildren: TryRouteChildren = {
   TryOfficeRoute: TryOfficeRoute,
   TryOrgRoute: TryOrgRoute,
   TryPayRoute: TryPayRoute,
+  TryProtectionRoute: TryProtectionRoute,
   TryStatementRoute: TryStatementRoute,
   TrySupervisorRoute: TrySupervisorRoute,
   TrySupportRoute: TrySupportRoute,
