@@ -142,7 +142,7 @@ function Figure({ f }: { f: BandFigure }) {
             <span className="text-ivory/70 text-h2 font-bold">—</span>
           )
         ) : (
-          <span className="text-ivory text-h2 inline-flex items-center gap-2 font-bold tabular-nums">
+          <span className="text-ivory text-h2 inline-flex items-center gap-1.5 font-bold tabular-nums">
             {f.dot && (
               <span
                 data-figure-dot
@@ -165,7 +165,7 @@ function Figure({ f }: { f: BandFigure }) {
         {f.sample && (
           <span
             data-figure-sample
-            className="bg-gold-soft/15 text-gold-soft inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-caption font-bold sm:px-2"
+            className="bg-gold-soft/15 text-gold-soft inline-flex shrink-0 items-center gap-1 rounded-full px-1 py-0.5 text-caption font-bold sm:px-2"
           >
             <FlaskConical className="hidden size-3 sm:block" aria-hidden="true" />
             {f.sample}
