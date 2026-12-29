@@ -35,6 +35,11 @@ const DICT = {
   photoFull: { ar: "صور بالوجه", sq: "Foto me fytyrë", en: "Photos with the face" },
   photoWithdraw: { ar: "سحب الموافقة", sq: "Tërhiq miratimin", en: "Withdraw consent" },
   saved: { ar: "حُفظت موافقتك", sq: "Miratimi u ruajt", en: "Your consent was saved" },
+  withdrawn: {
+    ar: "سُحبت موافقتك",
+    sq: "Miratimi u tërhoq",
+    en: "Your consent was withdrawn",
+  },
   noChildren: {
     ar: "لا ملفات مرتبطة بحسابك",
     sq: "Asnjë dosje e lidhur me llogarinë tuaj",

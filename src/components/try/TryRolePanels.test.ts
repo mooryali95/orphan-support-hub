@@ -35,9 +35,10 @@ describe("trial role panels", () => {
     expect(tiles.match(/bg-destructive/g)).toHaveLength(1);
     expect(tiles).toMatch(/age: "overdue" \}\),\s*\/\/[^\n]*\n\s*tone: "bg-destructive"/);
     const strip = src("components/admin/today/CountryTodayStrip.tsx");
-    expect(strip.match(/<StateChip tone="sample">/g)).toHaveLength(1);
-    expect(strip.match(/text-destructive/g)).toHaveLength(1);
-    expect(strip).toMatch(/label: t\.overdue,[\s\S]{0,80}tone: "text-destructive"/);
+    // the country team's figures sit in the shared header, which adds "Simulated" to each itself
+    expect(strip.match(/bg-destructive/g)).toHaveLength(1);
+    expect(strip).toMatch(/label: t\.overdue,[\s\S]{0,160}dot: "bg-destructive"/);
+    expect(src("components/try/TryRoleHeader.tsx")).toContain("sample: f.sample ?? t.sampleMark");
   });
 
   it("supervisor cards stack the visit button under the text below sm", () => {

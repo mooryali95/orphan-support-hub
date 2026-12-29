@@ -21,7 +21,6 @@ import { useDemo } from "@/lib/demo-mode";
 import { matchesQuery, type CountryAccess } from "@/lib/golden-record";
 import { dirOf, useCopy, useLocale } from "@/lib/locale";
 
-import { CountryTodayStrip } from "./CountryTodayStrip";
 import { TODAY_COPY } from "./copy";
 import { TodayTiles } from "./TodayTiles";
 import { TODAY_ROWS } from "@/lib/golden-record";
@@ -310,9 +309,6 @@ export function TodayQueue({
             onOpenTrust={onOpenTrust}
           />
         </div>
-      )}
-      {scope === "country" && (
-        <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
       )}
       <div>
         {/* العنوان وزرّ الاختصارات في سطرٍ واحد: على الهاتف الزرّ أيقونةٌ باسمها، فلا يأخذ سطراً فوق الصفوف */}

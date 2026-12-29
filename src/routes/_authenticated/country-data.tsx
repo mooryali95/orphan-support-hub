@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useState } from "react";
-import { Copy } from "lucide-react";
+import { ClipboardCheck, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 import { DashboardShell } from "@/components/DashboardShell";
@@ -19,6 +19,7 @@ import { Busy, Failed, NeedsUpdate } from "@/components/admin/data/shared";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
 import { AdminSearch } from "@/components/admin/search/AdminSearch";
 import { type Tab as WorkTab } from "@/components/admin/data/sources/shared";
+import { useCountryFigures } from "@/components/admin/today/CountryTodayStrip";
 import { TodayQueue } from "@/components/admin/today/TodayQueue";
 import { useUrlFilters } from "@/components/admin/today/useUrlFilters";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ const FundLedgerTools = lazy(() => import("@/components/admin/FundLedgerTools"))
 const COPY = defineCopy("routes/country-data", {
   ar: {
     title: "بيانات الدولة",
+    role: "فريق الدولة",
     lead: "صحة بيانات دولتك، والرفع من المصادر، والتنبيهات والتعارضات وطابور الربط، بحسب دورك في فريقها.",
     none: "حسابك ليس في فريق أي دولة بعد. يضيفك مشرف الدولة أو الإدارة من «فريق الدولة».",
     roles: [
@@ -64,6 +66,7 @@ const COPY = defineCopy("routes/country-data", {
   },
   en: {
     title: "Country data",
+    role: "Country team",
     lead: "Your country's data health, source uploads, alerts, conflicts and link queue, according to your role on its team.",
     none: "Your account isn't on any country team yet. The country supervisor or the admin team adds you under Country team.",
     roles: [
@@ -112,12 +115,23 @@ function CountryDataPage() {
   const [fundOpen, setFundOpen] = useState(false);
   const [filters, setFilters] = useUrlFilters();
   const res = access.data;
+  // من ليس في فريقٍ لا رأس أرقامٍ له: لا يُعدّ له شيء.
+  const team = res?.ok && (res.data.admin || res.data.countries.length > 0) ? res.data : null;
+  const figures = useCountryFigures({ access: team, onFilter: setFilters });
   const turns = useTransferTurns();
   // كلّ ضغطةٍ على الباب طلب: القسم نفسه يفتح ويأتي إليه القارئ، ولو ضُغط قبل أن يصل كوده.
   const [toTransfers, setToTransfers] = useState(0);
 
   return (
-    <DashboardShell title={c.title} description={c.lead}>
+    <DashboardShell
+      title={c.title}
+      description={c.lead}
+      band={{
+        role: c.role,
+        icon: <ClipboardCheck />,
+        figures: team || access.isPending ? figures : undefined,
+      }}
+    >
       {access.isPending ? (
         <Busy />
       ) : !res?.ok ? (

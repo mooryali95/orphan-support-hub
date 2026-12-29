@@ -1,11 +1,15 @@
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
-import { useMemo } from "react";
+import { ArrowLeft, Scale } from "lucide-react";
+import { useMemo, useState } from "react";
 
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { TryRoleHeader } from "@/components/try/TryRoleHeader";
+import { WAMY_PRESENCE } from "@/data/wamy-presence";
 import { sampleRows } from "@/lib/admin-console-sample";
 import type { OrphanRecord } from "@/lib/admin-console.functions";
 import { countryName } from "@/lib/countries";
+import { formatMoney } from "@/lib/format";
+import { jumpTo } from "@/lib/jump-to";
 import { loadCycle, trialChild } from "@/lib/try-cycle";
 import { defineCopy, useCopy, useLocale, type Locale } from "@/lib/locale";
 import {
@@ -20,6 +24,7 @@ import {
 import { loadVisits, useTrialValue } from "@/lib/try-role-state";
 import { loadPledges } from "@/lib/try-support";
 import { verificationLevel } from "@/lib/verification";
+import { cn } from "@/lib/utils";
 
 export const Route = createLazyFileRoute("/try/decider")({ component: TryDecider });
 
@@ -33,19 +38,25 @@ const COPY = defineCopy("routes/try.decider", {
     visitedGood: (name: string) => `زار ${name}: بخير`,
     visitedFollow: (name: string) => `زار ${name}: يحتاج متابعة`,
     aChild: "طفلاً",
-    kids: "طفلاً في الشبكة",
-    inCountries: (n: string) => `في ${n} دولة`,
-    coverage: "تغطية الحاجة الشهرية",
-    gap: (n: string) => `الفجوة ${n} يورو شهرياً`,
+    kids: (n: string) => `طفلاً في ${n} دولة`,
+    coverage: "من الحاجة الشهرية مغطّاة",
     waiting: "طفلاً ينتظر كافلاً",
-    waitingHint: "أطولهم انتظاراً أوّلاً في الدليل",
-    verified: "ملفّات نموذجية اكتملت فحوصها المحاكاة",
-    verifiedHint: "خمس فحوص لكلّ ملفّ",
+    verified: "ملفّات أتمّت خمسة فحوصٍ محاكاة",
+    next: "القرار القادم",
+    nextLead: "أين يذهب الدعم القادم؟ هذه الدول الأوسع فجوةً شهرياً.",
+    gapOf: "فجوة شهرية",
+    totalGap: (m: string) => `الفجوة في الشبكة كلّها ${m} شهرياً.`,
+    waitingIn: (n: string, p: number) => `بلا كافل: ${n}، والتغطية ⁨${p}%⁩`,
+    waitingHint: "أطول الأطفال انتظاراً أوّلاً في الدليل.",
+    open: (co: string) => `افتح ${co} على لوحة الانتظار`,
+    sort: "ترتيب الدول",
+    byGap: "الأوسع فجوة",
+    byKids: "الأكثر أطفالاً",
     role: "صاحب القرار",
     title: "صورة الشبكة",
     lead: "القرار أمامك: أين يذهب الدعم القادم؟ ابدأ بالدولة ذات الفجوة الأكبر. أرقامٌ قليلة تقول أين الشبكة اليوم وأين الفجوة. وكلّ ما فعلته بالأدوار الأخرى في هذه الجلسة، كفالةٌ أو تعهّدٌ أو اعتمادٌ أو زيارة، يحرّك الأرقام ويظهر في سجلّ النشاط.",
     real: "الأرقام من قاعدة البيانات نفسها، بلا إدخالٍ يدوي",
-    countries: "التغطية في أكبر الدول",
+    countries: "التغطية في الدول",
     bar: (p: number, n: string) => `${p}% من ${n} طفلاً`,
     scenarios: "السيناريوهات والقرارات كاملةً",
     activity: "نشاط هذه الجلسة",
@@ -62,19 +73,25 @@ const COPY = defineCopy("routes/try.decider", {
     visitedGood: (name: string) => `visited ${name}: doing well`,
     visitedFollow: (name: string) => `visited ${name}: needs follow-up`,
     aChild: "a child",
-    kids: "children in the network",
-    inCountries: (n: string) => `in ${n} countries`,
+    kids: (n: string) => `children in ${n} countries`,
     coverage: "of monthly need covered",
-    gap: (n: string) => `a gap of €${n} a month`,
     waiting: "children waiting for a sponsor",
-    waitingHint: "the longest-waiting first in the directory",
-    verified: "of sample files through all simulated checks",
-    verifiedHint: "five checks per file",
+    verified: "of files through five simulated checks",
+    next: "The next decision",
+    nextLead: "Where does the next support go? These countries have the widest monthly gap.",
+    gapOf: "Monthly gap",
+    totalGap: (m: string) => `The gap across the network is ${m} a month.`,
+    waitingIn: (n: string, p: number) => `No sponsor yet: ${n}. Covered: ${p}%`,
+    waitingHint: "The longest-waiting children come first in the directory.",
+    open: (co: string) => `Open ${co} on the waiting board`,
+    sort: "Order of countries",
+    byGap: "Widest gap",
+    byKids: "Most children",
     role: "Decision-maker",
     title: "The network at a glance",
     lead: "Your decision: where does the next support go? Start with the country with the widest gap. A few figures that say where the network stands and where the gap is. Everything you did in the other roles this session (a sponsorship, a pledge, an approval or a visit) moves the figures and shows in the activity log.",
     real: "the figures come from the same database, with no manual entry",
-    countries: "Coverage in the largest countries",
+    countries: "Coverage by country",
     bar: (p: number, n: string) => `${p}% of ${n} children`,
     scenarios: "Full scenarios and decisions",
     activity: "This session's activity",
@@ -83,6 +100,16 @@ const COPY = defineCopy("routes/try.decider", {
   },
 });
 type Copy = (typeof COPY)["ar"];
+
+/**
+ * الدول التي للندوة فيها حضورٌ مؤكَّد (مكتبٌ أو عملٌ ميداني، عدا المقرّ): عيّنة القاعة تغطّي العالم كلّه، وصاحب
+ * القرار لا يقرّر في دولةٍ لا يعمل فيها أحد. ودولة طفلٍ كُفل في هذه الجلسة تدخل الصورة دائماً.
+ */
+const WORKING = new Set(
+  WAMY_PRESENCE.filter((c) => c.code !== "SA" && c.presence.status !== "unconfirmed").map(
+    (c) => c.code,
+  ),
+);
 
 const numIn = (locale: string) => (v: number) =>
   Math.round(v).toLocaleString(locale, { numberingSystem: "latn" });
@@ -146,7 +173,13 @@ function TryDecider() {
   );
 
   const m = useMemo(() => {
-    const kids = [...cycle, ...TRY_CHILDREN, ...TRY_WORLD_CHILDREN, ...TRY_WORLD_EXTRA];
+    const touched = new Set([...cycle.map((k) => k.id), ...gifts.map((g) => g.childId)]);
+    const all = [...cycle, ...TRY_CHILDREN, ...TRY_WORLD_CHILDREN, ...TRY_WORLD_EXTRA];
+    const scope = new Set([
+      ...WORKING,
+      ...[...all.filter((k) => touched.has(k.id)), ...TRY_CHILDREN].map((k) => k.co),
+    ]);
+    const kids = all.filter((k) => scope.has(k.co));
     const extra = new Map<string, number>();
     for (const g of gifts)
       if (g.cadence === "monthly") extra.set(g.childId, (extra.get(g.childId) ?? 0) + g.amount);
@@ -154,12 +187,13 @@ function TryDecider() {
       Math.min(k.need, k.funded + (extra.get(k.id) ?? 0));
     const need = kids.reduce((a, k) => a + k.need, 0);
     const got = kids.reduce((a, k) => a + funded(k), 0);
-    const byCo = new Map<string, { kids: number; need: number; got: number }>();
+    const byCo = new Map<string, { kids: number; need: number; got: number; waiting: number }>();
     for (const k of kids) {
-      const r = byCo.get(k.co) ?? { kids: 0, need: 0, got: 0 };
+      const r = byCo.get(k.co) ?? { kids: 0, need: 0, got: 0, waiting: 0 };
       r.kids += 1;
       r.need += k.need;
       r.got += funded(k);
+      if (funded(k) === 0) r.waiting += 1;
       byCo.set(k.co, r);
     }
     const orphans = sampleRows("orphans") as OrphanRecord[];
@@ -173,49 +207,116 @@ function TryDecider() {
         orphans.filter((o) => verificationLevel(o.verification) === "full").length,
         orphans.length,
       ),
-      top: [...byCo.entries()].sort((a, b) => b[1].kids - a[1].kids).slice(0, 8),
+      byGap: [...byCo.entries()].sort((a, b) => b[1].need - b[1].got - (a[1].need - a[1].got)),
+      byKids: [...byCo.entries()].sort((a, b) => b[1].kids - a[1].kids),
     };
   }, [gifts, cycle]);
 
-  const kpis: Array<[string, string, string]> = [
-    [n(m.kids), t.kids, t.inCountries(n(m.countries))],
-    [`${m.coverage}%`, t.coverage, t.gap(n(m.gap))],
-    [n(m.waiting), t.waiting, t.waitingHint],
-    [`${m.verified}%`, t.verified, t.verifiedHint],
+  const [order, setOrder] = useState<"gap" | "kids">("gap");
+  const euro = (v: number) => formatMoney(Math.round(v), "EUR", locale);
+  const figures: BandFigure[] = [
+    {
+      label: t.waiting,
+      value: n(m.waiting),
+      dot: "bg-gold",
+      onClick: () => jumpTo("dec-next"),
+    },
+    { label: t.coverage, value: `${m.coverage}%`, onClick: () => jumpTo("dec-countries") },
+    { label: t.kids(n(m.countries)), value: n(m.kids), onClick: () => jumpTo("dec-countries") },
+    { label: t.verified, value: `${m.verified}%` },
   ];
 
   return (
     <div>
-      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} />
+      <TryRoleHeader
+        role={t.role}
+        title={t.title}
+        lead={t.lead}
+        real={t.real}
+        icon={<Scale />}
+        figures={figures}
+      />
 
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map(([v, label, hint], i) => (
-          <li
-            key={label}
-            className="try-rise rounded-2xl border border-border bg-card p-5 shadow-soft"
-            style={{ animationDelay: `${0.05 + i * 0.06}s` }}
-          >
-            <span className="numeral block text-4xl text-primary tabular-nums">{v}</span>
-            <span className="mt-2 block font-bold">{label}</span>
-            <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
-          </li>
-        ))}
-      </ul>
+      <section
+        aria-labelledby="dec-next"
+        className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft"
+      >
+        <h2 id="dec-next" className="scroll-mt-32 text-lg font-bold">
+          {t.next}
+        </h2>
+        <p className="mt-1 text-sm leading-7 text-muted-foreground">
+          {t.nextLead} {t.totalGap(euro(m.gap))}
+        </p>
+        <ol className="mt-4 grid gap-3 md:grid-cols-3">
+          {m.byGap.slice(0, 3).map(([co, r], i) => {
+            const name = countryName(co, locale);
+            return (
+              <li key={co}>
+                <Link
+                  to="/try/board"
+                  search={{ c: co }}
+                  aria-label={`${name}: ${t.gapOf} ${euro(r.need - r.got)}. ${t.open(name)}`}
+                  className={cn(
+                    "mo-lift flex h-full flex-col rounded-2xl border p-4 focus-visible:outline-2 focus-visible:outline-ring",
+                    i === 0 ? "border-primary bg-primary/5" : "border-border",
+                  )}
+                >
+                  <span className="font-bold">{name}</span>
+                  <span className="mt-2 text-h2 font-bold tabular-nums">
+                    <bdi>{euro(r.need - r.got)}</bdi>
+                  </span>
+                  <span className="text-xs text-muted-foreground">{t.gapOf}</span>
+                  <span className="mt-2 text-sm leading-7">
+                    {t.waitingIn(n(r.waiting), pct(r.got, r.need))}
+                  </span>
+                  <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-bold text-primary">
+                    {t.open(name)}
+                    <ArrowLeft className="size-4 shrink-0 ltr:-scale-x-100" aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="mt-3 text-xs text-muted-foreground">{t.waitingHint}</p>
+      </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section
           aria-labelledby="dec-countries"
           className="rounded-2xl border border-border bg-card p-5 shadow-soft"
         >
-          <h2 id="dec-countries" className="text-lg font-bold">
-            {t.countries}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="dec-countries" className="scroll-mt-32 text-lg font-bold">
+              {t.countries}
+            </h2>
+            <div
+              role="group"
+              aria-label={t.sort}
+              className="flex rounded-md border border-input p-1 text-sm"
+            >
+              {(["gap", "kids"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={order === k}
+                  onClick={() => setOrder(k)}
+                  className={cn(
+                    "min-h-11 rounded px-3",
+                    order === k && "bg-primary text-primary-foreground",
+                  )}
+                >
+                  {k === "gap" ? t.byGap : t.byKids}
+                </button>
+              ))}
+            </div>
+          </div>
           <ul className="mt-4 space-y-3">
-            {m.top.map(([co, r]) => {
+            {(order === "gap" ? m.byGap : m.byKids).slice(0, 8).map(([co, r]) => {
               const p = pct(r.got, r.need);
               return (
                 <li key={co} className="flex items-center gap-3 text-sm">
-                  <span className="w-28 shrink-0 truncate font-bold">
+                  <span className="w-28 shrink-0 font-bold text-balance sm:w-36">
                     {countryName(co, locale)}
                   </span>
                   <span
@@ -228,8 +329,12 @@ function TryDecider() {
                       style={{ width: `${p}%` }}
                     />
                   </span>
-                  <span className="w-10 text-end text-xs text-muted-foreground tabular-nums">
+                  <span className="w-9 text-end text-xs text-muted-foreground tabular-nums">
                     {p}%
+                  </span>
+                  {/* ما رُتّبت به القائمة يُقرأ في السطر نفسه */}
+                  <span className="w-14 text-end text-xs font-semibold tabular-nums">
+                    <bdi>{order === "gap" ? euro(r.need - r.got) : n(r.kids)}</bdi>
                   </span>
                 </li>
               );

@@ -8,12 +8,14 @@ import { Failed } from "@/components/admin/overview/parts";
 import { CrossingProgress } from "@/components/brand/CrossingProgress";
 import { GuardianChildCard } from "@/components/guardian/GuardianChildCard";
 import { Name } from "@/components/kit/Name";
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { Badge } from "@/components/ui/badge";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { formatMoney, fundingPercent, isolate } from "@/lib/format";
 import { getGuardianChildren } from "@/lib/guardian.functions";
 import { readLang, saveLang, type Lang } from "@/lib/i18n";
 import { getGuardianWorkspace } from "@/lib/impact.functions";
+import { jumpTo } from "@/lib/jump-to";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { displayCode } from "@/lib/demo-label";
 
@@ -26,7 +28,14 @@ export function GuardianBoard({
   shell,
   extras,
 }: {
-  shell: (p: { title: string; description: string; children: ReactNode }) => ReactNode;
+  shell: (p: {
+    title: string;
+    description: string;
+    role: string;
+    /** أرقام الرأس: من يرعاهم، وما ينتظر موافقته، وأين وصلوا */
+    figures: BandFigure[] | undefined;
+    children: ReactNode;
+  }) => ReactNode;
   /** ما يُرسم تحت بطاقة الملفّ في الصفحة الحقيقية وحدها (الأثر)؛ يغيب في العرض. */
   extras?: (o: { id: string; display_name: string }) => ReactNode;
 }) {
@@ -51,13 +60,43 @@ export function GuardianBoard({
     setLang(saved === uiLang || saved === "sq" ? saved : uiLang);
   }, [uiLang]);
 
-  const children = kids.data ?? [];
+  // من ينتظر موافقةً أوّلاً: هو وحده ما يُطلب من الوليّ الآن.
+  const children = [...(kids.data ?? [])].sort(
+    (a, b) => Number(b.pending_consents.length > 0) - Number(a.pending_consents.length > 0),
+  );
   const orphans = ws.data?.orphans ?? [];
   const failed = ws.isError || kids.isError || ws.data?.ok === false;
+
+  const known = !kids.isPending && !failed;
+  const toCards = () => jumpTo("guardian-kids");
+  const figure = (label: string, n: number, dot?: string): BandFigure => ({
+    label,
+    value: known ? String(n) : null,
+    waiting: kids.isPending,
+    dot,
+    onClick: known && children.length > 0 ? toCards : undefined,
+  });
+  const figures = [
+    figure(
+      c.figures.waiting,
+      children.reduce((a, k) => a + k.pending_consents.length, 0),
+      "bg-gold",
+    ),
+    figure(c.figures.kids, Math.max(children.length, orphans.length)),
+    figure(c.figures.enrolled, children.filter((k) => k.enrollment).length),
+    figure(
+      c.figures.sessions,
+      children.reduce((a, k) => a + (k.enrollment?.accepted ?? 0), 0),
+      "bg-shore-thrive",
+    ),
+  ];
 
   return shell({
     title: c.title,
     description: c.intro,
+    role: c.role,
+    // بلا ملفٍّ مربوط لا أرقام: الشاشة تقول ما الخطوة التالية.
+    figures: known && children.length === 0 && orphans.length === 0 ? undefined : figures,
     children: (
       <>
         <div className="mb-6 flex justify-end">
@@ -112,22 +151,33 @@ export function GuardianBoard({
         ) : (
           <>
             {children.length > 0 && (
-              <section aria-label={c.childrenH} className="mb-8 space-y-4">
-                {children.map((ch) => (
-                  <GuardianChildCard key={ch.id} child={ch} lang={lang} />
-                ))}
+              <section aria-labelledby="guardian-kids" className="mb-8">
+                <h2 id="guardian-kids" className="scroll-mt-32 text-lg font-bold">
+                  {c.childrenH}
+                </h2>
+                <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
+                  {children.map((ch) => (
+                    <GuardianChildCard key={ch.id} child={ch} lang={lang} />
+                  ))}
+                </div>
               </section>
             )}
             {orphans.length > 0 && (
-              <section aria-label={c.filesH} className="space-y-4">
+              <section
+                aria-labelledby="guardian-files"
+                className={extras ? "space-y-4" : "grid gap-4 lg:grid-cols-2"}
+              >
+                <h2 id="guardian-files" className="col-span-full text-lg font-bold">
+                  {c.filesH}
+                </h2>
                 {orphans.map((o) => {
                   const percent = fundingPercent(o.monthly_need, o.funded_monthly);
                   return (
                     <article key={o.id} className="rounded-2xl border border-border bg-card p-5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-bold">
+                        <h3 className="font-bold">
                           <Name>{o.display_name}</Name>
-                        </h2>
+                        </h3>
                         <Badge variant="secondary">{c.status[o.status] ?? o.status}</Badge>
                         <bdi dir="ltr" className="text-xs tabular-nums text-muted-foreground">
                           {displayCode(o.code, locale)}

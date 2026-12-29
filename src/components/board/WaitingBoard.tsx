@@ -4,12 +4,14 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNo
 import { BOARD_COPY } from "@/components/board/board.copy";
 import { BOARD_LINKS_COPY } from "@/components/board/board-links.copy";
 import { BoardSentence } from "@/components/board/BoardSentence";
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { GIVING_TRACKS, type GivingTrack } from "@/config/giving-tracks";
 import { LENS_APPLIES, LENS_STEPS, RAMP_FROM, RAMP_TO, type Lens } from "@/lib/board/lenses";
 import type { BoardSearch } from "@/lib/board/link-state";
 import { coveredBy, UNIT_OF, type BoardData, type BoardTile } from "@/lib/board/model";
 import { countryName } from "@/lib/countries";
 import { demoOnly } from "@/lib/data-port";
+import { jumpTo } from "@/lib/jump-to";
 import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +27,11 @@ const KIND_TEXT: Record<GivingTrack, string> = {
   monthly: "text-kind-monthly",
   qualification: "text-kind-qualification",
   in_kind: "text-kind-in-kind",
+};
+const KIND_DOT: Record<GivingTrack, string> = {
+  monthly: "bg-kind-monthly",
+  qualification: "bg-kind-qualification",
+  in_kind: "bg-kind-in-kind",
 };
 const KIND_VAR: Record<GivingTrack, string> = {
   monthly: "var(--kind-monthly)",
@@ -84,15 +91,15 @@ function Swatch({
  * يُحمَّل بعدها (`BoardCanvas`). البيانات من `board.model` في منفذ البيانات؛ لا ملفّ تجربة هنا.
  */
 export function WaitingBoard({
-  sample,
+  header,
   tileHref,
   search = {},
   onSearch,
   hallHref,
   mapHref,
 }: {
-  /** the trial's «عيّنة» chip beside the title and each figure */
-  sample?: ReactNode;
+  /** the page's own header, fed the three doors' figures; a figure chooses its door */
+  header: (p: { figures: BandFigure[]; lead: string; note: string }) => ReactNode;
   tileHref: (tile: BoardTile) => string;
   /** the shared state in the link (`link-state`): place, kind, lens, level, open tile */
   search?: BoardSearch;
@@ -182,56 +189,41 @@ export function WaitingBoard({
       : Math.max(320, Math.round(box.vh - 220))
     : Math.round(Math.max(420, Math.min(box.vh * 0.72, 720)));
 
-  const hero = (
-    <section
-      aria-labelledby="board-hero"
-      className="rounded-2xl bg-linear-to-b from-info/10 to-background px-4 pt-6 pb-4 sm:px-6"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id="board-hero" className="text-h2 font-bold">
-          {t.heroTitle}
-        </h2>
-        {sample}
-      </div>
-      {!model ? (
-        <div role="status" className="mt-4 h-16 animate-pulse rounded-xl bg-secondary/60">
-          <span className="sr-only">{failed ? t.failed : t.loading}</span>
-        </div>
-      ) : (
-        <ul className="mt-4 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
-          {shown.map((k) => {
-            const door = model.kinds[k];
-            const Icon = KIND_ICON[k];
-            const unit =
-              k === "qualification" ? t.unitLine.qualification(n(door.tiles)) : t.unitLine[k];
-            return (
-              <li key={k} className="flex min-w-0 items-start gap-3">
-                <Icon aria-hidden="true" className={cn("mt-2 size-6 shrink-0", KIND_TEXT[k])} />
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "font-bold tabular-nums",
-                        choice === "all" ? "text-h1" : "text-display",
-                      )}
-                    >
-                      {n(door.total)}
-                    </span>
-                    {sample}
-                  </p>
-                  <p className="text-small text-muted-foreground">{unit}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {sample && <p className="mt-4 text-small text-muted-foreground">{t.note}</p>}
-    </section>
-  );
+  // ثلاثة أبوابٍ متجاورة بلا مجموع، ثم عدد الدول التي فيها ما ينتظر (اتّحادٌ لا جمع)
+  const waitingIn = model
+    ? new Set(
+        GIVING_TRACKS.flatMap((k) =>
+          model.kinds[k].regions.flatMap((r) => r.countries.map((co) => co.id)),
+        ),
+      ).size
+    : 0;
+  const figures: BandFigure[] = [
+    ...GIVING_TRACKS.map((k): BandFigure => {
+      const door = model?.kinds[k];
+      return {
+        label:
+          k === "qualification"
+            ? t.unitLine.qualification(door ? n(door.tiles) : "…")
+            : t.unitLine[k],
+        value: door ? n(door.total) : null,
+        waiting: !failed,
+        dot: KIND_DOT[k],
+        onClick: () => {
+          setChoice(k);
+          jumpTo("board-kinds");
+        },
+      };
+    }),
+    { label: t.waitingIn, value: model ? n(waitingIn) : null, waiting: !failed },
+  ];
 
   const kindSwitch = (
-    <div role="group" aria-label={t.kindsLabel} className="flex flex-wrap gap-2">
+    <div
+      id="board-kinds"
+      role="group"
+      aria-label={t.kindsLabel}
+      className="flex scroll-mt-4 flex-wrap gap-2"
+    >
       {(["all", ...GIVING_TRACKS] as const).map((k) => {
         const on = k === choice;
         const Icon = k === "all" ? null : KIND_ICON[k];
@@ -415,7 +407,7 @@ export function WaitingBoard({
 
   return (
     <div data-board className="space-y-5">
-      {hero}
+      {header({ figures, lead: t.heroTitle, note: t.note })}
       {sentence}
       {kindSwitch}
       {legend}

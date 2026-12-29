@@ -513,7 +513,9 @@ export const getDonorPledges = createServerFn({ method: "GET" })
     const { data: rows, error } = await rpc(context.supabase).rpc("donor_entity_pledges", {
       _entity: data.entityId,
     });
-    return error ? ([] as DonorPledge[]) : ((rows ?? []) as DonorPledge[]);
+    // قراءةٌ تعطّلت ليست «لا تعهّدات»: تُرمى فتعرض الشاشة إعادة المحاولة.
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as DonorPledge[];
   });
 
 /**

@@ -132,8 +132,9 @@ function Figure({ f }: { f: BandFigure }) {
   const body = (
     <>
       {/* سطر الرقم بارتفاعٍ ثابت: الهيكل والرقم والشرطة في المكان نفسه، فلا يتحرّك ما تحت الرأس حين
-          يصل رقمٌ متأخر. وشارة «محاكاة» في السطر نفسه لا فوقه. */}
-      <span className="flex h-9 items-center justify-between gap-1">
+          يصل رقمٌ متأخر. وشارة «محاكاة» في السطر نفسه
+          لا فوقه، وتنزل تحته في خليّةٍ أضيق من أن تسعهما. */}
+      <span className="flex min-h-9 flex-wrap items-center justify-between gap-1">
         {f.value === null ? (
           f.waiting ? (
             <Skeleton className="bg-ivory/15 h-7 w-14" aria-hidden="true" />
@@ -152,7 +153,12 @@ function Figure({ f }: { f: BandFigure }) {
             {PLAIN_INTEGER.test(f.value) ? (
               <CountUp value={Number(f.value)} fromStart />
             ) : (
-              <bdi dir="ltr">{f.value}</bdi>
+              // نصٌّ لا رقم («29 ديسمبر»): سطرٌ واحد بحجمٍ أصغر على الهاتف، فلا يلتفّ فوق تسميته
+              <bdi
+                className={cn(/\p{L}/u.test(f.value) && "text-body whitespace-nowrap sm:text-h2")}
+              >
+                {f.value}
+              </bdi>
             )}
           </span>
         )}
