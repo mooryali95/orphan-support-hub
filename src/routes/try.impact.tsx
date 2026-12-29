@@ -27,6 +27,7 @@ import {
   tryChild,
   type TryGift,
 } from "@/lib/try-demo";
+import { SectionJump } from "@/components/kit/SectionJump";
 import { loadVisits, useTrialValue, type Visit } from "@/lib/try-role-state";
 import { registerDashboardDemos } from "@/lib/try-dashboard";
 import { tryEvidence } from "@/lib/try-evidence";
@@ -116,6 +117,13 @@ const COPY = defineCopy("routes/try.impact", {
     celebrateText: "بدأ عطاؤك. حين يُقيَّد تحويل دفعتك أو تسليمها يظهر هنا، وهذه صورة أثرك الآن.",
     see: "شاهد أثرك",
     toBoard: "عد إلى لوحة الانتظار",
+    jump: {
+      label: "أقسام الصفحة",
+      children: "هذا الشهر",
+      record: "سجلّ الأثر",
+      picture: "صورة أثرك",
+      fund: "أين ذهب دعمك",
+    },
     title: "أثري",
     payDemo: "الدفع في التجربة محاكاة، فلا يُفتح بابٌ للدفع ولا يُحصَّل شيء.",
     sampleBanner:
@@ -136,6 +144,13 @@ const COPY = defineCopy("routes/try.impact", {
       "Your giving has begun. When the transfer or delivery of your payment is recorded, it shows here. This is your impact today.",
     see: "See your impact",
     toBoard: "Back to the waiting board",
+    jump: {
+      label: "Page sections",
+      children: "This month",
+      record: "Impact record",
+      picture: "Your impact",
+      fund: "Where it went",
+    },
     title: "My impact",
     payDemo: "Payment in the trial is simulated, so no checkout opens and nothing is charged.",
     sampleBanner:
@@ -280,6 +295,19 @@ function TryImpact() {
         <ArrowRight aria-hidden="true" className="size-4 ltr:-scale-x-100" />
         {c.toBoard}
       </a>
+
+      {ready && list.length > 0 && (
+        <SectionJump
+          label={c.jump.label}
+          className="-mx-4 mt-2"
+          items={[
+            { id: "children-now", label: c.jump.children },
+            { id: "impact-record", label: c.jump.record },
+            { id: "my-impact", label: c.jump.picture },
+            { id: "fund-trail", label: c.jump.fund },
+          ]}
+        />
+      )}
 
       {/* one first section: the children, then a card for each other kind the visitor has; then
           one chronological record across the kinds, with its filter above it */}

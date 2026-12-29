@@ -1465,7 +1465,8 @@ html:not([data-hydrated]) * {
 html {
   /* الرأس الملتصق الواحد (SiteHeader يكتب ارتفاعه في --header-h): العنصر المركَّز أو المرساة
      لا يختفيان تحته (WCAG 2.4.11). */
-  scroll-padding-top: calc(var(--header-h, 4rem) + 0.75rem);
+  /* وفهرس الصفحة الملتصق تحته (SectionJump يكتب ارتفاعه في --jump-h) يُضاف إليه. */
+  scroll-padding-top: calc(var(--header-h, 4rem) + var(--jump-h, 0px) + 0.75rem);
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
 }

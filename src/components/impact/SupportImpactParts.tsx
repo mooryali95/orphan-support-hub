@@ -1,8 +1,10 @@
 import { Check, FileText } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
+import { useInView } from "@/lib/motion/use-in-view";
 import type { PledgeCard, SupportScope } from "@/lib/support-impact";
 import { cn } from "@/lib/utils";
 
@@ -138,8 +140,11 @@ export type ChainStep = {
 };
 
 /**
- * سكّة محطّات بخطٍّ رفيع: المنجزة عقدةٌ مملوءة بعلامة وتاريخها تحتها، والحالية باللون الأساسي
- * ونصٍّ عريض، والمستقبلية عقدةٌ مفرّغة وكلمة «مجدول». قائمةٌ مرتّبة تقرؤها القارئات، بلا نسبة.
+ * سكّة محطّات: المنجزة عقدةٌ مملوءة بعلامة وتاريخها تحتها، والحالية باللون الأساسي وهالةٍ
+ * ثابتة ونصٍّ عريض، والمستقبلية عقدةٌ مفرّغة وكلمة «مجدول». قائمةٌ مرتّبة تقرؤها القارئات، بلا نسبة.
+ *
+ * الحركة مرّةً واحدة ولما تحت الطيّة وحده (`step-chain` في motion.css): حين تدخل السكّة الشاشة
+ * يُرسم خطّها محطّةً بعد محطّة. ما كان ظاهراً عند الفتح، ومن طلب تقليل الحركة، يرى الحالة الأخيرة.
  */
 export function StepChain({
   steps,
@@ -151,38 +156,41 @@ export function StepChain({
   /** spoken state words and the future-stage word; omit to keep the bare chain */
   status?: { done: string; notYet: string; scheduled?: string };
 }) {
+  // starts as soon as the rail's first pixel enters: its nodes sit on its top edge
+  const [ref, inView] = useInView<HTMLOListElement>({ margin: "0px" });
   return (
-    <ol aria-label={label} className="flex items-start">
+    <ol ref={ref} aria-label={label} data-inview={inView} className="step-chain flex items-start">
       {steps.map((s, n) => (
         <li
           key={s.label}
           className="relative min-w-0 flex-1"
           aria-current={s.current ? "step" : undefined}
+          style={{ "--n": n } as CSSProperties}
         >
           {n > 0 && (
             <span
               aria-hidden="true"
               className={cn(
-                "absolute end-1/2 top-3 -z-0 h-px w-full transition-colors duration-[var(--dur-3)] motion-reduce:transition-none",
-                s.done ? "bg-primary" : "bg-border",
+                "step-rail absolute end-1/2 top-3.5 -z-0 h-0.5 w-full -translate-y-1/2 rounded-full transition-colors duration-[var(--dur-3)] motion-reduce:transition-none",
+                s.done ? "bg-primary" : s.current ? "bg-primary/35" : "bg-border",
               )}
             />
           )}
           <span
             aria-hidden="true"
             className={cn(
-              "relative z-10 mx-auto grid size-6 place-items-center rounded-full transition-colors duration-[var(--dur-3)] motion-reduce:transition-none",
+              "step-node relative z-10 mx-auto grid size-7 place-items-center rounded-full transition-colors duration-[var(--dur-3)] motion-reduce:transition-none",
               s.done
                 ? "bg-primary text-primary-foreground"
                 : s.current
-                  ? "border-2 border-primary bg-card"
+                  ? "border-2 border-primary bg-card ring-4 ring-primary/15"
                   : "border border-border bg-card",
             )}
           >
             {s.done ? (
-              <Check className="size-3.5" />
+              <Check className="size-4" strokeWidth={2.5} />
             ) : (
-              s.current && <span className="size-1.5 rounded-full bg-primary" />
+              s.current && <span className="size-2 rounded-full bg-primary" />
             )}
           </span>
           <span

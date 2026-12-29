@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Check,
   CircleAlert,
+  CircleCheck,
   FileText,
   GraduationCap,
   HeartHandshake,
@@ -28,6 +29,7 @@ import { ConstellationSlot } from "@/components/impact/ConstellationSlot";
 import { NearView } from "@/components/NearView";
 import { freshStarIds } from "@/lib/impact-constellation";
 import { KindSwitch } from "@/components/impact/KindSwitch";
+import { MonthStrip } from "@/components/impact/MonthStrip";
 import { StepChain, type ChainStep } from "@/components/impact/SupportImpactParts";
 import { captionOf } from "@/lib/child-updates";
 import { listChildUpdates } from "@/lib/child-updates.functions";
@@ -38,6 +40,7 @@ import { formatDate, formatMoney, fundingPercent, moneyMonth, riyadhToday } from
 import {
   evidenceFromLedger,
   monthNow,
+  stripMonths,
   sortEvidence,
   type EvidenceMonth,
 } from "@/lib/impact-evidence";
@@ -88,6 +91,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     steps: ["دُفع", "حُوِّل", "وصل"],
     scheduled: "ليس بعد",
     stepsLabel: "مراحل الشهر",
+    strip: (delivered: number, total: number) => `وصل بمستند: ${delivered} من ${total}`,
     more: pluralOf(
       {
         one: "وبقية أطفالك: طفلٌ آخر",
@@ -182,6 +186,8 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     steps: ["Paid", "Sent", "Delivered"],
     scheduled: "Not yet",
     stepsLabel: "Stages of the month",
+    strip: (delivered: number, total: number) =>
+      `Delivered with a document: ${delivered} of ${total}`,
     more: pluralOf({
       one: "And the rest of your children: one more",
       other: "And the rest of your children: {0} more",
@@ -489,6 +495,13 @@ export function MyChildrenNow({
         ? c.transferred(month(mine.month))
         : (mine.told === false ? c.paidOnly : c.paid)(month(mine.month));
   }
+  /** the month's line says it arrived: active, nothing odd, and the record has its delivery */
+  function arrived(s: MySponsorship): boolean {
+    if (s.status !== "active" || pausedOpenly(s) || endingOn(s)) return false;
+    const mine = monthNow(rows, s.id);
+    return !!mine && !mine.refunded && !mine.issue && mine.reached === 3;
+  }
+  const yearOf = (s: MySponsorship) => stripMonths(rows, s.id);
   function stepsOf(s: MySponsorship): ChainStep[] {
     const mine = monthNow(rows, s.id);
     const reached = mine && !mine.issue ? mine.reached : 0;
@@ -597,13 +610,28 @@ export function MyChildrenNow({
                   {loading && s.status === "active" ? (
                     <Skeleton className="h-10 w-full" />
                   ) : (
-                    <span className="block rounded-xl bg-secondary/60 px-3 py-2 text-small text-pretty empty:hidden">
+                    <span
+                      data-month-state={arrived(s) ? "delivered" : undefined}
+                      className={cn(
+                        "flex items-start gap-2 rounded-xl px-3 py-2 text-small text-pretty empty:hidden",
+                        arrived(s) ? "bg-shore-thrive/10 font-semibold" : "bg-secondary/60",
+                      )}
+                    >
                       {pausedOpenly(s) ? (
                         <Suspense fallback={null}>
                           <ChargeStopLine sponsorshipId={s.id} />
                         </Suspense>
                       ) : (
-                        sentence(s)
+                        <>
+                          {arrived(s) && (
+                            <CircleCheck
+                              className="mt-0.5 size-4 shrink-0 text-shore-thrive"
+                              strokeWidth={2}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="min-w-0">{sentence(s)}</span>
+                        </>
                       )}
                     </span>
                   )}
@@ -612,6 +640,15 @@ export function MyChildrenNow({
                       label={c.stepsLabel}
                       steps={stepsOf(s)}
                       status={{ done: c.done, notYet: c.notYet, scheduled: c.scheduled }}
+                    />
+                  )}
+                  {!loading && s.status === "active" && toldOf(s.id) && yearOf(s).length > 1 && (
+                    <MonthStrip
+                      months={yearOf(s)}
+                      label={c.strip(
+                        yearOf(s).filter((m) => m.reached === 3 && !m.issue).length,
+                        yearOf(s).length,
+                      )}
                     />
                   )}
                   <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 text-small font-semibold text-primary">
