@@ -291,192 +291,207 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         </Suspense>
       )}
 
-      {/* 1. الرأس */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <figure className="shrink-0">
-          <MuralImage
-            photoUrl={null}
-            displayName={l.orphan.display_name}
-            register={registerFor("", percent)}
-            className="size-20 rounded-2xl bg-secondary"
-          />
-          <figcaption className="mt-1 max-w-40 text-xs leading-5 text-muted-foreground sm:max-w-24">
-            {c.noPhoto}
-          </figcaption>
-          {!demo && (
-            <a
-              className="mt-1 inline-block text-caption font-semibold text-primary underline"
-              href={`/children/${l.orphan.id}/profile`}
-            >
-              {c.fullProfile}
-            </a>
-          )}
-        </figure>
-        <div className="min-w-0 flex-1">
-          <FileArrival
-            as={Title}
-            sample={demo}
-            heading={<Name>{l.orphan.display_name}</Name>}
-            seal={(draw) => <VerificationBadge orphanId={l.orphan.id} draw={draw} />}
-          >
-            {!ends && (
-              <Badge variant={sp.status === "active" ? "default" : "secondary"}>
-                {statusLabel(sp.status)}
-              </Badge>
-            )}
-          </FileArrival>
-          <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-            {!ends && <>{sp.type === "monthly" ? c.monthly(money) : c.once(money)} · </>}
-            {isDemoCode(l.orphan.code) ? (
-              <DemoCode code={l.orphan.code} />
-            ) : (
-              <bdi>{c.file(l.orphan.code)}</bdi>
-            )}
-            {sp.started_at && <> · {c.since(formatDate(sp.started_at, locale))}</>}
-          </p>
-          <GiftDedication source="sponsorship" id={sponsorshipId} className="mt-1" />
-        </div>
-        {/* the one action a sponsor comes back for sits beside the status, not after the timeline */}
-        {s && (
-          <div className="shrink-0 sm:self-start">
-            <ManageSponsorshipLink s={s} />
-          </div>
-        )}
-      </header>
-
-      {/* النهاية بخروج الطفل تُقال أوّلاً، قبل أي كلامٍ عن دفعةٍ أو تقرير */}
-      {!demo && s?.end_reason === "child_exit" && <ChildExitNote s={s} />}
-
-      {/* ملفّ الكفالة يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ */}
-      <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
-        <a href="#child-updates" className={tile}>
-          <span className="text-xs text-muted-foreground">{c.leadMoment}</span>
-          <span className="font-semibold">
-            {lead.moment ? (
-              <>
-                <bdi>{c.leadMomentOf(lead.moment.period)}</bdi>
-                {lead.moment.published_at && (
-                  <span className="block text-xs font-normal text-muted-foreground tabular-nums">
-                    {formatDate(lead.moment.published_at, locale)}
-                  </span>
+      {/* wide screens: the child, this month and the short facts stay in view on one side while
+          the journey and the updates scroll beside them; smaller screens keep one column */}
+      <div
+        data-child-columns
+        className="space-y-8 lg:grid lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0"
+      >
+        <div className="space-y-4 lg:sticky lg:top-[calc(var(--header-h,0px)+1.5rem)] ">
+          {/* 1. الرأس */}
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-center lg:flex-col lg:items-stretch">
+            <figure className="shrink-0">
+              <MuralImage
+                photoUrl={null}
+                displayName={l.orphan.display_name}
+                register={registerFor("", percent)}
+                className="size-20 rounded-2xl bg-secondary"
+              />
+              <figcaption className="mt-1 max-w-40 text-xs leading-5 text-muted-foreground sm:max-w-24">
+                {c.noPhoto}
+              </figcaption>
+              {!demo && (
+                <a
+                  className="mt-1 inline-block text-caption font-semibold text-primary underline"
+                  href={`/children/${l.orphan.id}/profile`}
+                >
+                  {c.fullProfile}
+                </a>
+              )}
+            </figure>
+            <div className="min-w-0 flex-1">
+              <FileArrival
+                as={Title}
+                sample={demo}
+                heading={<Name>{l.orphan.display_name}</Name>}
+                seal={(draw) => <VerificationBadge orphanId={l.orphan.id} draw={draw} />}
+              >
+                {!ends && (
+                  <Badge variant={sp.status === "active" ? "default" : "secondary"}>
+                    {statusLabel(sp.status)}
+                  </Badge>
                 )}
-              </>
-            ) : (
-              <span className="font-normal text-muted-foreground">{c.leadMomentNone}</span>
+              </FileArrival>
+              <p className="mt-2 text-sm text-muted-foreground tabular-nums">
+                {!ends && <>{sp.type === "monthly" ? c.monthly(money) : c.once(money)} · </>}
+                {isDemoCode(l.orphan.code) ? (
+                  <DemoCode code={l.orphan.code} />
+                ) : (
+                  <bdi>{c.file(l.orphan.code)}</bdi>
+                )}
+                {sp.started_at && <> · {c.since(formatDate(sp.started_at, locale))}</>}
+              </p>
+              <GiftDedication source="sponsorship" id={sponsorshipId} className="mt-1" />
+            </div>
+            {/* the one action a sponsor comes back for sits beside the status, not after the timeline */}
+            {s && (
+              <div className="shrink-0 sm:self-start lg:self-stretch">
+                <ManageSponsorshipLink s={s} />
+              </div>
             )}
-          </span>
-        </a>
-        <p className={tile}>
-          <span className="text-xs text-muted-foreground">{c.leadNext}</span>
-          <span className="font-semibold tabular-nums">
-            {lead.next
-              ? c.next(money, formatDate(lead.next, locale))
-              : s && (ends || s.paused_until)
-                ? words(s)
-                : c.leadNextNone}
-          </span>
-        </p>
-        <Link
-          className={tile}
-          {...(demo
-            ? { to: trialRoute(`/try/statements/${statementYear}`) }
-            : { to: "/statements/$year", params: { year: String(statementYear) } })}
-        >
-          <span className="text-xs text-muted-foreground">{c.leadStatementHint}</span>
-          <span className="inline-flex items-center gap-1.5 font-semibold">
-            <FileText className="size-4" aria-hidden="true" />
-            {c.leadStatement(statementYear)}
-          </span>
-        </Link>
-      </nav>
+          </header>
 
-      {verification?.level === "under_review" && (
-        <p
-          role="status"
-          className="flex items-start gap-2 rounded-2xl border border-border bg-card p-4 text-sm leading-7"
-        >
-          <Clock className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          {c.underReview}
-        </p>
-      )}
+          {/* النهاية بخروج الطفل تُقال أوّلاً، قبل أي كلامٍ عن دفعةٍ أو تقرير */}
+          {!demo && s?.end_reason === "child_exit" && <ChildExitNote s={s} />}
 
-      <div className={cn("grid gap-3", told && "sm:grid-cols-2")}>
-        {told && (
-          <p className="rounded-2xl bg-card p-4 text-sm leading-7 font-semibold tabular-nums shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-            {share.paid === 0
-              ? c.evidenceNone
-              : share.all
-                ? c.evidenceAll(share.paid)
-                : c.evidence(share.delivered, share.paid)}
-          </p>
-        )}
-        <p className="rounded-2xl bg-card p-4 text-sm leading-7 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-          <span className="block text-xs text-muted-foreground">{c.messageLabel}</span>
-          <span
-            className={cn(
-              "mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
-              sp.message_status === "approved" && "bg-primary/10 text-primary",
-              sp.message_status === "pending" && "bg-bridge/10 text-bridge-ink",
-              (sp.message_status === "rejected" || sp.message_status === "none") &&
-                "bg-secondary text-foreground",
+          {/* this month's answer comes first, before the short facts */}
+          {moment && <MomentCard moment={moment} sample={demo} />}
+        </div>
+
+        <div className="min-w-0 space-y-8">
+          <div className="space-y-4">
+            {/* ملفّ الكفالة يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ */}
+            <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
+              <a href="#child-updates" className={tile}>
+                <span className="text-xs text-muted-foreground">{c.leadMoment}</span>
+                <span className="font-semibold">
+                  {lead.moment ? (
+                    <>
+                      <bdi>{c.leadMomentOf(lead.moment.period)}</bdi>
+                      {lead.moment.published_at && (
+                        <span className="block text-xs font-normal text-muted-foreground tabular-nums">
+                          {formatDate(lead.moment.published_at, locale)}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="font-normal text-muted-foreground">{c.leadMomentNone}</span>
+                  )}
+                </span>
+              </a>
+              <p className={tile}>
+                <span className="text-xs text-muted-foreground">{c.leadNext}</span>
+                <span className="font-semibold tabular-nums">
+                  {lead.next
+                    ? c.next(money, formatDate(lead.next, locale))
+                    : s && (ends || s.paused_until)
+                      ? words(s)
+                      : c.leadNextNone}
+                </span>
+              </p>
+              <Link
+                className={tile}
+                {...(demo
+                  ? { to: trialRoute(`/try/statements/${statementYear}`) }
+                  : { to: "/statements/$year", params: { year: String(statementYear) } })}
+              >
+                <span className="text-xs text-muted-foreground">{c.leadStatementHint}</span>
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <FileText className="size-4" aria-hidden="true" />
+                  {c.leadStatement(statementYear)}
+                </span>
+              </Link>
+            </nav>
+
+            {verification?.level === "under_review" && (
+              <p
+                role="status"
+                className="flex items-start gap-2 rounded-2xl border border-border bg-card p-4 text-sm leading-7"
+              >
+                <Clock className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                {c.underReview}
+              </p>
             )}
-          >
-            {c.message[sp.message_status]}
-          </span>
-        </p>
-      </div>
 
-      {moment && <MomentCard moment={moment} sample={demo} />}
+            <div className={cn("grid gap-3", told && "sm:grid-cols-2")}>
+              {told && (
+                <p className="rounded-2xl bg-card p-4 text-sm leading-7 font-semibold tabular-nums shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
+                  {share.paid === 0
+                    ? c.evidenceNone
+                    : share.all
+                      ? c.evidenceAll(share.paid)
+                      : c.evidence(share.delivered, share.paid)}
+                </p>
+              )}
+              <p className="rounded-2xl bg-card p-4 text-sm leading-7 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
+                <span className="block text-xs text-muted-foreground">{c.messageLabel}</span>
+                <span
+                  className={cn(
+                    "mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                    sp.message_status === "approved" && "bg-primary/10 text-primary",
+                    sp.message_status === "pending" && "bg-bridge/10 text-bridge-ink",
+                    (sp.message_status === "rejected" || sp.message_status === "none") &&
+                      "bg-secondary text-foreground",
+                  )}
+                >
+                  {c.message[sp.message_status]}
+                </span>
+              </p>
+            </div>
+          </div>
+          {s?.status === "pending_payment" && !demo && (
+            <Suspense fallback={null}>
+              <LazyPayRoutePanel
+                audience="account"
+                amount={Number(s.amount) || 0}
+                currency={s.currency}
+                recurring={s.type === "monthly"}
+                onMethod={setPayChoice}
+                onState={setPayPanel}
+              />
+            </Suspense>
+          )}
 
-      {s?.status === "pending_payment" && !demo && (
-        <Suspense fallback={null}>
-          <LazyPayRoutePanel
-            audience="account"
-            amount={Number(s.amount) || 0}
-            currency={s.currency}
-            recurring={s.type === "monthly"}
-            onMethod={setPayChoice}
-            onState={setPayPanel}
+          {/* 2. خطّ الرحلة الموحّد */}
+          <SponsorshipJourney
+            ledger={l}
+            reports={reports}
+            learned={learnedByMonth(qualification)}
+            onPay={sp.status === "pending_payment" ? onPay : undefined}
+            paying={paying || (s?.status === "pending_payment" && !demo && !payPanel.loaded)}
+            pastDueMonth={pastDueMonth}
           />
-        </Suspense>
-      )}
 
-      {/* 2. خطّ الرحلة الموحّد */}
-      <SponsorshipJourney
-        ledger={l}
-        reports={reports}
-        learned={learnedByMonth(qualification)}
-        onPay={sp.status === "pending_payment" ? onPay : undefined}
-        paying={paying || (s?.status === "pending_payment" && !demo && !payPanel.loaded)}
-        pastDueMonth={pastDueMonth}
-      />
+          {/* تحديثات الطفل المعتمدة: صورٌ ومقاطع وملاحظات، شهراً شهراً */}
+          <div id="child-updates" className="scroll-mt-24">
+            <ChildUpdates orphanId={l.orphan.id} />
+          </div>
 
-      {/* تحديثات الطفل المعتمدة: صورٌ ومقاطع وملاحظات، شهراً شهراً */}
-      <div id="child-updates" className="scroll-mt-24">
-        <ChildUpdates orphanId={l.orphan.id} />
+          {/* 3. محطّات التأهيل */}
+          <QualificationJourney q={qualification} />
+
+          {/* شرح الشارة بلغةٍ واضحة — في المنصّة وحدها: العيّنة لا تحمل شارةً تُشرح */}
+          {!demo && (
+            <details className="group rounded-2xl bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
+                <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
+                {c.trustTitle}
+              </summary>
+              <ul className="mt-2 space-y-1.5 text-sm leading-7 text-muted-foreground">
+                <li>{c.trust.two_sources}</li>
+                <li>{c.trust.primary_source}</li>
+                <li>{c.trust.under_review}</li>
+              </ul>
+              <p className="mt-2 text-xs text-muted-foreground">{c.trustNote}</p>
+            </details>
+          )}
+
+          {/* 4. الملف بأعمدته المأذونة (في المنصّة وحدها: لا ملفّ حقيقيّ في التجربة) */}
+          {!demo && (
+            <OrphanProfilePanel orphanId={l.orphan.id} orphanName={l.orphan.display_name} />
+          )}
+        </div>
       </div>
-
-      {/* 3. محطّات التأهيل */}
-      <QualificationJourney q={qualification} />
-
-      {/* شرح الشارة بلغةٍ واضحة — في المنصّة وحدها: العيّنة لا تحمل شارةً تُشرح */}
-      {!demo && (
-        <details className="group rounded-2xl bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
-            <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-            {c.trustTitle}
-          </summary>
-          <ul className="mt-2 space-y-1.5 text-sm leading-7 text-muted-foreground">
-            <li>{c.trust.two_sources}</li>
-            <li>{c.trust.primary_source}</li>
-            <li>{c.trust.under_review}</li>
-          </ul>
-          <p className="mt-2 text-xs text-muted-foreground">{c.trustNote}</p>
-        </details>
-      )}
-
-      {/* 4. الملف بأعمدته المأذونة (في المنصّة وحدها: لا ملفّ حقيقيّ في التجربة) */}
-      {!demo && <OrphanProfilePanel orphanId={l.orphan.id} orphanName={l.orphan.display_name} />}
 
       {/* 5. روابط */}
       <nav aria-label={c.actionsNav} className="flex flex-wrap gap-2 border-t border-border pt-6">

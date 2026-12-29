@@ -19,10 +19,17 @@ export function formatCount(value: number, locale: string): string {
  * الصفحة لا يُعدّ. العرض محجوزٌ بالـch من القيمة النهائية فلا يزيح ما حوله، والإطار
  * المتحرّك مخفيٌّ عن قارئ الشاشة الذي يقرأ القيمة النهائية وحدها.
  */
-export function CountUp({ value }: { value: number }) {
+export function CountUp({
+  value,
+  fromStart = false,
+}: {
+  value: number;
+  /** count once on load too: for a page's headline figures, which fade in as they count */
+  fromStart?: boolean;
+}) {
   const locale = useLocale();
   const [ref, inView] = useInView<HTMLSpanElement>();
-  const shown = useCountUp(value, { run: inView });
+  const shown = useCountUp(value, { run: inView, fromStart });
   const final = formatCount(value, locale);
   // at rest the number is one text, read once; only a running frame hides behind a final copy
   const moving = shown !== value;

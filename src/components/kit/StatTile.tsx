@@ -29,6 +29,7 @@ export function StatTile({
   hint,
   tone = "primary",
   loading = false,
+  countOnLoad = false,
   className,
 }: {
   label: string;
@@ -36,6 +37,8 @@ export function StatTile({
   hint?: string;
   tone?: StatTone;
   loading?: boolean;
+  /** a headline figure counts once when the page opens, not only when scrolled into view */
+  countOnLoad?: boolean;
   className?: string;
 }) {
   return (
@@ -44,7 +47,11 @@ export function StatTile({
         <Skeleton className="h-9 w-20" aria-hidden="true" />
       ) : (
         <p className={cn("text-h1 font-bold tabular-nums", TONE[tone])}>
-          {PLAIN_INTEGER.test(value) ? <CountUp value={Number(value)} /> : value}
+          {PLAIN_INTEGER.test(value) ? (
+            <CountUp value={Number(value)} fromStart={countOnLoad} />
+          ) : (
+            value
+          )}
         </p>
       )}
       <p className="mt-1 text-small text-muted-foreground">{label}</p>
