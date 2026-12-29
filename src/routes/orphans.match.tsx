@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { pageTitle } from "@/config/brand";
-import { parseMatchSearch } from "@/lib/child-match";
+import { parseMatchSearch } from "@/lib/child-match-search";
 
 /**
  * «ثلاثة أسئلة ترشّح طفلاً»: البلد، فالعمر، فنوع الدعم، ثم بطاقة طفلٍ واحد من الدليل العامّ.
