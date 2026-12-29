@@ -283,7 +283,7 @@ const OrphansMatchRoute = OrphansMatchRouteImport.update({
   id: '/orphans/match',
   path: '/orphans/match',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any).lazy(() => import('./routes/orphans.match.lazy').then((d) => d.Route))
 const SupportThanksRoute = SupportThanksRouteImport.update({
   id: '/support_/thanks',
   path: '/support/thanks',
