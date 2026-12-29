@@ -53,3 +53,38 @@
     gap: 2.5rem;
   }
 }
+
+/* ── دعوة القاعة: لقطةٌ ثابتة من القاعة داخل اللوحة النبيذية (لا المشهد نفسه). شريطٌ فوق النصّ على
+   الشاشات الصغيرة، ونافذةٌ مقوّسة في جهة نهاية القراءة على الواسعة والنصّ يترك لها مكانها. الصورة
+   زينةٌ من هنا لا من المكوّن، فلا يزيد بها وزن الحزمة المشتركة. ── */
+.hall-invite::before {
+  content: "";
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 2rem;
+  border-radius: 1rem;
+  background: url("../../assets/hall/hall-glimpse-wide.webp") center / cover no-repeat;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--gold) 55%, transparent);
+}
+@media (min-width: 64rem) {
+  .hall-invite::before {
+    position: absolute;
+    inset-block: 2rem;
+    inset-inline-end: 2.5rem;
+    width: 18rem;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 9rem 9rem 1.5rem 1.5rem;
+    background-image: url("../../assets/hall/hall-glimpse-tall.webp");
+    background-position: 50% 66%;
+  }
+  .hall-invite > .max-w-2xl {
+    max-width: min(42rem, 100% - 21rem);
+  }
+}
+@media (forced-colors: active) {
+  .hall-invite::before {
+    display: none;
+  }
+}

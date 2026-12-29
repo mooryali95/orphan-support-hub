@@ -1106,7 +1106,7 @@ function HomePage() {
           </details>
         </section>
 
-        {/* ── دعوة القاعة: لوحةٌ بالألوان وحدها (لا مشهد ولا صورة)؛ القاعة تُحمَّل عند الدخول ── */}
+        {/* ── دعوة القاعة: لوحةٌ بالألوان ولقطةٌ ثابتة من القاعة ترسمها home.css (لا المشهد نفسه)؛ القاعة تُحمَّل عند الدخول ── */}
         <section aria-labelledby="hall-invite" className="border-t border-border/70">
           <div className="mx-auto max-w-6xl px-4 py-14">
             <div className="hall-invite relative overflow-hidden rounded-[2rem] bg-primary px-6 py-12 text-primary-foreground shadow-soft sm:px-12">
