@@ -276,7 +276,7 @@ export function ChildMatcher({ search }: { search: MatchSearch }) {
     <>
       <section data-tone="deep" className="relative overflow-hidden bg-wine">
         <div aria-hidden="true" className="hero-deep-wash pointer-events-none absolute inset-0" />
-        <div className="hero-deep-ink relative mx-auto max-w-3xl px-4 pt-8 pb-20 md:pt-12 md:pb-24">
+        <div className="hero-deep-ink relative mx-auto max-w-3xl px-4 pt-8 pb-20 md:pt-12">
           <p className="eyebrow mo-rise">{c.eyebrow}</p>
           <h1
             className="mo-rise mt-3 text-h1 font-bold text-balance"
@@ -299,12 +299,18 @@ export function ChildMatcher({ search }: { search: MatchSearch }) {
             <ol className="relative grid grid-cols-3" data-match-rail>
               <span
                 aria-hidden="true"
-                className="absolute inset-x-[16.66%] top-[1.125rem] h-px bg-border"
+                className="absolute h-px bg-border"
+                style={{ insetInline: "16.66%", top: "1.125rem" }}
               />
               <span
                 aria-hidden="true"
-                className="absolute start-[16.66%] top-[1.0625rem] h-0.5 rounded-full bg-gold transition-[inline-size] duration-700 ease-[var(--ease-calm)] motion-reduce:transition-none"
-                style={{ inlineSize: `${Math.min(done, 2) * 33.33}%` }}
+                className="absolute h-0.5 rounded-full bg-gold transition-[width] duration-700 motion-reduce:transition-none"
+                style={{
+                  insetInlineStart: "16.66%",
+                  top: "1.0625rem",
+                  inlineSize: `${Math.min(done, 2) * 33.33}%`,
+                  transitionTimingFunction: "var(--ease-calm)",
+                }}
               />
               {c.steps.map((label, i) => {
                 const isDone = i < done;
@@ -318,7 +324,7 @@ export function ChildMatcher({ search }: { search: MatchSearch }) {
                         isDone
                           ? "border-gold bg-gold text-wine-ink"
                           : current
-                            ? "border-ivory bg-ivory text-wine-ink"
+                            ? "border-transparent bg-ivory text-wine-ink"
                             : "border-border bg-wine text-muted-foreground",
                       )}
                     >
@@ -341,7 +347,7 @@ export function ChildMatcher({ search }: { search: MatchSearch }) {
                         to={ROUTE}
                         search={to}
                         resetScroll={false}
-                        className="flex min-h-11 flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ivory"
+                        className="flex min-h-11 flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-gold"
                       >
                         {body}
                       </Link>
@@ -361,7 +367,7 @@ export function ChildMatcher({ search }: { search: MatchSearch }) {
         </div>
       </section>
 
-      <div className="relative mx-auto -mt-12 max-w-3xl px-4 pb-16 md:-mt-14">
+      <div className="relative mx-auto max-w-3xl px-4 pb-16" style={{ marginBlockStart: "-3rem" }}>
         {step === "result" ? (
           <Result
             key={`r-${search.n ?? 0}`}
@@ -559,7 +565,7 @@ function Option({
         search={search}
         resetScroll={false}
         className={cn(
-          "group flex h-full min-h-14 items-center gap-3 rounded-2xl border px-4 py-3 text-start outline-none transition-[border-color,background-color,box-shadow,scale] duration-200 hover:border-primary/60 hover:shadow-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97] motion-reduce:transition-none",
+          "group flex h-full min-h-14 items-center gap-3 rounded-2xl border px-4 py-3 text-start outline-none transition-[color,background-color,box-shadow,translate,scale] duration-200 hover:border-primary/60 hover:shadow-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97] motion-reduce:transition-none",
           quiet ? "border-dashed border-border bg-secondary/40" : "border-border bg-background",
         )}
       >
@@ -573,7 +579,7 @@ function Option({
           )}
         </span>
         <ArrowLeft
-          className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-x-1 group-hover:text-primary motion-reduce:transition-none ltr:-scale-x-100 ltr:group-hover:translate-x-1"
+          className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-x-1 group-hover:text-foreground motion-reduce:transition-none ltr:-scale-x-100 ltr:group-hover:translate-x-1"
           aria-hidden="true"
         />
       </Link>

@@ -39,7 +39,7 @@ export function MatchInvite({
     <section
       aria-labelledby="match-invite"
       data-match-invite
-      className={cn(!compact && "mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-16 md:pb-12", className)}
+      className={cn(!compact && "mx-auto max-w-6xl px-4 pt-12 pb-10 md:pt-14 md:pb-10", className)}
     >
       <div
         ref={ref}
@@ -70,7 +70,14 @@ export function MatchInvite({
         </div>
         {/* المحطّات الثلاث على خطٍّ واحد: ما سيُسأل عنه، قبل أن يُسأل */}
         <ol className="relative grid grid-cols-3" aria-hidden="true">
-          <span className="absolute inset-x-[16.66%] top-6 h-px bg-gold-line" />
+          <span
+            className="absolute h-px"
+            style={{
+              insetInline: "16.66%",
+              top: "1.5rem",
+              background: "var(--color-gold-line)",
+            }}
+          />
           {c.steps.map((s, i) => (
             <li
               key={s}
