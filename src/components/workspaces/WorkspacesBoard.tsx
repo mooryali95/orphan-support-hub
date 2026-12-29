@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import {
   Building2,
+  Calculator,
   ChevronLeft,
   ClipboardCheck,
   HandHeart,
@@ -10,6 +11,7 @@ import {
   Languages,
   Loader2,
   MapPinned,
+  ShieldAlert,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -68,6 +70,10 @@ export const WORKSPACES_COPY = defineCopy("components/workspaces/WorkspacesBoard
     orgNewAction: "ابدأ التسجيل",
     country: "بيانات الدولة",
     countryText: "صحة بيانات دولتك والرفع والتنبيهات والتعارضات، بحسب دورك في فريقها.",
+    protection: "بلاغات الحماية",
+    protectionText: "البلاغات التي تنتظرك، ومتابعتها حتى تُغلق.",
+    accountant: "حسابات الكفالات",
+    accountantText: "مطابقة المدفوعات، وتجهيز التحويل، وتسجيل الاسترداد.",
     supervisor: "الإشراف",
     supervisorText: "المستفيدون المُسنَدون إليك ومراحلهم.",
     translate: (lang: string) => `مراجعة الترجمة: ${lang}`,
@@ -131,6 +137,10 @@ export const WORKSPACES_COPY = defineCopy("components/workspaces/WorkspacesBoard
     country: "Country data",
     countryText:
       "Your country's data health, uploads, alerts and conflicts, according to your role in its team.",
+    protection: "Safeguarding reports",
+    protectionText: "The reports waiting for you, followed until they are closed.",
+    accountant: "Sponsorship accounts",
+    accountantText: "Match payments, prepare transfers and record refunds.",
     supervisor: "Supervision",
     supervisorText: "The beneficiaries assigned to you and their stages.",
     translate: (lang: string) => `Translation review: ${lang}`,
@@ -167,7 +177,15 @@ export const WORKSPACES_COPY = defineCopy("components/workspaces/WorkspacesBoard
 });
 
 type Chip = "active" | "pending" | "returned" | "new";
-type PortalKey = "dashboard" | "guardian" | "org" | "country" | "supervisor" | "admin";
+type PortalKey =
+  | "dashboard"
+  | "guardian"
+  | "org"
+  | "country"
+  | "supervisor"
+  | "admin"
+  | "protection"
+  | "accountant";
 
 /** Where each door leads. The trial passes its own paths; the real page keeps the defaults. */
 export type WorkspaceLinks = Partial<Record<PortalKey, string>> & {
@@ -183,6 +201,8 @@ const REAL: Record<PortalKey, string> = {
   country: "/country-data",
   supervisor: "/supervisor",
   admin: "/admin",
+  protection: "/protection",
+  accountant: "/accountant",
 };
 
 /**
@@ -213,6 +233,7 @@ export function useWorkspaceFigures(): BandFigure[] {
     Number(countryTeam) +
     Number(Boolean(ws.supervisor)) +
     Number(ws.admin) +
+    Number(Boolean(ws.duty)) +
     (ws.translator_locales ?? []).length +
     bodies;
   const rest: BandFigure[] = [
@@ -277,6 +298,7 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
     !countryTeam &&
     !ws.supervisor &&
     !ws.admin &&
+    !ws.duty &&
     (ws.translator_locales ?? []).length === 0 &&
     ws.offices.length === 0;
 
@@ -316,33 +338,35 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
             />
           )}
           {/* أيّ حسابٍ يُسجّل جهته من هنا (UX-03): الطلب يُنشئها «بانتظار الاعتماد»،
-              ولا تُرفع ملفات أطفالٍ قبل أن تعتمدها الإدارة. */}
-          <RoleCard
-            tone="gold"
-            waiting={ws.waiting?.["org"]}
-            icon={<Building2 />}
-            title={ws.care_org ? c.org : c.orgNew}
-            text={
-              orgChip === "new"
-                ? c.orgNewText
-                : orgChip === "pending"
-                  ? c.orgPending
-                  : orgChip === "returned"
-                    ? c.orgReturned
-                    : c.orgText
-            }
-            chip={orgChip}
-            action={
-              orgChip === "new"
-                ? c.orgNewAction
-                : orgChip === "pending"
-                  ? c.orgPendingAction
-                  : orgChip === "returned"
-                    ? c.orgReturnedAction
-                    : c.open
-            }
-            to={to("org")}
-          />
+              ولا تُرفع ملفات أطفالٍ قبل أن تعتمدها الإدارة. ومن له دورٌ مستقلّ لا يُدعى إليها: التسجيل يوقف دوره. */}
+          {(ws.care_org || !ws.duty) && (
+            <RoleCard
+              tone="gold"
+              waiting={ws.waiting?.["org"]}
+              icon={<Building2 />}
+              title={ws.care_org ? c.org : c.orgNew}
+              text={
+                orgChip === "new"
+                  ? c.orgNewText
+                  : orgChip === "pending"
+                    ? c.orgPending
+                    : orgChip === "returned"
+                      ? c.orgReturned
+                      : c.orgText
+              }
+              chip={orgChip}
+              action={
+                orgChip === "new"
+                  ? c.orgNewAction
+                  : orgChip === "pending"
+                    ? c.orgPendingAction
+                    : orgChip === "returned"
+                      ? c.orgReturnedAction
+                      : c.open
+              }
+              to={to("org")}
+            />
+          )}
           {countryTeam && (
             <RoleCard
               tone="info"
@@ -380,6 +404,18 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
               to={links.translate?.(l.code) ?? `/translate/${l.code}`}
             />
           ))}
+          {ws.duty && (
+            <RoleCard
+              tone="deep"
+              waiting={ws.waiting?.[ws.duty]}
+              icon={ws.duty === "protection" ? <ShieldAlert /> : <Calculator />}
+              title={c[ws.duty]}
+              text={ws.duty === "protection" ? c.protectionText : c.accountantText}
+              chip="active"
+              action={c.open}
+              to={to(ws.duty)}
+            />
+          )}
           {ws.admin && (
             <RoleCard
               tone="deep"

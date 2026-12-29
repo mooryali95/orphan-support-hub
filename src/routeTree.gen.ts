@@ -29,11 +29,13 @@ import { Route as TraitsRouteImport } from './routes/traits'
 import { Route as TryRouteImport } from './routes/try'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAccountantRouteImport } from './routes/_authenticated/accountant'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCountryDataRouteImport } from './routes/_authenticated/country-data'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedGuardianRouteImport } from './routes/_authenticated/guardian'
 import { Route as AuthenticatedOrgRouteImport } from './routes/_authenticated/org'
+import { Route as AuthenticatedProtectionRouteImport } from './routes/_authenticated/protection'
 import { Route as AuthenticatedSupervisorRouteImport } from './routes/_authenticated/supervisor'
 import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/today'
 import { Route as AuthenticatedWorkspacesRouteImport } from './routes/_authenticated/workspaces'
@@ -214,6 +216,13 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAccountantRoute = AuthenticatedAccountantRouteImport.update({
+  id: '/accountant',
+  path: '/accountant',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any).lazy(() =>
+  import('./routes/_authenticated/accountant.lazy').then((d) => d.Route),
+)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -240,6 +249,13 @@ const AuthenticatedOrgRoute = AuthenticatedOrgRouteImport.update({
   path: '/org',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProtectionRoute = AuthenticatedProtectionRouteImport.update({
+  id: '/protection',
+  path: '/protection',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any).lazy(() =>
+  import('./routes/_authenticated/protection.lazy').then((d) => d.Route),
+)
 const AuthenticatedSupervisorRoute = AuthenticatedSupervisorRouteImport.update({
   id: '/supervisor',
   path: '/supervisor',
@@ -691,11 +707,13 @@ export interface FileRoutesByFullPath {
   '/try': typeof TryRouteWithChildren
   '/unsubscribe': typeof UnsubscribeRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/accountant': typeof AuthenticatedAccountantRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/country-data': typeof AuthenticatedCountryDataRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/guardian': typeof AuthenticatedGuardianRoute
   '/org': typeof AuthenticatedOrgRoute
+  '/protection': typeof AuthenticatedProtectionRoute
   '/supervisor': typeof AuthenticatedSupervisorRoute
   '/today': typeof AuthenticatedTodayRoute
   '/workspaces': typeof AuthenticatedWorkspacesRoute
@@ -796,11 +814,13 @@ export interface FileRoutesByTo {
   '/traits': typeof TraitsRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/accountant': typeof AuthenticatedAccountantRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/country-data': typeof AuthenticatedCountryDataRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/guardian': typeof AuthenticatedGuardianRoute
   '/org': typeof AuthenticatedOrgRoute
+  '/protection': typeof AuthenticatedProtectionRoute
   '/supervisor': typeof AuthenticatedSupervisorRoute
   '/today': typeof AuthenticatedTodayRoute
   '/workspaces': typeof AuthenticatedWorkspacesRoute
@@ -904,11 +924,13 @@ export interface FileRoutesById {
   '/try': typeof TryRouteWithChildren
   '/unsubscribe': typeof UnsubscribeRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/accountant': typeof AuthenticatedAccountantRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/country-data': typeof AuthenticatedCountryDataRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/guardian': typeof AuthenticatedGuardianRoute
   '/_authenticated/org': typeof AuthenticatedOrgRoute
+  '/_authenticated/protection': typeof AuthenticatedProtectionRoute
   '/_authenticated/supervisor': typeof AuthenticatedSupervisorRoute
   '/_authenticated/today': typeof AuthenticatedTodayRoute
   '/_authenticated/workspaces': typeof AuthenticatedWorkspacesRoute
@@ -1012,11 +1034,13 @@ export interface FileRouteTypes {
     | '/try'
     | '/unsubscribe'
     | '/account'
+    | '/accountant'
     | '/admin'
     | '/country-data'
     | '/dashboard'
     | '/guardian'
     | '/org'
+    | '/protection'
     | '/supervisor'
     | '/today'
     | '/workspaces'
@@ -1117,11 +1141,13 @@ export interface FileRouteTypes {
     | '/traits'
     | '/unsubscribe'
     | '/account'
+    | '/accountant'
     | '/admin'
     | '/country-data'
     | '/dashboard'
     | '/guardian'
     | '/org'
+    | '/protection'
     | '/supervisor'
     | '/today'
     | '/workspaces'
@@ -1224,11 +1250,13 @@ export interface FileRouteTypes {
     | '/try'
     | '/unsubscribe'
     | '/_authenticated/account'
+    | '/_authenticated/accountant'
     | '/_authenticated/admin'
     | '/_authenticated/country-data'
     | '/_authenticated/dashboard'
     | '/_authenticated/guardian'
     | '/_authenticated/org'
+    | '/_authenticated/protection'
     | '/_authenticated/supervisor'
     | '/_authenticated/today'
     | '/_authenticated/workspaces'
@@ -1508,6 +1536,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/accountant': {
+      id: '/_authenticated/accountant'
+      path: '/accountant'
+      fullPath: '/accountant'
+      preLoaderRoute: typeof AuthenticatedAccountantRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -1541,6 +1576,13 @@ declare module '@tanstack/react-router' {
       path: '/org'
       fullPath: '/org'
       preLoaderRoute: typeof AuthenticatedOrgRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/protection': {
+      id: '/_authenticated/protection'
+      path: '/protection'
+      fullPath: '/protection'
+      preLoaderRoute: typeof AuthenticatedProtectionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/supervisor': {
@@ -2108,11 +2150,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedAccountantRoute: typeof AuthenticatedAccountantRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedCountryDataRoute: typeof AuthenticatedCountryDataRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedGuardianRoute: typeof AuthenticatedGuardianRoute
   AuthenticatedOrgRoute: typeof AuthenticatedOrgRoute
+  AuthenticatedProtectionRoute: typeof AuthenticatedProtectionRoute
   AuthenticatedSupervisorRoute: typeof AuthenticatedSupervisorRoute
   AuthenticatedTodayRoute: typeof AuthenticatedTodayRoute
   AuthenticatedWorkspacesRoute: typeof AuthenticatedWorkspacesRoute
@@ -2132,11 +2176,13 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedAccountantRoute: AuthenticatedAccountantRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedCountryDataRoute: AuthenticatedCountryDataRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedGuardianRoute: AuthenticatedGuardianRoute,
   AuthenticatedOrgRoute: AuthenticatedOrgRoute,
+  AuthenticatedProtectionRoute: AuthenticatedProtectionRoute,
   AuthenticatedSupervisorRoute: AuthenticatedSupervisorRoute,
   AuthenticatedTodayRoute: AuthenticatedTodayRoute,
   AuthenticatedWorkspacesRoute: AuthenticatedWorkspacesRoute,

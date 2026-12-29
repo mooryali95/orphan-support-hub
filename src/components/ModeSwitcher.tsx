@@ -28,6 +28,10 @@ export function ModeSwitcher() {
     switch (next) {
       case "admin":
         return void navigate({ to: "/admin" });
+      case "protection":
+        return void navigate({ to: "/protection" });
+      case "accountant":
+        return void navigate({ to: "/accountant" });
       case "supporter":
         return void navigate({ to: "/dashboard" });
       case "org":

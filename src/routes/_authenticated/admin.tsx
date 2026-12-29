@@ -118,6 +118,8 @@ const JourneyManager = lazy(() => import("@/components/admin/contact-center/Jour
 const CommsAnalytics = lazy(() => import("@/components/admin/contact-center/CommsAnalytics"));
 const EmailAuthChecks = lazy(() => import("@/components/admin/contact-center/EmailAuthChecks"));
 const LaunchAttestations = lazy(() => import("@/components/admin/LaunchAttestations"));
+// تكليف مسؤول الحماية والمحاسب المستقلّين: في قطعته، مع لسان المشرفين.
+const StaffDuties = lazy(() => import("@/components/staff/StaffDuties"));
 const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
 // التقرير الشامل في قطعته: يُحمَّل حين يُفتح، ولا يزيد وزن صفحةٍ أخرى.
@@ -552,6 +554,9 @@ function AdminPage() {
           {tab === "supervisors" && (
             <div className="mt-8">
               <SupervisorAdmin />
+              <Suspense fallback={null}>
+                <StaffDuties />
+              </Suspense>
             </div>
           )}
 

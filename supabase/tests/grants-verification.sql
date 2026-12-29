@@ -732,6 +732,24 @@ DECLARE _allowed TEXT[] := ARRAY[
     'transfer_shortfall_propose(uuid,text)',
     'admin_transfer_readiness()',
     'transfer_support_open(uuid)',
+    -- حسابا مسؤول الحماية والمحاسب المستقلّان (20261230500000): كلٌّ لحامل دوره بمستوى aal2 وحده
+    'my_staff_duty()', -- دور المتّصل نفسه، لا غيره
+    'admin_staff_duties()', -- مشرفٌ بمستوى aal2
+    'admin_staff_duty_ask(text,text,boolean,text)', -- مشرفٌ بمستوى aal2 بسببٍ مكتوب؛ والمنح لا يتمّ به وحده
+    'admin_staff_duty_decide(uuid,boolean,text)', -- مشرفٌ آخر بمستوى aal2
+    'protection_reports()',
+    'protection_report_open(uuid)', -- كلّ فتحٍ في سجلّ الحماية
+    'protection_report_child(uuid,text)', -- برقم الملفّ كاملاً، وبحدٍّ لليوم
+    'protection_report_follow(uuid)',
+    'protection_report_escalate(uuid,text,text,text)',
+    'protection_report_close(uuid,text)',
+    'protection_child_freeze(uuid,text)',
+    'protection_child_unfreeze(uuid,text)',
+    'protection_log()', -- خطواته هو
+    'accountant_overview(date)', -- بلا اسم طفلٍ ولا رمز ملفّه المنشور ولا كافل
+    'accountant_transfer(uuid,text)',
+    'accountant_export(date)', -- كلّ تنزيلٍ في سجلّ التحويل
+    'accountant_refund_record(uuid,date,text,text,numeric)', -- لا يؤكّده إلا مشرف
     -- قراءات شاشات التحويل (20261230210000)
     'transfer_batch_screen(uuid)',
     'transfer_turns()',

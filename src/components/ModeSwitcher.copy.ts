@@ -9,6 +9,8 @@ export const MODE_COPY = defineCopy("components/ModeSwitcher", {
     hint: "كلّ وضعٍ يعرض أبواب دوره وحده.",
     modes: {
       admin: "الإدارة",
+      protection: "مسؤول الحماية",
+      accountant: "المحاسب",
       supporter: "داعم",
       org: "جهة ميدانية",
       guardian: "وليّ",
@@ -25,6 +27,8 @@ export const MODE_COPY = defineCopy("components/ModeSwitcher", {
     hint: "Each mode shows its own role's pages only.",
     modes: {
       admin: "Administration",
+      protection: "Safeguarding officer",
+      accountant: "Accountant",
       supporter: "Supporter",
       org: "Field organization",
       guardian: "Guardian",
