@@ -46,12 +46,3 @@ const COPY_HEAD = defineCopy("routes/try.head", {
       "The complete sponsorship journey with sample data. No account, and nothing is charged.",
   },
 });
-
-const COPY = defineCopy("routes/try", {
-  ar: {
-    ...COPY_HEAD.ar,
-  },
-  en: {
-    ...COPY_HEAD.en,
-  },
-});

@@ -4,9 +4,7 @@
  */
 import { useEffect, useState } from "react";
 
-import { tryStore } from "@/lib/try-store";
-
-export const ROLE_EVENT = "try-role-change";
+import { readTrial, ROLE_EVENT, writeTrial } from "@/lib/try-support";
 
 export type OfficeState = {
   /** قرار المكتب على ملفٍّ جديد */
@@ -19,24 +17,6 @@ export type Visit = { childId: string; at: string; state: "good" | "follow"; not
 
 const OFFICE_KEY = "try-office:v1";
 const VISITS_KEY = "try-visits:v1";
-
-export function readTrial<T>(key: string, fallback: T): T {
-  try {
-    const raw = tryStore()?.getItem(key);
-    return raw ? ({ ...fallback, ...(JSON.parse(raw) as T) } as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-export function writeTrial(key: string, v: unknown) {
-  try {
-    tryStore()?.setItem(key, JSON.stringify(v));
-  } catch {
-    /* محجوب */
-  }
-  window.dispatchEvent(new Event(ROLE_EVENT));
-}
 
 export const loadOffice = (): OfficeState => readTrial(OFFICE_KEY, { files: {}, deliveries: {} });
 export const saveOffice = (s: OfficeState) => writeTrial(OFFICE_KEY, s);

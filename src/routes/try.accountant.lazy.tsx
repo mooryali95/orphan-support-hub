@@ -8,7 +8,7 @@ import { TryRoleHeader } from "@/components/try/TryRoleHeader";
 import { Button } from "@/components/ui/button";
 import { StateChip } from "@/components/ui/state-chip";
 import { formatMoneyPaid } from "@/lib/format";
-import { jumpTo, refocus } from "@/lib/jump-to";
+import { jumpTo } from "@/lib/jump-to";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import {
   bankRefOk,
@@ -21,6 +21,7 @@ import {
   NO_ACCOUNTS,
   PAYMENTS,
   paymentsCsv,
+  refocus,
   REFUNDS,
   saveAccountant,
   settlePayment,

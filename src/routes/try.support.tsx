@@ -43,15 +43,6 @@ const COPY_HEAD = defineCopy("routes/try.support.head", {
   },
 });
 
-const COPY = defineCopy("routes/try.support", {
-  ar: {
-    ...COPY_HEAD.ar,
-  },
-  en: {
-    ...COPY_HEAD.en,
-  },
-});
-
 function TrySupport() {
   const { c, r, kind, child } = Route.useSearch();
   return <TrySupportMap country={c} region={r} kind={kind} child={child} />;

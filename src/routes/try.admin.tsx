@@ -14,15 +14,6 @@ const TITLE_HEAD = defineCopy("routes/try.admin.title.head", {
   },
 });
 
-const TITLE = defineCopy("routes/try.admin.title", {
-  ar: {
-    ...TITLE_HEAD.ar,
-  },
-  en: {
-    ...TITLE_HEAD.en,
-  },
-});
-
 /** `?country=PK` يفتح مصادر التحقق لتلك الدولة: روابط مركز الثقة في القصّة تصل إلى مكانها. */
 export type TryAdminSearch = { country?: string };
 

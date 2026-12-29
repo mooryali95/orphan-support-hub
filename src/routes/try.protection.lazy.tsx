@@ -8,7 +8,7 @@ import { TryRoleHeader } from "@/components/try/TryRoleHeader";
 import { Button } from "@/components/ui/button";
 import { StateChip, type ChipTone } from "@/components/ui/state-chip";
 import { countryName } from "@/lib/countries";
-import { jumpTo, refocus } from "@/lib/jump-to";
+import { jumpTo } from "@/lib/jump-to";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import {
   CHILD_CARDS,
@@ -18,6 +18,7 @@ import {
   noteOk,
   protectionStep,
   REPORTS,
+  refocus,
   saveProtection,
   sortReports,
   stageOf,

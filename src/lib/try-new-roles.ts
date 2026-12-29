@@ -2,7 +2,7 @@
  * بيانات شاشتَي «مسؤول الحماية» و«المحاسب» في العرض وقواعدهما. كلّه في الجلسة، ولا يصل الخادم.
  * الدوران قيد الإعداد: لا حساب حقيقياً يحملهما بهذه الحدود بعد، ويلزمهما هجرةٌ مستقلّة.
  */
-import { readTrial, writeTrial } from "@/lib/try-role-state";
+import { readTrial, writeTrial } from "@/lib/try-support";
 
 type Text = { ar: string; en: string };
 
@@ -276,3 +276,5 @@ export function paymentsCsv(head: readonly string[], list: readonly Payment[] = 
   );
   return `\uFEFF${[head.join(","), ...rows].join("\r\n")}\r\n`;
 }
+
+export { refocus } from "@/lib/refocus";
