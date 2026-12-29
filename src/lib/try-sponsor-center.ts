@@ -410,6 +410,10 @@ export function tryLedger(
           status: "paid",
           paid_at: paidAt.toISOString(),
           receipt_url: null,
+          // the sample's own days for «قصة الكفالة»: sent on the third day, handed on the tenth
+          ...(delivery !== "scheduled"
+            ? { sent_on: new Date(paidAt.getTime() + 3 * 86_400_000).toISOString().slice(0, 10) }
+            : {}),
         },
       ],
     });
