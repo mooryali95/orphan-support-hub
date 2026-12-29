@@ -25,6 +25,7 @@ import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
 import { MyImpactHero } from "@/components/impact/MyImpactHero";
 import { ImpactStatement } from "@/components/impact/ImpactStatement";
 import { NextStepBar } from "@/components/impact/NextStepBar";
+import { SectionJump } from "@/components/kit/SectionJump";
 import { myImpact } from "@/lib/my-impact";
 
 /** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
@@ -55,6 +56,14 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
       suggestions: "مقترحون لك",
       lookup: "ابحث عن دفعة",
     },
+    jump: {
+      label: "أقسام الصفحة",
+      children: "هذا الشهر",
+      record: "سجلّ الأثر",
+      picture: "صورة أثرك",
+      support: "دعمٌ آخر",
+      fund: "أين ذهب دعمك",
+    },
     commitment: (amounts: string) => `التزامك الشهري: ${amounts}`,
     loadFailed: "تعذّر تحميل كفالاتك. هذا خللٌ في التحميل، لا قائمةٌ فارغة.",
     retry: "إعادة المحاولة",
@@ -77,6 +86,14 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
       followed: "Children you follow",
       suggestions: "Suggested for you",
       lookup: "Find a payment",
+    },
+    jump: {
+      label: "Page sections",
+      children: "This month",
+      record: "Impact record",
+      picture: "Your impact",
+      support: "Other support",
+      fund: "Where it went",
     },
     commitment: (amounts: string) => `Your monthly commitment: ${amounts}`,
     loadFailed: "Your sponsorships couldn't load. This is a loading problem, not an empty list.",
@@ -217,6 +234,21 @@ function DashboardPage() {
 
       {/* ما اختاره في الوضع التجريبي: مقترحٌ من متصفّحه، يؤكّده هو في موضعه الحقيقي. لا يُنشأ عنه شيء. */}
       {ProposalCard && <ProposalCard className="mb-6" />}
+
+      {/* فهرس الصفحة: لمن له كفالة وحده، يظهر مع أقسامه فلا يحجز فراغاً لقائمةٍ فارغة */}
+      {ready && others.length > 0 && (
+        <SectionJump
+          label={c.jump.label}
+          className="-mx-4 mb-6"
+          items={[
+            { id: "children-now", label: c.jump.children },
+            { id: "impact-record", label: c.jump.record },
+            { id: "my-impact", label: c.jump.picture },
+            { id: "general-support", label: c.jump.support },
+            { id: "fund-trail", label: c.jump.fund },
+          ]}
+        />
+      )}
 
       {/* 0. الثقة: ترويسة الكشف وأرقامه من السجلّ، كلّ عملة وحدها */}
       {ready && others.length > 0 && (
