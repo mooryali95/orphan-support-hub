@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createLazyFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { OwnerLine, OwnerLogoPlate, WamyLogo } from "@/components/brand/OwnerLockup";
@@ -11,6 +11,8 @@ import { KahataynMark } from "@/components/brand/KahataynMark";
 import { GIVING_TRACKS, givingCopy } from "@/config/giving-tracks";
 import { HallMenu } from "@/components/hall/HallMenu";
 import { HallPoster } from "@/components/hall/HallPoster";
+import glimpseTall from "@/assets/hall/hall-glimpse-tall.webp";
+import glimpseWide from "@/assets/hall/hall-glimpse-wide.webp";
 import { usePayerCurrency } from "@/components/sponsorship/PayCurrency";
 import { NETWORK, NETWORK_SITES } from "@/data/vision-network";
 import { geoQuery } from "@/lib/geo";
@@ -54,6 +56,9 @@ const COPY = defineCopy("routes/hall.lazy", {
     mineTrial: "(التجربة)",
     eyebrow: "رحلة الداعم",
     title: "ادخل قاعة الأثر",
+    lede: "اختر دولةً من شبكة الندوة، وشاهد أثر عطائك يتحرّك أمامك حتى الطفل.",
+    gateStepsLabel: "الرحلة في ثلاث خطوات",
+    gateSteps: ["اختر دولةً من الكرة", "اختر نوع العطاء", "شاهد أثرك"],
     donorLead:
       "تدخل القاعة فترى أثرك أنت على خريطة العالم: دول كفالاتك مضيئةً على الكرة، وأرقامك كما في لوحتك. لا محاكاة هنا ولا أرقام نموذجية.",
     lead: "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى أثره على البلد والطفل. الدفع هنا محاكاة لا يُخصم بها شيء.",
@@ -95,6 +100,9 @@ const COPY = defineCopy("routes/hall.lazy", {
     mineTrial: "(trial)",
     eyebrow: "The supporter's journey",
     title: "Enter the Impact Hall",
+    lede: "Pick a country from the WAMY network and watch what your support does, all the way to the child.",
+    gateStepsLabel: "The journey in three steps",
+    gateSteps: ["Pick a country on the globe", "Choose a kind of support", "See your impact"],
     donorLead:
       "Step into the hall to see your own impact on the world map: the countries you sponsor in lit on the globe, and your figures exactly as on your dashboard. Nothing here is simulated or sample data.",
     lead: "Pick a country on the world map, then a kind of support and an amount, and see what it does for the country and the child. Payment here is simulated and nothing is charged.",
@@ -358,6 +366,34 @@ function HallPage() {
     };
   }, []);
 
+  /* the visitor's own gate (trial and live, with WebGL) leads with one line and three steps; the
+     donor's hall and the fallback keep the intro as their lead */
+  const guided = !donor && state !== "unsupported";
+  /* the intro is one paragraph (the header carries the hall's one sample chip): the
+      lead, the WAMY network (real) and, in the trial, the way to the real journey */
+  const intro = (
+    <p className={guided ? "gate-lead gate-note" : "gate-lead"} data-hall-intro>
+      {donor ? c.donorLead : c.lead}{" "}
+      <span className="gate-lead-more">
+        {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
+      </span>
+      {trying && (
+        <>
+          {" "}
+          <Link
+            to="/auth"
+            search={{ redirect: "/dashboard" }}
+            data-hall-trial-gate
+            style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
+          >
+            {c.gateReal}
+          </Link>
+          .
+        </>
+      )}
+    </p>
+  );
+
   return (
     <div
       ref={ref}
@@ -459,12 +495,29 @@ function HallPage() {
         </nav>
       </header>
 
+      {/* phones: the scene alone, one press away (the same view as the menu's «عرض المجسّم») */}
+      <button id="figureBtn" type="button" className="chip figure-chip" aria-pressed="false">
+        {hc.focus.off}
+      </button>
+
       <main id="main" tabIndex={-1} className="hall-main">
         <section
           id="gate"
           aria-labelledby="hall-gate-h"
           data-fallback={state === "unsupported" ? "" : undefined}
         >
+          {/* a still of the hall behind its door (hall.css): what waits inside, before the scene
+              is fetched; not shown where the scene cannot load */}
+          <span
+            className="gate-glimpse"
+            aria-hidden="true"
+            style={
+              {
+                "--glimpse-wide": `url(${glimpseWide})`,
+                "--glimpse-tall": `url(${glimpseTall})`,
+              } as CSSProperties
+            }
+          />
           <div>
             {/* the hall's title lockup (owner decision, docs/audit/expert-decisions.ar.md): WAMY's
                 logo on its light plate, a gold hairline and the shared product mark; below sm the
@@ -492,28 +545,23 @@ function HallPage() {
                 )}
               </div>
             )}
-            {/* the intro is one paragraph (the header carries the hall's one sample chip): the
-              lead, the WAMY network (real) and, in the trial, the way to the real journey */}
-            <p className="gate-lead" data-hall-intro>
-              {donor ? c.donorLead : c.lead}{" "}
-              <span className="gate-lead-more">
-                {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
-              </span>
-              {trying && (
-                <>
-                  {" "}
-                  <Link
-                    to="/auth"
-                    search={{ redirect: "/dashboard" }}
-                    data-hall-trial-gate
-                    style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
-                  >
-                    {c.gateReal}
-                  </Link>
-                  .
-                </>
-              )}
-            </p>
+            {/* what the hall is, in one line; its full intro (what is real, what is simulated)
+              follows the way in, so the door is the first thing a hand reaches */}
+            {guided ? (
+              <>
+                <p className="gate-lede">{c.lede}</p>
+                <ol className="gate-steps" aria-label={c.gateStepsLabel}>
+                  {c.gateSteps.map((step, i) => (
+                    <li key={step}>
+                      <span aria-hidden="true">{formatCount(i + 1, locale)}</span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              intro
+            )}
             {state === "unsupported" ? (
               <>
                 <p className="gate-net">
@@ -568,6 +616,7 @@ function HallPage() {
                 <p className="gate-status" role="status">
                   {pending && state === "loading" ? c.loader : ""}
                 </p>
+                {guided && intro}
               </>
             )}
             {/* whose hall this is: the owner's line as text (the header carries the hall's one owner plate),

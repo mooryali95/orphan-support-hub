@@ -2614,16 +2614,21 @@ export function mountHall(
   const focusBtn = $("#focusBtn");
   /** «عرض المجسّم»: the panels step aside. Its button is not drawn on the hall floor, so coming
       back there ends the view: a screen opened from the floor is then seen (`setStage`). */
+  // the same view from a phone's own button, in sight under the bar (hall.css › .figure-chip)
+  const figureBtns = [focusBtn, $("#figureBtn")].filter(Boolean);
   function figureView(v) {
     root.classList.toggle("focus", v);
-    focusBtn.setAttribute("aria-pressed", String(v));
-    focusBtn.textContent = v ? HC.focus.on : HC.focus.off;
+    for (const b of figureBtns) {
+      b.setAttribute("aria-pressed", String(v));
+      b.textContent = v ? HC.focus.on : HC.focus.off;
+    }
   }
-  on(focusBtn, "click", () => {
-    figureView(!root.classList.contains("focus"));
-    frameForPanel();
-    frameView();
-  });
+  for (const b of figureBtns)
+    on(b, "click", () => {
+      figureView(!root.classList.contains("focus"));
+      frameForPanel();
+      frameView();
+    });
   const soundBtn = $("#soundBtn");
   on(soundBtn, "click", async () => {
     const v = await sound.toggle();
