@@ -1,10 +1,12 @@
 import { OwnerEndorsementBand } from "@/components/brand/OwnerMoments";
 import { SectionJump } from "@/components/kit/SectionJump";
+import { MatchInvite } from "@/components/match/MatchInvite";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
   Building2,
   ArrowLeft,
+  ChevronDown,
   FlaskConical,
   FileCheck2,
   Stamp,
@@ -27,6 +29,9 @@ import { formatMoney, formatMoneyTotals, undash } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
 import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
+import { CrossingStrip } from "@/components/home/CrossingStrip";
+// تنسيق البطل والعبور رابطاً في رأس هذا المسار وحده (كما في /hall): يصل مع المستند ولا تحمله صفحاتٌ أخرى
+import homeCss from "@/components/home/home.css?url";
 import { TrustLine } from "@/components/brand/TrustLine";
 import { hallEntryHref, isTrial, showTrialLink, SPONSOR_ENTRY } from "@/config/platform";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
@@ -67,6 +72,22 @@ const homeQuery = queryOptions({
     return { stats, programs: catalogue.programs as PublicProgram[] };
   },
 });
+
+/** البطل النبيذي: لون الهوية يملأ أوّل شاشة، والحبر فوقه من `.hero-deep-ink`. */
+const HERO_DEEP = true;
+const INK = HERO_DEEP ? "hero-deep-ink" : undefined;
+const PROOF_NUM = HERO_DEEP
+  ? "numeral order-first text-5xl text-gold-soft md:text-6xl"
+  : "numeral order-first text-5xl text-primary md:text-6xl";
+const HERO_OUTLINE = HERO_DEEP
+  ? "h-auto min-h-11 whitespace-normal border-ivory/45 bg-transparent py-2 text-center text-ivory shadow-none hover:bg-ivory/10 hover:text-ivory"
+  : "h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center";
+
+/** قسمٌ مطويّ: عنوانه ظاهر ومحتواه كاملٌ داخله (details أصليّ، بلا سكربت). */
+const FOLD_SUMMARY =
+  "flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden";
+const FOLD_CHEVRON =
+  "size-5 shrink-0 text-muted-foreground transition-transform duration-(--dur-2) ease-(--ease-out) group-open:rotate-180";
 
 /** لا ملفّ يُستثنى من الاقتراح في الصفحة الأولى */
 const NO_CHILD = "00000000-0000-0000-0000-000000000000";
@@ -161,7 +182,7 @@ const COPY = defineCopy("routes/index", {
     logo: (brand: string) => `شعار ${brand}`,
     h1a: "لا نقدّم رعايةً مؤقّتة،",
     h1b: "بل نبني نظم عمران",
-    lead: "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُصرف على احتياج الطفل المعلَن، وإيصالٌ بكلّ ما دفعته.",
+    lead: "اختر طفلاً من الدليل واكفله شهرياً: عطاؤك يُصرف على احتياج الطفل المعلَن، ولك إيصالٌ بكلّ ما دفعته.",
     supportNow: "ادعم الآن",
     hallEyebrow: "قاعة الأثر · ثلاثية الأبعاد",
     hallH: "العالم كما يتحرّك به عطاؤك",
@@ -183,6 +204,7 @@ const COPY = defineCopy("routes/index", {
     startReal: "ابدأ من ملفٍّ حقيقي",
     partners: "مكاتب الندوة وشركاؤها الميدانيون",
     proofH: "المنصّة اليوم",
+    proofCaption: "شبكة الندوة التي تعمل المنصّة من خلالها",
     proofOffices: "دولةً فيها مكتبٌ للندوة، مع المقرّ",
     proofField: "دولةً بنشاطٍ ميداني للندوة بلا مكتب",
     proofFiles: "ملفات معتمدة على المنصّة",
@@ -310,7 +332,7 @@ const COPY = defineCopy("routes/index", {
     logo: (brand: string) => `${brand} logo`,
     h1a: "We don't offer temporary care:",
     h1b: "we build systems for thriving",
-    lead: "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with a receipt for everything you pay.",
+    lead: "Choose a child from the directory and sponsor them monthly: your gift is spent on the child's stated needs, and you get a receipt for everything you pay.",
     supportNow: "Support now",
     hallEyebrow: "The impact hall · 3D",
     hallH: "The world as your giving moves it",
@@ -334,6 +356,7 @@ const COPY = defineCopy("routes/index", {
     startReal: "Start with a real file",
     partners: "WAMY's offices and field partners",
     proofH: "The platform today",
+    proofCaption: "The WAMY network the platform works through",
     proofOffices: "countries with a WAMY office, headquarters included",
     proofField: "countries with WAMY field activity and no office",
     proofFiles: "approved files on the platform",
@@ -414,6 +437,7 @@ export const Route = createFileRoute("/")({
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
       ],
+      links: [{ rel: "stylesheet", href: homeCss }],
     };
   },
   loader: async ({ context }) => {
@@ -506,6 +530,11 @@ function HomePage() {
     });
 
   const g = useGivingCopy();
+  // كلّ مجموعةٍ تدخل مرّةً واحدة، عنصراً بعد عنصر (mo-reveal)؛ وبلا سكربت تبقى ظاهرة.
+  const [doorsRef, doorsIn] = useInView<HTMLDivElement>();
+  const [chainRef, chainIn] = useInView<HTMLOListElement>();
+  const [crossRef, crossIn] = useInView<HTMLOListElement>();
+  const [ladderRef, ladderIn] = useInView<HTMLOListElement>();
   // قبل أوّل ملفٍّ معتمد لا تُعرض أصفار: «قيد الإطلاق» صادقةٌ ولا توحي بمنصّةٍ مهجورة.
   const launching = data.stats?.totalOrphans === 0;
   const proof: Array<{ value: number; label: string; skeleton?: boolean }> = [
@@ -542,10 +571,23 @@ function HomePage() {
 
       <main id="main" tabIndex={-1}>
         {/* ── 1 · من نحن ومع مَن: الهوية، والوعد، والفعلان، والشريك، والدليل بالأرقام ── */}
-        <section className="surface-crossing relative overflow-hidden border-b border-border/70">
+        <section
+          data-tone={HERO_DEEP ? "deep" : "light"}
+          className={
+            HERO_DEEP
+              ? "relative overflow-hidden bg-wine"
+              : "surface-crossing relative overflow-hidden border-b border-border/70"
+          }
+        >
+          {HERO_DEEP && (
+            <div
+              aria-hidden="true"
+              className="hero-deep-wash pointer-events-none absolute inset-0"
+            />
+          )}
           <div className="relative mx-auto max-w-6xl px-4 pt-8 pb-8 text-center md:pt-12 md:pb-10 lg:pt-14">
-            <div className="lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-16 lg:text-start">
-              <div>
+            <div className="lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-x-16 lg:gap-y-10 lg:text-start">
+              <div className={`lg:col-start-1 lg:row-start-1 ${INK ?? ""}`}>
                 {/* the lockup is already in the header just above; here the tagline alone opens the page */}
                 <p className="eyebrow">{brand.tagline}</p>
                 {/* whose platform this is, from the one brand source */}
@@ -565,7 +607,13 @@ function HomePage() {
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:justify-start">
                   {/* the one primary act is sponsoring a real child; the trial stays a secondary door
                       (behind TRIAL_ENABLED through trialRoute, so trial removal drops it) */}
-                  <Button asChild size="lg">
+                  <Button
+                    asChild
+                    size="lg"
+                    className={
+                      HERO_DEEP ? "bg-ivory bg-none text-wine-ink hover:bg-ivory" : undefined
+                    }
+                  >
                     <Link to={SPONSOR_ENTRY} data-hero-action>
                       {c.sponsor}
                       <ArrowLeft className="size-4 ltr:-scale-x-100" />
@@ -574,24 +622,14 @@ function HomePage() {
                   {/* at most two acts (HERO_ACTIONS): the trial when it is on, else supporting now.
                       The hall keeps its own section further down the page. */}
                   {isTrial() || showTrialLink() ? (
-                    <Button
-                      asChild
-                      size="lg"
-                      variant="outline"
-                      className="h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center"
-                    >
+                    <Button asChild size="lg" variant="outline" className={HERO_OUTLINE}>
                       <Link to={trialRoute("/try")} onClick={enterDemo} data-hero-action>
                         <FlaskConical className="size-4" aria-hidden="true" />
                         {c.tryIt}
                       </Link>
                     </Button>
                   ) : (
-                    <Button
-                      asChild
-                      size="lg"
-                      variant="outline"
-                      className="h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center"
-                    >
+                    <Button asChild size="lg" variant="outline" className={HERO_OUTLINE}>
                       <Link to="/support" data-hero-action>
                         {c.supportNow}
                       </Link>
@@ -604,101 +642,115 @@ function HomePage() {
                   />
                 </div>
               </div>
+              {/* العبور مرسوماً: الرحلة كلّها في خطٍّ واحد قبل أيّ قراءة؛ على الجوال يسبق البطاقة */}
+              <CrossingStrip
+                deep={HERO_DEEP}
+                className={`mt-8 lg:col-span-2 lg:row-start-2 lg:mt-0 ${INK ?? ""}`}
+              />
               {/* ownership is stated once (header lockup and the owner line above); the side card previews the journey as a labelled sample */}
               {/* below md the tab bar sits over the hero's foot: the card keeps a tab bar's height clear under it */}
-              <SampleJourneyPreview className="mx-auto mt-8 mb-[calc(var(--tabbar-h)+1rem)] w-full max-w-sm md:mb-0 lg:mx-0 lg:mt-0 lg:justify-self-end" />
+              <SampleJourneyPreview className="mx-auto mt-8 w-full max-w-sm text-foreground lg:col-start-2 lg:row-start-1 lg:mx-0 lg:mt-0 lg:justify-self-end" />
             </div>
 
             {/* شريط الدليل: أرقامٌ حقيقية فقط — بيانات الندوة البحثية وأعداد المنصّة الحيّة. */}
             {/* a ledger line, not a card: two hairlines and large display numerals */}
-            <section
-              aria-labelledby="proof-heading"
-              className="mt-14 w-full md:mt-20"
-              data-proof-band
-              data-home-proof
-            >
-              <h2 id="proof-heading" className="sr-only">
-                {c.proofH}
-              </h2>
-              <dl
-                className={
-                  proof.length === 4
-                    ? "grid grid-cols-2 border-y border-border md:grid-cols-4"
-                    : "grid grid-cols-2 border-y border-border"
-                }
+            <div className={INK}>
+              <section
+                aria-labelledby="proof-heading"
+                className="mt-14 w-full md:mt-20"
+                data-proof-band
+                data-home-proof
               >
-                {proof.map((item, i) => (
-                  <div
-                    key={item.label}
-                    className={
-                      "flex flex-col items-center gap-2 px-4 py-5 text-center md:py-6 " +
-                      (i % 2 === 1 ? "border-s border-border " : "") +
-                      (i >= 2 ? "border-t border-border md:border-t-0 " : "") +
-                      (i === 2 && proof.length === 4 ? "md:border-s" : "")
-                    }
-                  >
-                    <dt className="max-w-[14rem] text-sm leading-6 text-muted-foreground">
-                      {item.label}
-                    </dt>
-                    {item.skeleton ? (
-                      <dd className="numeral order-first text-5xl text-primary md:text-6xl">
-                        <span
-                          aria-hidden="true"
-                          data-home-skeleton
-                          className="inline-block w-[2ch] animate-pulse rounded-lg bg-muted"
-                        >
-                          &nbsp;
-                        </span>
-                      </dd>
-                    ) : (
-                      <dd className="numeral order-first text-5xl text-primary md:text-6xl">
-                        <CountUp value={item.value} />
-                      </dd>
-                    )}
-                  </div>
-                ))}
-              </dl>
-              {launching && (
-                <p
-                  className="mx-auto mt-4 max-w-3xl text-center text-sm leading-6 text-foreground/80"
-                  data-home-launching
-                >
-                  {c.launchingNote}
+                <h2 id="proof-heading" className="sr-only">
+                  {c.proofH}
+                </h2>
+                {/* الرقمان عن مكاتب الندوة لا عن الأيتام: يقولها سطرٌ ظاهر فوقهما */}
+                <p className="eyebrow mb-4" data-home-proof-caption>
+                  {c.proofCaption}
                 </p>
-              )}
-              {/* المبالغ لكلّ عملةٍ على حدة (UX-07): سطرٌ هادئ تحت الشريط، ولا يُعرض إن تعذّرت الأعداد. */}
-              {pending && (
-                <div
-                  aria-hidden="true"
-                  className="mx-auto mt-5 flex max-w-3xl justify-center text-sm"
+                <dl
+                  className={
+                    proof.length === 4
+                      ? "grid grid-cols-2 border-y border-border md:grid-cols-4"
+                      : "grid grid-cols-2 border-y border-border"
+                  }
                 >
-                  <span className="inline-block w-64 max-w-full animate-pulse rounded bg-muted">
-                    &nbsp;
-                  </span>
-                </div>
-              )}
-              {money && (
-                <dl className="mx-auto mt-5 flex max-w-3xl flex-wrap items-baseline justify-center gap-x-8 gap-y-2 text-sm">
-                  {money.map((m) => (
-                    <div key={m.label} className="flex flex-wrap items-baseline gap-x-2">
-                      <dt className="text-muted-foreground">{m.label}</dt>
-                      <dd className="font-bold tabular-nums">{m.value}</dd>
+                  {proof.map((item, i) => (
+                    <div
+                      key={item.label}
+                      className={
+                        "flex flex-col items-center gap-2 px-4 py-5 text-center md:py-6 " +
+                        (i % 2 === 1 ? "border-s border-border " : "") +
+                        (i >= 2 ? "border-t border-border md:border-t-0 " : "") +
+                        (i === 2 && proof.length === 4 ? "md:border-s" : "")
+                      }
+                    >
+                      <dt className="max-w-[14rem] text-sm leading-6 text-muted-foreground">
+                        {item.label}
+                      </dt>
+                      {item.skeleton ? (
+                        <dd className={PROOF_NUM}>
+                          <span
+                            aria-hidden="true"
+                            data-home-skeleton
+                            className="inline-block w-[2ch] animate-pulse rounded-lg bg-muted"
+                          >
+                            &nbsp;
+                          </span>
+                        </dd>
+                      ) : (
+                        <dd className={PROOF_NUM}>
+                          <CountUp value={item.value} />
+                        </dd>
+                      )}
                     </div>
                   ))}
                 </dl>
-              )}
-              <p
-                className="mx-auto mt-4 max-w-2xl text-caption leading-6 text-foreground/80"
-                data-home-proof-source
-              >
-                {c.proofSource}
-              </p>
-            </section>
+                {launching && (
+                  <p
+                    className="mx-auto mt-4 max-w-3xl text-center text-sm leading-6 text-foreground/80"
+                    data-home-launching
+                  >
+                    {c.launchingNote}
+                  </p>
+                )}
+                {/* المبالغ لكلّ عملةٍ على حدة (UX-07): سطرٌ هادئ تحت الشريط، ولا يُعرض إن تعذّرت الأعداد. */}
+                {pending && (
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mt-5 flex max-w-3xl justify-center text-sm"
+                  >
+                    <span className="inline-block w-64 max-w-full animate-pulse rounded bg-muted">
+                      &nbsp;
+                    </span>
+                  </div>
+                )}
+                {money && (
+                  <dl className="mx-auto mt-5 flex max-w-3xl flex-wrap items-baseline justify-center gap-x-8 gap-y-2 text-sm">
+                    {money.map((m) => (
+                      <div key={m.label} className="flex flex-wrap items-baseline gap-x-2">
+                        <dt className="text-muted-foreground">{m.label}</dt>
+                        <dd className="font-bold tabular-nums">{m.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <p
+                  className="mx-auto mt-4 max-w-2xl text-caption leading-6 text-foreground/80"
+                  data-home-proof-source
+                >
+                  {c.proofSource}
+                </p>
+              </section>
+            </div>
           </div>
         </section>
 
         {/* هوية الندوة: شريط التزكية بعد البطل (docs/design/wamy-identity.ar.md) */}
         <OwnerEndorsementBand />
+
+        {/* ثلاثة أسئلة ترشّح طفلاً: لمن لا يعرف من أين يبدأ (`/orphans/match`) */}
+        <MatchInvite />
 
         {/* فهرس الصفحة: الأقسام كلّها باقية، وهذا طريقٌ مختصر إليها يلتصق تحت الرأس */}
         <SectionJump
@@ -754,8 +806,12 @@ function HomePage() {
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-8 text-muted-foreground">{g.lead}</p>
           {/* three doors in one frame, parted by hairlines: equal weight, no card stack */}
-          <div className="mt-10 grid divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
-            {GIVING_TRACKS.map((key) => {
+          <div
+            ref={doorsRef}
+            data-inview={doorsIn}
+            className="mt-10 grid divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-soft md:grid-cols-3 md:divide-x md:divide-y-0"
+          >
+            {GIVING_TRACKS.map((key, i) => {
               const door = TRACK_DOOR[key];
               const t = g.tracks[key];
               return (
@@ -766,11 +822,17 @@ function HomePage() {
                     : { to: "/orphans" as const })}
                   className="group flex flex-col p-5 transition-colors duration-200 hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none md:p-9"
                 >
-                  <door.icon
-                    className={`size-7 ${door.tone}`}
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
+                  <span
+                    className="mo-reveal grid size-14 place-items-center rounded-2xl bg-secondary"
+                    data-inview={doorsIn}
+                    style={{ ["--i" as string]: i }}
+                  >
+                    <door.icon
+                      className={`size-7 ${door.tone}`}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                  </span>
                   <h3 className="mt-4 text-xl font-bold">{t.name}</h3>
                   <p className="mt-2 flex-1 text-base leading-8 text-muted-foreground">
                     {t.promise}
@@ -794,24 +856,33 @@ function HomePage() {
                 {c.programsP}
               </p>
 
-              {/* المعادلة الحاكمة — تُذكر لأنها تحكم التصميم لا لأنها شعار. */}
-              <figure className="mt-8 max-w-2xl border-s-2 border-primary/30 ps-6">
-                <blockquote className="text-base leading-9 font-bold md:text-lg">
-                  {c.eqLabel} <span className="text-shore-need">{c.eqA}</span> +{" "}
-                  <span className="text-shore-thrive">{c.eqB}</span>
-                </blockquote>
-                <figcaption className="mt-2 text-sm leading-7 text-muted-foreground">
-                  {c.eqCaption}
-                </figcaption>
-              </figure>
+              <details className="group mt-6 border-y border-border" data-home-fold>
+                <summary className={FOLD_SUMMARY}>
+                  <span className="text-title font-semibold">
+                    {c.eqLabel} {c.eqA} + {c.eqB}
+                  </span>
+                  <ChevronDown className={FOLD_CHEVRON} aria-hidden="true" />
+                </summary>
+                <div className="pb-8">
+                  <figure className=" max-w-2xl border-s-2 border-primary/30 ps-6">
+                    <blockquote className="text-base leading-9 font-bold md:text-lg">
+                      {c.eqLabel} <span className="text-shore-need">{c.eqA}</span> +{" "}
+                      <span className="text-shore-thrive">{c.eqB}</span>
+                    </blockquote>
+                    <figcaption className="mt-2 text-sm leading-7 text-muted-foreground">
+                      {c.eqCaption}
+                    </figcaption>
+                  </figure>
 
-              <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground">
-                {c.programsP2[0]}
-                <strong>{c.programsP2[1]}</strong>
-                {c.programsP2[2]}
-                <strong>{c.programsP2[3]}</strong>
-                {c.programsP2[4]}
-              </p>
+                  <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground">
+                    {c.programsP2[0]}
+                    <strong>{c.programsP2[1]}</strong>
+                    {c.programsP2[2]}
+                    <strong>{c.programsP2[3]}</strong>
+                    {c.programsP2[4]}
+                  </p>
+                </div>
+              </details>
               <ul
                 className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 aria-labelledby="programs-heading"
@@ -893,9 +964,14 @@ function HomePage() {
             </h2>
             <p className="mt-4 max-w-2xl text-base leading-8 text-muted-foreground">{c.custodyP}</p>
             {/* a chain: one continuous hairline with a node at each link */}
-            <ol className="mt-12 grid gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <ol ref={chainRef} className="mt-12 grid gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {CUSTODY.map((Icon, i) => (
-                <li key={i} className="relative border-t border-border pe-8 pt-7">
+                <li
+                  key={i}
+                  className="mo-reveal relative border-t border-border pe-8 pt-7"
+                  data-inview={chainIn}
+                  style={{ ["--i" as string]: i }}
+                >
                   <span
                     aria-hidden="true"
                     className="absolute -top-[5px] start-0 size-[9px] rounded-full bg-primary"
@@ -914,34 +990,43 @@ function HomePage() {
               ))}
             </ol>
 
-            <div className="mt-16 grid gap-12 border-t border-border pt-12 md:mt-20 md:grid-cols-[1fr_0.85fr] md:gap-16 md:pt-14">
-              <div>
+            <details className="group mt-14 border-y border-border md:mt-16" data-home-fold>
+              <summary className={FOLD_SUMMARY}>
                 <h3 className="heading-sub">{c.childH}</h3>
-                <div className="mt-4 space-y-4 text-base leading-8 text-muted-foreground">
-                  <p>{c.childP1}</p>
-                  <p>{c.childP2}</p>
+                <ChevronDown className={FOLD_CHEVRON} aria-hidden="true" />
+              </summary>
+              <div className="grid gap-12 pb-10 md:grid-cols-[1fr_0.85fr] md:gap-16">
+                <div>
+                  <div className="space-y-4 text-base leading-8 text-muted-foreground">
+                    <p>{c.childP1}</p>
+                    <p>{c.childP2}</p>
+                  </div>
+                  <Link
+                    to="/organizations"
+                    className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline decoration-primary/30 underline-offset-[6px] transition-colors hover:decoration-primary"
+                  >
+                    {c.partners}
+                    <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
+                  </Link>
                 </div>
-                <Link
-                  to="/organizations"
-                  className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline decoration-primary/30 underline-offset-[6px] transition-colors hover:decoration-primary"
-                >
-                  {c.partners}
-                  <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
-                </Link>
-              </div>
 
-              <aside className="self-start rounded-2xl border border-border bg-card p-7 md:p-8">
-                <ScrollText className="size-6 text-primary" strokeWidth={1.5} aria-hidden="true" />
-                <h3 className="mt-5 text-lg font-bold">{c.dignityH}</h3>
-                <ul className="mt-4 divide-y divide-border text-sm leading-7 text-muted-foreground">
-                  {c.dignity.map((line) => (
-                    <li key={line} className="py-3 first:pt-0 last:pb-0">
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-              </aside>
-            </div>
+                <aside className="self-start rounded-2xl border border-border bg-card p-7 md:p-8">
+                  <ScrollText
+                    className="size-6 text-primary"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <h3 className="mt-5 text-lg font-bold">{c.dignityH}</h3>
+                  <ul className="mt-4 divide-y divide-border text-sm leading-7 text-muted-foreground">
+                    {c.dignity.map((line) => (
+                      <li key={line} className="py-3 first:pt-0 last:pb-0">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -957,9 +1042,18 @@ function HomePage() {
 
           {/* one band parted by hairlines; the colour of each shore is its dot, the words stay ink */}
           <h3 className="heading-sub mt-12">{c.crossingH}</h3>
-          <ol className="mt-5 grid divide-y divide-border border-y border-border md:grid-cols-3 md:divide-x md:divide-y-0">
+          <ol
+            ref={crossRef}
+            data-inview={crossIn}
+            className="relative mt-5 grid divide-y divide-border border-b border-border pt-1 md:grid-cols-3 md:divide-x md:divide-y-0"
+          >
+            {/* خطّ العبور: لون شطّ الفقد يصير لون شطّ العمران، ويمتدّ مرّةً حين يُرى */}
+            <li
+              aria-hidden="true"
+              className="crossing-bar absolute inset-x-0 top-0 h-1 rounded-full"
+            />
             {CROSSING.map((stage, i) => (
-              <li key={i} className="py-7 md:px-9 md:py-9 md:first:ps-0 md:last:pe-0">
+              <li key={i} className="py-7 md:px-9 md:py-9 md:nth-2:ps-0 md:last:pe-0">
                 <span className="flex items-center gap-2.5">
                   <span className={`size-2.5 rounded-full ${stage.dot}`} aria-hidden="true" />
                   <span className="text-lg font-bold">{c.crossing[i]![0]}</span>
@@ -971,24 +1065,45 @@ function HomePage() {
             ))}
           </ol>
 
-          <h3 className="heading-sub mt-16 md:mt-20">{c.ladderH}</h3>
-          <p className="mt-3 max-w-2xl text-base leading-8 text-muted-foreground">{c.ladderP}</p>
-          {/* numbered columns on a hairline: the display numeral does the work the icon chips did */}
-          <ol className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {AWARENESS_LADDER.map((step, i) => (
-              <li key={i} className="border-t border-border pt-6">
-                <span className="numeral block text-5xl text-primary/30" aria-hidden="true">
-                  {c.ordinals[i]}
-                </span>
-                <p className="mt-6 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                  <span className={`size-2 rounded-full ${step.dot}`} aria-hidden="true" />
-                  {c.ladder[i]![0]}
-                </p>
-                <h4 className="mt-1.5 text-lg font-bold">{c.ladder[i]![1]}</h4>
-                <p className="mt-2 text-sm leading-7 text-muted-foreground">{c.ladder[i]![2]}</p>
-              </li>
-            ))}
-          </ol>
+          {/* القسم كلّه باقٍ، مطويّاً: عنوانه ظاهر ومن أراد القراءة فتحه، فتقصر الصفحة ولا يُحذف شيء */}
+          <details className="group mt-12 border-y border-border md:mt-16" data-home-fold>
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+              <h3 className="heading-sub">{c.ladderH}</h3>
+              <ChevronDown
+                className="size-5 shrink-0 text-muted-foreground transition-transform duration-(--dur-2) ease-(--ease-out) group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="pb-10">
+              <p className="max-w-2xl text-base leading-8 text-muted-foreground">{c.ladderP}</p>
+              {/* numbered columns on a hairline: the display numeral does the work the icon chips did */}
+              <ol
+                ref={ladderRef}
+                className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4"
+              >
+                {AWARENESS_LADDER.map((step, i) => (
+                  <li
+                    key={i}
+                    className="mo-reveal border-t border-border pt-6"
+                    data-inview={ladderIn}
+                    style={{ ["--i" as string]: i }}
+                  >
+                    <span className="numeral block text-5xl text-primary/30" aria-hidden="true">
+                      {c.ordinals[i]}
+                    </span>
+                    <p className="mt-6 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                      <span className={`size-2 rounded-full ${step.dot}`} aria-hidden="true" />
+                      {c.ladder[i]![0]}
+                    </p>
+                    <h4 className="mt-1.5 text-lg font-bold">{c.ladder[i]![1]}</h4>
+                    <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                      {c.ladder[i]![2]}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </details>
         </section>
 
         {/* ── دعوة القاعة: لوحةٌ بالألوان وحدها (لا مشهد ولا صورة)؛ القاعة تُحمَّل عند الدخول ── */}
