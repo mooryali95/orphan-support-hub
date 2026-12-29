@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9184,
+ "count": 9189,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -54322,6 +54322,34 @@
    "hash": "21dde7a00ddc",
    "file": "src/routes/hall.lazy.tsx"
   },
+  "routes/hall.lazy.gateSteps.0": {
+   "en": "Pick a country on the globe",
+   "ar": "اختر دولةً من الكرة",
+   "kind": "text",
+   "hash": "6936be1556a2",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.gateSteps.1": {
+   "en": "Choose a kind of support",
+   "ar": "اختر نوع العطاء",
+   "kind": "text",
+   "hash": "7698eed55439",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.gateSteps.2": {
+   "en": "See your impact",
+   "ar": "شاهد أثرك",
+   "kind": "text",
+   "hash": "fb3772575ce9",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.gateStepsLabel": {
+   "en": "The journey in three steps",
+   "ar": "الرحلة في ثلاث خطوات",
+   "kind": "text",
+   "hash": "b1efde6fae72",
+   "file": "src/routes/hall.lazy.tsx"
+  },
   "routes/hall.lazy.home": {
    "en": "Home page",
    "ar": "الصفحة الرئيسية",
@@ -54334,6 +54362,13 @@
    "ar": "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى أثره على البلد والطفل. الدفع هنا محاكاة لا يُخصم بها شيء.",
    "kind": "text",
    "hash": "9ab557d3ae26",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.lede": {
+   "en": "Pick a country from the WAMY network and watch what your support does, all the way to the child.",
+   "ar": "اختر دولةً من شبكة الندوة، وشاهد أثر عطائك يتحرّك أمامك حتى الطفل.",
+   "kind": "text",
+   "hash": "d7e68629be31",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.legend": {
