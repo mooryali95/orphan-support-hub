@@ -88,6 +88,10 @@ DO $$ DECLARE _f REGPROCEDURE; BEGIN
     EXECUTE format('ALTER FUNCTION %s RESET plan_cache_mode', _f); END LOOP;
 END $$;
 
+-- كلُّ طلبِ إيقافٍ بوقته، كما يقع: دورٌ في الساعة لكلّ معاملة. والتتابعُ هنا معاملةٌ واحدة و`now()` فيها واحد، فيتساوى طلبان على
+-- كفالةٍ واحدة ولا يُعرف أيُّهما الأخير، وتنجح البذرة مرّةً وتسقط مرّة (109610 و107055).
+ALTER TABLE public.transfer_charge_stops ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+
 CREATE FUNCTION pg_temp.rnd(_n INTEGER) RETURNS integer LANGUAGE plpgsql AS $$
 DECLARE _k INTEGER := current_setting('mc.k')::int + 1;
 BEGIN
