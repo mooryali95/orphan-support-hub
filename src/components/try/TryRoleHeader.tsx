@@ -11,6 +11,7 @@ const COPY = defineCopy("components/try/TryRoleHeader", {
     real: "في الحقيقة:",
     about: "عن هذه اللوحة",
     figures: "ملخّص اللوحة",
+    sampleMark: "محاكاة",
   },
   en: {
     eyebrow: "Interactive demo",
@@ -18,6 +19,7 @@ const COPY = defineCopy("components/try/TryRoleHeader", {
     real: "On the live platform:",
     about: "About this screen",
     figures: "Summary",
+    sampleMark: "Simulated",
   },
 });
 
@@ -87,7 +89,7 @@ export function TryRoleHeader({
         lead={lead}
         aboutLabel={t.about}
         icon={icon}
-        figures={figures}
+        figures={figures?.map((f) => ({ ...f, sample: f.sample ?? t.sampleMark }))}
         figuresLabel={t.figures}
       />
       {children && <div className="mt-3">{children}</div>}

@@ -44,6 +44,14 @@ export const INBOX_COPY = defineCopy("components/org/OrgInbox", {
   },
 });
 
+/** قراءة الصندوق نفسها لمن يعرضه ولمن يعدّه في رأس اللوحة: مفتاحٌ واحد وطلبٌ واحد. */
+export function useOrgInbox(enabled = true) {
+  const fetchInbox = useDataFn("org.inbox", getOrgInbox);
+  const key = useDataKey(["org-inbox"]);
+  const q = useQuery({ queryKey: key, queryFn: () => fetchInbox(), enabled });
+  return { ...q, key };
+}
+
 /**
  * «ما ينتظرك»: أول ما تراه الجهة الميدانية.
  *
@@ -53,14 +61,9 @@ export const INBOX_COPY = defineCopy("components/org/OrgInbox", {
 export function OrgInbox() {
   const c = useCopy(INBOX_COPY);
   const locale = useLocale();
-  const fetchInbox = useDataFn("org.inbox", getOrgInbox);
   const moderate = useDataFn("org.moderate", moderateMessage);
   const qc = useQueryClient();
-  const key = useDataKey(["org-inbox"]);
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: key,
-    queryFn: () => fetchInbox(),
-  });
+  const { data, isPending, isError, refetch, key } = useOrgInbox();
   const [busy, setBusy] = useState<string | null>(null);
 
   // أثناء التحميل هيكلٌ بارتفاع الصندوق لا «لا شيء» (RT-07): كان الصندوق يُدرج
@@ -101,7 +104,7 @@ export function OrgInbox() {
   return (
     <section
       aria-labelledby="org-inbox-h"
-      className="mb-10 rounded-2xl border border-bridge/50 bg-card p-5"
+      className="mb-10 rounded-2xl border border-bridge/50 bg-card p-5 shadow-soft"
     >
       <h2 id="org-inbox-h" className="flex items-center gap-2 text-lg font-bold">
         <Inbox className="size-5 text-bridge-ink" aria-hidden="true" />

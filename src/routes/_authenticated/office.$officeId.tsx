@@ -2,10 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { FileText, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { Building2, ChevronDown, FileText, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 
 import { OfficeChecklist } from "@/components/offices/OfficeChecklist";
-import { OfficePledges } from "@/components/offices/OfficePledges";
+import { OfficePledges, useOfficePledges } from "@/components/offices/OfficePledges";
 import { FieldKit } from "@/components/offices/FieldKit";
 import { useAuth } from "@/hooks/useAuth";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -23,14 +23,35 @@ import {
   type OfficeReport,
   useWorkspaceLabels,
 } from "@/lib/workspaces.functions";
+import { cn } from "@/lib/utils";
 import { pageTitle } from "@/config/brand";
-import { StatTile } from "@/components/kit/StatTile";
+import { FilePicker } from "@/components/kit/FilePicker";
+import type { BandFigure } from "@/components/kit/RoleBand";
+import { SectionJump } from "@/components/kit/SectionJump";
+import { PanelSkeleton } from "@/components/admin/PanelState";
+import { Failed } from "@/components/admin/overview/parts";
+import { StateChip, type ChipTone } from "@/components/ui/state-chip";
+import { jumpTo } from "@/lib/jump-to";
 import { toast } from "sonner";
 import { openPrivateFile, usePrivateFile } from "@/hooks/usePrivateFile";
 
 const COPY = defineCopy("routes/office", {
   ar: {
     title: "لوحة المكتب",
+    role: "المكتب الميداني",
+    failed: "تعذّرت قراءة لوحة المكتب",
+    failedText: "بيانات المكتب غائبة الآن، وليست فارغة.",
+    retry: "أعد المحاولة",
+    fPledges: "تعهّدات تنتظر التسليم",
+    fReview: "تقارير قيد المراجعة",
+    jump: "أقسام اللوحة",
+    jPledges: "التسليم",
+    jVisit: "زيارة ميدانية",
+    jReport: "تقرير جديد",
+    jReports: "التقارير",
+    jSetup: "بدء التشغيل",
+    newReportHint: "افتح النموذج واكتب ما أُنجز. تُحفظ الكتابة على هذا الجهاز.",
+    pickFiles: "اختر صوراً أو مرفقات",
     wholeCountry: "الدولة كلّها",
     noAccessA: "لا تملك الاطّلاع على هذا المكتب.",
     portals: "بواباتي",
@@ -64,6 +85,20 @@ const COPY = defineCopy("routes/office", {
   },
   en: {
     title: "Office dashboard",
+    role: "Field office",
+    failed: "The office dashboard could not be read",
+    failedText: "The office's data is missing right now, not empty.",
+    retry: "Try again",
+    fPledges: "Pledges awaiting delivery",
+    fReview: "Reports under review",
+    jump: "Sections of this screen",
+    jPledges: "Delivery",
+    jVisit: "Field visit",
+    jReport: "New report",
+    jReports: "Reports",
+    jSetup: "Setup",
+    newReportHint: "Open the form and write what was done. Your writing is kept on this device.",
+    pickFiles: "Choose photos or attachments",
     wholeCountry: "Whole country",
     noAccessA: "You don't have access to this office.",
     portals: "My portals",
@@ -114,17 +149,30 @@ function OfficePage() {
   const labels = useWorkspaceLabels();
   const { isAdmin } = useAuth();
   const fetchDash = useServerFn(getOfficeDashboard);
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["office", officeId],
     queryFn: () => fetchDash({ data: { officeId } }),
   });
 
+  const pledges = useOfficePledges(officeId, Boolean(data?.dashboard));
+
   if (isPending) {
     return (
       <DashboardShell title={t.title}>
-        <div className="flex justify-center py-16">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" />
-        </div>
+        <PanelSkeleton shape="rows" count={4} />
+      </DashboardShell>
+    );
+  }
+  // انقطاعٌ لا رفض: من تعذّرت عليه القراءة لا يُقال له «لا تملك الاطّلاع».
+  if (isError) {
+    return (
+      <DashboardShell title={t.title}>
+        <Failed
+          title={t.failed}
+          text={t.failedText}
+          retry={t.retry}
+          onRetry={() => void refetch()}
+        />
       </DashboardShell>
     );
   }
@@ -142,80 +190,115 @@ function OfficePage() {
     );
   }
 
-  const stats: Array<[string, number]> = [
-    [t.groups, d.groups],
-    [t.orphans, d.orphans],
-    [labels.kind["qualification"] ?? "", d.pledges.qualification?.amount ?? 0],
-    [labels.kind["in_kind"] ?? "", d.pledges.in_kind?.amount ?? 0],
+  const num = (v: number) => v.toLocaleString(locale, { numberingSystem: "latn" });
+  const figures: BandFigure[] = [
+    {
+      label: t.fPledges,
+      value: pledges.data ? num(pledges.data.length) : null,
+      waiting: pledges.isPending,
+      dot: "bg-gold",
+      onClick: () => jumpTo("office-pledges"),
+    },
+    {
+      label: t.fReview,
+      value: num(d.reports.submitted),
+      dot: "bg-gold-soft",
+      onClick: () => jumpTo("office-reports"),
+    },
+    { label: t.orphans, value: num(d.orphans) },
+    { label: t.groups, value: num(d.groups) },
   ];
+  const totals = (["qualification", "in_kind"] as const).map((k) => ({
+    label: labels.kind[k] ?? "",
+    value: num(d.pledges[k]?.amount ?? 0),
+  }));
+  // مكتبٌ لم يبدأ بعد يرى خطوات التشغيل أوّلاً، والعامل يراها في الجانب.
+  const starting = d.orphans === 0;
+  const setup = <OfficeChecklist d={d} isAdmin={isAdmin} />;
 
   return (
     <DashboardShell
       title={d.office.name}
-      description={`${d.office.region ?? t.wholeCountry} — ${d.office.country}`}
+      description={`${d.office.region ?? t.wholeCountry}، ${d.office.country}`}
+      band={{ role: t.role, icon: <Building2 />, figures }}
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map(([label, value]) => (
-          <StatTile
-            key={label}
-            label={label}
-            value={value.toLocaleString(locale, { numberingSystem: "latn" })}
-          />
-        ))}
+      <SectionJump
+        label={t.jump}
+        className="-mx-4 mb-6 lg:hidden"
+        items={[
+          ...(starting ? [{ id: "office-checklist", label: t.jSetup }] : []),
+          { id: "office-pledges", label: t.jPledges },
+          { id: "field-kit", label: t.jVisit },
+          { id: "office-new-report", label: t.jReport },
+          ...(starting ? [] : [{ id: "office-checklist", label: t.jSetup }]),
+          { id: "office-reports", label: t.jReports },
+        ]}
+      />
+      {starting && <div className="mb-8">{setup}</div>}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0 space-y-8">
+          <OfficePledges officeId={officeId} canWrite={d.can_write} totals={totals} />
+          {d.can_write && <FieldKit officeId={officeId} />}
+          {d.can_write && <ReportForm officeId={officeId} canPublish={d.can_publish} />}
+        </div>
+        <div className="min-w-0 space-y-8">
+          {!starting && setup}
+          <section aria-labelledby="office-reports">
+            <h2 id="office-reports" className="text-lg font-bold">
+              {t.reports}
+            </h2>
+            {(data?.reports ?? []).length === 0 ? (
+              <p className="mt-2 text-sm text-muted-foreground">{t.noReports}</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {data!.reports.map((r) => (
+                  <li
+                    key={r.id}
+                    className="rounded-2xl border border-border bg-card p-4 shadow-soft"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 font-semibold">
+                        <FileText className="size-4" />
+                        {r.title}
+                      </span>
+                      <StateChip tone={REPORT_TONE[r.status]}>{t.status[r.status]}</StateChip>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {formatDate(r.created_at, locale)}
+                    </p>
+                    {r.body && <p className="mt-2 whitespace-pre-line text-sm">{r.body}</p>}
+                    {Object.keys(r.metrics).length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {Object.entries(r.metrics).map(([k, v]) => (
+                          <Badge key={k} variant="outline">
+                            {k}: {String(v)}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                    {r.attachments.length > 0 && <Gallery paths={r.attachments} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       </div>
-
-      <OfficeChecklist d={d} isAdmin={isAdmin} />
-
-      <OfficePledges officeId={officeId} canWrite={d.can_write} />
-
-      {d.can_write && <FieldKit officeId={officeId} />}
-
-      {d.can_write && <ReportForm officeId={officeId} canPublish={d.can_publish} />}
-
-      <section className="mt-10">
-        <h2 className="text-lg font-bold">{t.reports}</h2>
-        {(data?.reports ?? []).length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">{t.noReports}</p>
-        ) : (
-          <ul className="mt-3 space-y-3">
-            {data!.reports.map((r) => (
-              <li key={r.id} className="rounded-xl border border-border bg-background p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 font-semibold">
-                    <FileText className="size-4" />
-                    {r.title}
-                  </span>
-                  <Badge variant={r.status === "published" ? "default" : "secondary"}>
-                    {t.status[r.status]}
-                  </Badge>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {formatDate(r.created_at, locale)}
-                </p>
-                {r.body && <p className="mt-2 whitespace-pre-line text-sm">{r.body}</p>}
-                {Object.keys(r.metrics).length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {Object.entries(r.metrics).map(([k, v]) => (
-                      <Badge key={k} variant="outline">
-                        {k}: {String(v)}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-                {r.attachments.length > 0 && <Gallery paths={r.attachments} />}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </DashboardShell>
   );
 }
+
+const REPORT_TONE: Record<OfficeReport["status"], ChipTone> = {
+  draft: "neutral",
+  submitted: "warning",
+  published: "success",
+};
 
 function ReportForm({ officeId, canPublish }: { officeId: string; canPublish: boolean }) {
   const t = useCopy(COPY);
   const save = useServerFn(saveOfficeReport);
   const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [metrics, setMetrics] = useState<Array<{ key: string; value: string }>>([]);
@@ -230,6 +313,8 @@ function ReportForm({ officeId, canPublish }: { officeId: string; canPublish: bo
       const raw = localStorage.getItem(draftKey);
       if (!raw) return;
       const d = JSON.parse(raw) as { title?: string; body?: string; metrics?: typeof metrics };
+      // كتابةٌ لم تُرسل بعد: النموذج يُفتح بها ولا تختبئ خلف العنوان
+      if (d.title || d.body || d.metrics?.length) setOpen(true);
       if (d.title) setTitle(d.title);
       if (d.body) setBody(d.body);
       if (d.metrics) setMetrics(d.metrics);
@@ -249,12 +334,12 @@ function ReportForm({ officeId, canPublish }: { officeId: string; canPublish: bo
   const [msg, setMsg] = useState<string | null>(null);
 
   // الرفع من المتصفّح بجلسة المستخدم: سياسة الخزنة تقبل مجلّد مكتبه وحده.
-  async function upload(list: FileList | null) {
-    if (!list) return;
+  async function upload(list: File[]) {
+    if (list.length === 0) return;
     setBusy(true);
     setMsg(null);
     const added: string[] = [];
-    for (const file of Array.from(list).slice(0, 30 - files.length)) {
+    for (const file of list.slice(0, 30 - files.length)) {
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "bin";
       const path = `${officeId}/${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage.from("office-media").upload(path, file);
@@ -300,9 +385,31 @@ function ReportForm({ officeId, canPublish }: { officeId: string; canPublish: bo
   }
 
   return (
-    <section className="mt-10 rounded-xl border border-border bg-background p-5">
-      <h2 className="text-lg font-bold">{t.newReport}</h2>
-      <div className="mt-4 grid gap-4">
+    <section
+      aria-labelledby="office-new-report"
+      className="rounded-2xl border border-border bg-card shadow-soft"
+    >
+      <h2 id="office-new-report" className="text-lg font-bold">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="office-report-form"
+          onClick={() => setOpen((v) => !v)}
+          className="flex w-full items-center gap-3 rounded-2xl p-5 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
+          <span className="min-w-0 flex-1">
+            {t.newReport}
+            <span className="block text-sm leading-7 font-normal text-muted-foreground">
+              {t.newReportHint}
+            </span>
+          </span>
+          <ChevronDown
+            className={cn("size-5 shrink-0 transition-transform", open && "rotate-180")}
+            aria-hidden="true"
+          />
+        </button>
+      </h2>
+      <div id="office-report-form" hidden={!open} className={cn("gap-4 px-5 pb-5", open && "grid")}>
         <div>
           <Label htmlFor="r-title">{t.rTitle}</Label>
           <Input id="r-title" value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -349,6 +456,7 @@ function ReportForm({ officeId, canPublish }: { officeId: string; canPublish: bo
             <Button
               variant="outline"
               size="sm"
+              className="min-h-11"
               onClick={() => setMetrics((all) => [...all, { key: "", value: "" }])}
             >
               <Plus className="size-4" />
@@ -358,17 +466,18 @@ function ReportForm({ officeId, canPublish }: { officeId: string; canPublish: bo
         </div>
 
         <div>
-          <Label htmlFor="r-files" className="flex items-center gap-2">
-            <ImagePlus className="size-4" />
+          <p className="mb-2 flex items-center gap-2 text-sm font-medium">
+            <ImagePlus className="size-4" aria-hidden="true" />
             {t.files(files.length)}
-          </Label>
-          <Input
-            id="r-files"
-            type="file"
+          </p>
+          <FilePicker
+            large
             multiple
-            accept="image/jpeg,image/png,image/webp,application/pdf"
+            label={t.pickFiles}
             capture="environment"
-            onChange={(e) => upload(e.target.files)}
+            showName={false}
+            busy={busy}
+            onPickAll={(list) => void upload(list)}
           />
           {files.length > 0 && (
             <label className="mt-2 flex items-start gap-2 text-xs">

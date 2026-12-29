@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9221,
+ "count": 9272,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -31696,6 +31696,14 @@
    "hash": "9adf50d91655",
    "file": "src/components/offices/OfficeChecklist.tsx"
   },
+  "components/offices/OfficeChecklist.finished": {
+   "en": "Done ({0})",
+   "ar": "ما تمّ ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "f917db4fe2d1",
+   "file": "src/components/offices/OfficeChecklist.tsx"
+  },
   "components/offices/OfficeChecklist.groups": {
    "en": "Groups visible on the platform",
    "ar": "المجموعات ظاهرة في المنصّة",
@@ -31751,6 +31759,14 @@
    "ar": "منصّة التشغيل مربوطة بجهتها",
    "kind": "text",
    "hash": "c7b95357c2f7",
+   "file": "src/components/offices/OfficeChecklist.tsx"
+  },
+  "components/offices/OfficeChecklist.progress": {
+   "en": "{0} of {1} done",
+   "ar": "اكتمل {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "185aea1a471a",
    "file": "src/components/offices/OfficeChecklist.tsx"
   },
   "components/offices/OfficeChecklist.report": {
@@ -31824,6 +31840,35 @@
    "hash": "05e6c7647ecd",
    "file": "src/components/offices/OfficePledges.tsx"
   },
+  "components/offices/OfficePledges.failed": {
+   "en": "The pledges could not be read",
+   "ar": "تعذّرت قراءة التعهّدات",
+   "kind": "text",
+   "hash": "546cf47a20e4",
+   "file": "src/components/offices/OfficePledges.tsx"
+  },
+  "components/offices/OfficePledges.failedText": {
+   "en": "Pledges may be waiting that do not show right now.",
+   "ar": "قد تنتظرك تعهّدات لا تظهر الآن.",
+   "kind": "text",
+   "hash": "df52175da86a",
+   "file": "src/components/offices/OfficePledges.tsx"
+  },
+  "components/offices/OfficePledges.named": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/components/offices/OfficePledges.tsx"
+  },
+  "components/offices/OfficePledges.pickProof": {
+   "en": "Attach the delivery document",
+   "ar": "أرفق مستند التسليم",
+   "kind": "text",
+   "hash": "d8832ed45410",
+   "file": "src/components/offices/OfficePledges.tsx"
+  },
   "components/offices/OfficePledges.preparing": {
    "en": "Preparation started and the supporter notified",
    "ar": "بدأ التجهيز وأُبلغ الداعم",
@@ -31850,6 +31895,13 @@
    "ar": "تعذّر التسجيل",
    "kind": "text",
    "hash": "fc0a06865c4e",
+   "file": "src/components/offices/OfficePledges.tsx"
+  },
+  "components/offices/OfficePledges.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
    "file": "src/components/offices/OfficePledges.tsx"
   },
   "components/offices/OfficePledges.startPreparing": {
@@ -40882,6 +40934,13 @@
    "ar": "بياناتٌ نموذجية بأسماءٍ مستعارة، ولا يُخصم شيء.",
    "kind": "text",
    "hash": "aa63def4bbf0",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
+  "components/try/TryRoleHeader.sampleMark": {
+   "en": "Simulated",
+   "ar": "محاكاة",
+   "kind": "text",
+   "hash": "51f2358848e1",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoles.eyebrow": {
@@ -55922,6 +55981,34 @@
    "hash": "9088e564179c",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
+  "routes/office.fPledges": {
+   "en": "Pledges awaiting delivery",
+   "ar": "تعهّدات تنتظر التسليم",
+   "kind": "text",
+   "hash": "ea3f0ae3b4a1",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.fReview": {
+   "en": "Reports under review",
+   "ar": "تقارير قيد المراجعة",
+   "kind": "text",
+   "hash": "de7116eccc85",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.failed": {
+   "en": "The office dashboard could not be read",
+   "ar": "تعذّرت قراءة لوحة المكتب",
+   "kind": "text",
+   "hash": "026b231b4120",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.failedText": {
+   "en": "The office's data is missing right now, not empty.",
+   "ar": "بيانات المكتب غائبة الآن، وليست فارغة.",
+   "kind": "text",
+   "hash": "8436afe9ba86",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
   "routes/office.fileDenied": {
    "en": "Could not open the file. You may no longer be a member of this office.",
    "ar": "تعذّر فتح الملفّ: قد لا تكون عضواً في هذا المكتب الآن.",
@@ -55942,6 +56029,48 @@
    "ar": "المجموعات",
    "kind": "text",
    "hash": "92210342810b",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.jPledges": {
+   "en": "Delivery",
+   "ar": "التسليم",
+   "kind": "text",
+   "hash": "591b38bc5e09",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.jReport": {
+   "en": "New report",
+   "ar": "تقرير جديد",
+   "kind": "text",
+   "hash": "adb603d2bf09",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.jReports": {
+   "en": "Reports",
+   "ar": "التقارير",
+   "kind": "text",
+   "hash": "c22ea696174e",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.jSetup": {
+   "en": "Setup",
+   "ar": "بدء التشغيل",
+   "kind": "text",
+   "hash": "1f2b69aa6e11",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.jVisit": {
+   "en": "Field visit",
+   "ar": "زيارة ميدانية",
+   "kind": "text",
+   "hash": "8d31604cbb3b",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.jump": {
+   "en": "Sections of this screen",
+   "ar": "أقسام اللوحة",
+   "kind": "text",
+   "hash": "ac2557bf14e7",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
   "routes/office.metricName": {
@@ -55979,6 +56108,13 @@
    "hash": "adb603d2bf09",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
+  "routes/office.newReportHint": {
+   "en": "Open the form and write what was done. Your writing is kept on this device.",
+   "ar": "افتح النموذج واكتب ما أُنجز. تُحفظ الكتابة على هذا الجهاز.",
+   "kind": "text",
+   "hash": "ba1024fa451f",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
   "routes/office.noAccessA": {
    "en": "You don't have access to this office.",
    "ar": "لا تملك الاطّلاع على هذا المكتب.",
@@ -56005,6 +56141,13 @@
    "ar": "صورة من تقرير المكتب",
    "kind": "text",
    "hash": "83aa840fd38f",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.pickFiles": {
+   "en": "Choose photos or attachments",
+   "ar": "اختر صوراً أو مرفقات",
+   "kind": "text",
+   "hash": "fa7de8b70690",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
   "routes/office.portals": {
@@ -56047,6 +56190,20 @@
    "ar": "التقارير",
    "kind": "text",
    "hash": "c22ea696174e",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.role": {
+   "en": "Field office",
+   "ar": "المكتب الميداني",
+   "kind": "text",
+   "hash": "121e18b2e2ae",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
   "routes/office.saveDraft": {
@@ -56161,6 +56318,34 @@
    "hash": "60927fb5191f",
    "file": "src/routes/_authenticated/org.tsx"
   },
+  "routes/org.fLive": {
+   "en": "Published files",
+   "ar": "ملفّات منشورة",
+   "kind": "text",
+   "hash": "5004493cefcb",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.fMessages": {
+   "en": "Messages awaiting your review",
+   "ar": "رسائل تنتظر مراجعتك",
+   "kind": "text",
+   "hash": "04a5476d5f7a",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.fNeeds": {
+   "en": "Files that need you",
+   "ar": "ملفّات تحتاجك",
+   "kind": "text",
+   "hash": "8684c611ea3e",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.fReview": {
+   "en": "Files with the admin team",
+   "ar": "ملفّات عند الإدارة",
+   "kind": "text",
+   "hash": "e3605fccd5f9",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
   "routes/org.failed": {
    "en": "The organization space could not be read",
    "ar": "تعذّرت قراءة مساحة الجهة",
@@ -56175,11 +56360,60 @@
    "hash": "810381827868",
    "file": "src/routes/_authenticated/org.tsx"
   },
+  "routes/org.files": {
+   "en": "Children's files",
+   "ar": "ملفّات الأطفال",
+   "kind": "text",
+   "hash": "5db7c448d63d",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
   "routes/org.fix": {
    "en": "Fix and resubmit",
    "ar": "صحّح وأعد التقديم",
    "kind": "text",
    "hash": "156ec0159edf",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.groups.all": {
+   "en": "All",
+   "ar": "الكل",
+   "kind": "text",
+   "hash": "4d78e47a912e",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.groups.live": {
+   "en": "Published",
+   "ar": "منشورة",
+   "kind": "text",
+   "hash": "93d7a4946a80",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.groups.needs": {
+   "en": "Need you",
+   "ar": "تحتاجك",
+   "kind": "text",
+   "hash": "584726af4590",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.groups.other": {
+   "en": "Archived",
+   "ar": "مؤرشفة",
+   "kind": "text",
+   "hash": "344390088cbc",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.groups.review": {
+   "en": "With the admin team",
+   "ar": "عند الإدارة",
+   "kind": "text",
+   "hash": "2c37c9408a18",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.groupsLabel": {
+   "en": "Filter the files",
+   "ar": "ترشيح الملفّات",
+   "kind": "text",
+   "hash": "1d6bf094bea7",
    "file": "src/routes/_authenticated/org.tsx"
   },
   "routes/org.head.pageTitle": {
@@ -56271,6 +56505,13 @@
    "ar": "أعد المحاولة",
    "kind": "text",
    "hash": "b90b7e9eede9",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
+  "routes/org.role": {
+   "en": "Field organization",
+   "ar": "جهة ميدانية",
+   "kind": "text",
+   "hash": "03c036719e3c",
    "file": "src/routes/_authenticated/org.tsx"
   },
   "routes/org.sent": {
@@ -61020,6 +61261,13 @@
    "hash": "bcd6d41848bb",
    "file": "src/routes/try.journey.tsx"
   },
+  "routes/try.office.allDone": {
+   "en": "Every new file is reviewed.",
+   "ar": "راجعت كلّ الملفّات الجديدة.",
+   "kind": "text",
+   "hash": "f802b0e08c54",
+   "file": "src/routes/try.office.lazy.tsx"
+  },
   "routes/try.office.approve": {
    "en": "Pass to admin",
    "ar": "ارفعه للإدارة",
@@ -61076,6 +61324,34 @@
    "kind": "template",
    "params": 1,
    "hash": "d63c9b2803b5",
+   "file": "src/routes/try.office.lazy.tsx"
+  },
+  "routes/try.office.fFiles": {
+   "en": "Files awaiting your review",
+   "ar": "ملفّات تنتظر مراجعتك",
+   "kind": "text",
+   "hash": "4e3bbec1329f",
+   "file": "src/routes/try.office.lazy.tsx"
+  },
+  "routes/try.office.fFinished": {
+   "en": "Pledges with a sent report",
+   "ar": "تعهّدات اكتمل تقريرها",
+   "kind": "text",
+   "hash": "1d78867205cb",
+   "file": "src/routes/try.office.lazy.tsx"
+  },
+  "routes/try.office.fPassed": {
+   "en": "Passed to administration",
+   "ar": "رُفعت للإدارة",
+   "kind": "text",
+   "hash": "79044369e938",
+   "file": "src/routes/try.office.lazy.tsx"
+  },
+  "routes/try.office.fRunning": {
+   "en": "Pledges in delivery",
+   "ar": "تعهّدات قيد التنفيذ",
+   "kind": "text",
+   "hash": "8b5ee4fb36de",
    "file": "src/routes/try.office.lazy.tsx"
   },
   "routes/try.office.files": {
@@ -61235,6 +61511,20 @@
    "hash": "9c6886b6fcfb",
    "file": "src/routes/try.office.lazy.tsx"
   },
+  "routes/try.office.stepDone": {
+   "en": "done",
+   "ar": "تمّت",
+   "kind": "text",
+   "hash": "fabb8429e77b",
+   "file": "src/routes/try.office.lazy.tsx"
+  },
+  "routes/try.office.stepNotYet": {
+   "en": "not yet",
+   "ar": "لم تتمّ",
+   "kind": "text",
+   "hash": "b3489ae71c3c",
+   "file": "src/routes/try.office.lazy.tsx"
+  },
   "routes/try.office.steps.0": {
    "en": "Received",
    "ar": "استُلم",
@@ -61298,6 +61588,34 @@
    "hash": "ed281a01eefb",
    "file": "src/routes/try.org.tsx"
   },
+  "routes/try.org.fGiving": {
+   "en": "Gifts directed to you",
+   "ar": "تبرّعات موجّهة إليكم",
+   "kind": "text",
+   "hash": "8127c8b67157",
+   "file": "src/routes/try.org.tsx"
+  },
+  "routes/try.org.fMessages": {
+   "en": "Messages awaiting your review",
+   "ar": "رسائل تنتظر مراجعتك",
+   "kind": "text",
+   "hash": "04a5476d5f7a",
+   "file": "src/routes/try.org.tsx"
+  },
+  "routes/try.org.fPublished": {
+   "en": "Published files",
+   "ar": "ملفّات منشورة",
+   "kind": "text",
+   "hash": "5004493cefcb",
+   "file": "src/routes/try.org.tsx"
+  },
+  "routes/try.org.fReturned": {
+   "en": "Files that need a correction",
+   "ar": "ملفّات تحتاج تصحيحاً",
+   "kind": "text",
+   "hash": "da3116bfb9c7",
+   "file": "src/routes/try.org.tsx"
+  },
   "routes/try.org.filePublished": {
    "en": "A fictional published file",
    "ar": "ملفّ خيالي منشور",
@@ -61333,11 +61651,25 @@
    "hash": "815c87a6b43d",
    "file": "src/routes/try.org.tsx"
   },
+  "routes/try.org.live": {
+   "en": "Published",
+   "ar": "منشور",
+   "kind": "text",
+   "hash": "ca034888bbd4",
+   "file": "src/routes/try.org.tsx"
+  },
   "routes/try.org.real": {
    "en": "an organization uploads no child file before the admin team approves it, and never sees the sponsor's name or the supporter's identity",
    "ar": "لا ترفع الجهة ملفّ طفل قبل أن تعتمدها الإدارة، ولا يظهر لها اسم الكافل ولا هويّة الداعم",
    "kind": "text",
    "hash": "f1d7c63c84eb",
+   "file": "src/routes/try.org.tsx"
+  },
+  "routes/try.org.returned": {
+   "en": "Needs a correction",
+   "ar": "يحتاج تصحيحاً",
+   "kind": "text",
+   "hash": "670986168b9f",
    "file": "src/routes/try.org.tsx"
   },
   "routes/try.org.returnedNote": {
@@ -61352,13 +61684,6 @@
    "ar": "جهة ميدانية",
    "kind": "text",
    "hash": "03c036719e3c",
-   "file": "src/routes/try.org.tsx"
-  },
-  "routes/try.org.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
-   "kind": "text",
-   "hash": "2d11ccdc687f",
    "file": "src/routes/try.org.tsx"
   },
   "routes/try.org.simulated": {
@@ -61671,6 +61996,34 @@
    "hash": "b9cad33b5016",
    "file": "src/routes/try.supervisor.lazy.tsx"
   },
+  "routes/try.supervisor.fDone": {
+   "en": "Visited this month",
+   "ar": "زيروا هذا الشهر",
+   "kind": "text",
+   "hash": "ef24b53bf2ed",
+   "file": "src/routes/try.supervisor.lazy.tsx"
+  },
+  "routes/try.supervisor.fFollow": {
+   "en": "Need follow-up",
+   "ar": "يحتاجون متابعة",
+   "kind": "text",
+   "hash": "be15c28b62c1",
+   "file": "src/routes/try.supervisor.lazy.tsx"
+  },
+  "routes/try.supervisor.fKids": {
+   "en": "Your assigned children",
+   "ar": "أطفال تكليفك",
+   "kind": "text",
+   "hash": "ca2a2a9e3a8f",
+   "file": "src/routes/try.supervisor.lazy.tsx"
+  },
+  "routes/try.supervisor.fWaiting": {
+   "en": "Waiting for a visit",
+   "ar": "ينتظرون زيارة",
+   "kind": "text",
+   "hash": "64f0874248fd",
+   "file": "src/routes/try.supervisor.lazy.tsx"
+  },
   "routes/try.supervisor.focus": {
    "en": "Core countries in real mode: {0}",
    "ar": "الدول الأساسية في الوضع الحقيقي: {0}",
@@ -61705,6 +62058,13 @@
    "ar": "أطفال تكليفك",
    "kind": "text",
    "hash": "ca2a2a9e3a8f",
+   "file": "src/routes/try.supervisor.lazy.tsx"
+  },
+  "routes/try.supervisor.kidsLead": {
+   "en": "Start with those not visited yet. The filled button is the next visit.",
+   "ar": "ابدأ بمن لم يُزر بعد. الزرّ الممتلئ هو الزيارة التالية.",
+   "kind": "text",
+   "hash": "7d66d764d73e",
    "file": "src/routes/try.supervisor.lazy.tsx"
   },
   "routes/try.supervisor.last": {

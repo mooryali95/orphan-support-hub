@@ -213,5 +213,7 @@ export const getSupervisorToday = createServerFn({ method: "GET" })
         rpc: (fn: string) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
       }
     ).rpc("my_supervisor_today");
-    return error ? ([] as SupervisorTask[]) : ((data ?? []) as SupervisorTask[]);
+    // التعذّر تعذّر: قائمةٌ فارغة هنا كانت تقول للمشرف «لا شيء ينتظرك» وهو لا يعلم.
+    if (error) throw new Error(error.message);
+    return (data ?? []) as SupervisorTask[];
   });

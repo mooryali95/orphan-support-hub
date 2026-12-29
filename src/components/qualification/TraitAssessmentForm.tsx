@@ -92,7 +92,13 @@ export function TraitAssessmentForm({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold text-muted-foreground">مقياس السمات</p>
-        <Button size="sm" variant="outline" onClick={() => setOpen((v) => !v)}>
+        <Button
+          size="sm"
+          className="min-h-11"
+          variant="outline"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
           <Ruler className="size-3.5" aria-hidden="true" />
           {open ? "إغلاق" : "قياس جديد"}
         </Button>
