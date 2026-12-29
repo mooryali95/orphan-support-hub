@@ -40,10 +40,18 @@
   /* المسافات: ثلاثٌ فقط. */
   --rise-1: 4px; /* منبثق من مُطلِقه */
   --rise-2: 8px; /* صفحة، حوار */
-  --rise-3: 16px; /* قسمٌ يظهر مع التمرير */
+  --rise-3: 22px; /* قسمٌ يظهر مع التمرير */
 
-  /* التتابع: 60ms بين العناصر، وستّة عناصر حدّاً أقصى (300ms). */
-  --stagger: 60ms;
+  /* التتابع: 110ms بين العناصر، وستّة عناصر حدّاً أقصى (550ms). */
+  --stagger: 110ms;
+
+  /* درجة الحركة «واضحة» (اختيار صاحب المنصّة، 28 ديسمبر 2026): دخولٌ أوضح بمسافةٍ ومدّةٍ أكبر
+     وتتابعٍ أبين، ولمعةٌ واحدة على سطر «وصل»، وعدٌّ للأرقام، وارتفاعٌ للبطاقة تحت المؤشّر. يبقى
+     ما سبق كلّه: لا ارتداد، ولا تكرار، ولا شيء مخفيّ قبل السكربت، وتقليل الحركة يرى النهاية. */
+  --dur-enter: 600ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --rise-enter: 22px;
+  --lift: -3px;
 
   /* الحركة الأفقية فيزيائية: اضرب في الاتجاه. «الأمام» يساراً في العربية. */
   --dir: 1;
@@ -266,7 +274,7 @@ html::view-transition-new(root) {
   .step-chain .step-rail {
     transform-origin: left center;
     transition:
-      scale var(--dur-3) var(--ease-out) calc(var(--n, 0) * 140ms - 100ms),
+      scale var(--dur-3) var(--ease-enter) calc(var(--n, 0) * 200ms - 100ms),
       background-color var(--dur-3) ease;
   }
   [dir="rtl"] .step-chain .step-rail {
@@ -274,8 +282,8 @@ html::view-transition-new(root) {
   }
   .step-chain .step-node {
     transition:
-      opacity var(--dur-2) var(--ease-out) calc(var(--n, 0) * 140ms),
-      scale var(--dur-2) var(--ease-out) calc(var(--n, 0) * 140ms),
+      opacity var(--dur-2) var(--ease-out) calc(var(--n, 0) * 200ms),
+      scale var(--dur-2) var(--ease-out) calc(var(--n, 0) * 200ms),
       background-color var(--dur-3) ease,
       border-color var(--dur-3) ease;
   }
@@ -287,5 +295,56 @@ html::view-transition-new(root) {
     opacity: 0;
     scale: 0.8;
     transition: none;
+  }
+
+  /* «قصة الكفالة»: السكّة نفسها واقفةً. تُرسم من الأقدم صعوداً إلى الأحدث، بالمدد والتتابع
+     أعلاه نفسها؛ لا قيمة حركةٍ هنا، الأصل والاتجاه وحدهما. */
+  .step-chain.story-line .step-rail,
+  [dir="rtl"] .step-chain.story-line .step-rail {
+    transform-origin: center bottom;
+  }
+  .step-chain.story-line[data-inview="false"] .step-rail {
+    scale: 1 0;
+  }
+}
+
+/* ── درجة «واضحة»: لمعةٌ واحدة، وارتفاعٌ تحت المؤشّر ─────────────────────
+   `.mo-shine`: ضوءٌ يعبر السطر مرّةً واحدة عند ظهوره ثم يزول (لا تكرار)؛ العنصر يحمل
+   `position: relative` و`overflow: hidden`. `.mo-lift`: البطاقة ترتفع قليلاً بظلٍّ تحت المؤشّر
+   وحده (لا لمس). كلاهما تحت no-preference، فتقليل الحركة لا يرى منهما شيئاً. */
+@keyframes mo-shine {
+  from {
+    translate: calc(var(--dir) * -120%) 0;
+  }
+  to {
+    translate: calc(var(--dir) * 120%) 0;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .mo-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent 35%,
+      color-mix(in oklab, var(--card) 70%, transparent) 50%,
+      transparent 65%
+    );
+    translate: calc(var(--dir) * 120%) 0;
+    animation: mo-shine 1100ms var(--ease-out) 500ms backwards;
+  }
+  @media (hover: hover) {
+    .mo-lift {
+      transition:
+        translate var(--dur-2) var(--ease-enter),
+        box-shadow var(--dur-2) var(--ease-enter),
+        border-color var(--dur-2) ease;
+    }
+    .mo-lift:hover {
+      translate: 0 var(--lift);
+      box-shadow: 0 10px 28px color-mix(in oklab, var(--foreground) 10%, transparent);
+    }
   }
 }

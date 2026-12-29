@@ -441,7 +441,7 @@
 @keyframes reveal-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--rise-enter, 8px));
   }
   to {
     opacity: 1;
@@ -449,7 +449,7 @@
   }
 }
 @utility reveal {
-  animation: reveal-up 220ms ease-out both;
+  animation: reveal-up var(--dur-enter, 220ms) var(--ease-enter, ease-out) both;
 }
 
 /* «كوكبة أثرك» K5: النجمة الجديدة منذ آخر زيارة تظهر بتلاشٍ واحد 600ms، ولا حركة غيره؛
@@ -1694,53 +1694,5 @@ html.try-present {
   }
   .board-swatch-edge {
     stroke: CanvasText;
-  }
-}
-
-/* ── الصفحة الأولى: بطلٌ نبيذيّ والعبور مرسوماً (components/home/CrossingStrip) ──
-   الحبر داخل البطل النبيذي يُشتقّ من لون النصّ على الأساسي، فتبقى الأصناف نفسها
-   (text-muted-foreground، border-border) صالحةً فوقه؛ والبطاقة النموذجية خارج هذا النطاق. */
-.hero-deep-ink {
-  /* النبيذي والعاجي ثابتان في المظهرين (brand.json)، فالبطل نبيذيّ في الداكن أيضاً */
-  --foreground: var(--ivory);
-  --muted-foreground: color-mix(in oklab, var(--ivory) 82%, transparent);
-  --border: color-mix(in oklab, var(--ivory) 24%, transparent);
-  color: var(--ivory);
-}
-.hero-deep-wash {
-  background:
-    radial-gradient(
-      70% 90% at 100% 0%,
-      color-mix(in oklab, var(--wine) 62%, white 12%),
-      transparent 62%
-    ),
-    radial-gradient(
-      55% 80% at 0% 100%,
-      color-mix(in oklab, var(--gold) 24%, transparent),
-      transparent 60%
-    );
-}
-/* تسمية المحطّة تتوسّط نقطتها؛ transform لأنّ mo-rise يحرّك translate. */
-.crossing-stop {
-  transform: translateX(calc(var(--dir) * -50%));
-}
-/* خطّ «شطّان ومضيق»: يمتدّ من جهة بداية القراءة مرّةً حين يدخل الشاشة (data-inview من useInView). */
-.crossing-bar {
-  background: linear-gradient(to left, var(--shore-need), var(--bridge) 50%, var(--shore-thrive));
-  transform-origin: calc(50% - var(--dir) * 50%) 50%;
-  transition: scale var(--dur-4) var(--ease-calm);
-}
-[dir="ltr"] .crossing-bar {
-  background: linear-gradient(to right, var(--shore-need), var(--bridge) 50%, var(--shore-thrive));
-}
-[data-inview="false"] > .crossing-bar {
-  scale: 0 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .crossing-bar {
-    transition: none;
-  }
-  [data-inview="false"] > .crossing-bar {
-    scale: none;
   }
 }
