@@ -151,7 +151,8 @@ async function measureJourney(browser, BASE, lang) {
         await page.waitForURL(/\/orphans(\?|#|$)/, { timeout: 45000 });
       });
       await timed("tap a child card", true, async () => {
-        const card = page.locator('a[href^="/orphans/"]').first();
+        // رابط «ثلاثة أسئلة» فوق المرشّحات يبدأ بـ/orphans/ وليس بطاقة طفل
+        const card = page.locator('a[href^="/orphans/"]:not([data-directory-match])').first();
         await card.waitFor({ state: "visible", timeout: 45000 });
         await card.click();
         await page.waitForURL(/\/orphans\/[^/?#]+/, { timeout: 45000 });
