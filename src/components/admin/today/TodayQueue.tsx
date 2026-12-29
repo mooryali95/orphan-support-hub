@@ -108,7 +108,7 @@ export function TodayQueue({
   tilesInHeader?: boolean;
   /** ما فوق الطابور في صفحته لم يُعرف بعد (باب التحويلات): تُمسك الصفوف كي لا يهبط عليها. */
   aboveWaiting?: boolean;
-  /** يُنادى مرّةً حين تصل الطوابير أو يتعذّر طلبها، فيعرف المضيف أنّ ما تحتها أُزيح. */
+  /** يُنادى حين تُرسم صفوف الطوابير أو يتعذّر طلبها، فيعرف المضيف أنّ ما تحتها أُزيح. */
   onSettled?: () => void;
 }) {
   const t = useCopy(TODAY_COPY);
@@ -130,8 +130,9 @@ export function TodayQueue({
   } = useToday(access);
   const holding = !useTypeSettled(!arriving && !aboveWaiting);
   useEffect(() => {
-    if (!pending) onSettled?.();
-  }, [pending, onSettled]);
+    // not while the rows are still held: what sits below would near the screen and load early
+    if (!pending && !holding) onSettled?.();
+  }, [pending, holding, onSettled]);
   // عشرون صفاً في كلّ دفعة، مجموعةً عبر الطوابير؛ «عرض المزيد» يكشف ما وصل ثمّ يطلب ما بعده.
   const [rows, setRows] = useState(TODAY_ROWS);
   const [now] = useState(() => Date.now());
