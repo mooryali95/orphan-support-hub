@@ -491,7 +491,7 @@ const TONE: Record<Tone, { edge: string; disc: string }> = {
 
 /**
  * بطاقة باب: لونٌ ورمزٌ يميّزان الدور، والحال شارةٌ حين تحمل خبراً وحده (قيد المراجعة، أُعيد،
- * متاح، أو عدد ما ينتظر)؛ الباب النشط بلا ما ينتظر لا يحمل شارة. البطاقة كلّها تفتح الباب.
+ * متاح، أو عدد ما ينتظر)؛ الباب النشط يحمل «نشط» بنقطةٍ هادئة. البطاقة كلّها تفتح الباب.
  */
 function RoleCard({
   icon,
@@ -532,9 +532,19 @@ function RoleCard({
         </span>
         {chip !== "active" ? (
           <StatusChip label={c.chip[chip]} tone={chip === "new" ? "neutral" : "warn"} />
-        ) : waiting ? (
-          <StatusChip label={c.waiting(waiting)} tone="active" />
-        ) : null}
+        ) : (
+          <span className="flex flex-wrap items-center justify-end gap-2">
+            {waiting ? <StatusChip label={c.waiting(waiting)} tone="active" /> : null}
+            {/* «نشط» باقية على كل بابٍ مفتوح، بنقطةٍ وكلمةٍ هادئة لا بشارةٍ تزاحم ما ينتظر */}
+            <span
+              data-door-active
+              className="text-muted-foreground inline-flex items-center gap-1.5 text-caption font-semibold"
+            >
+              <span className="bg-shore-thrive size-1.5 rounded-full" aria-hidden="true" />
+              {c.chip.active}
+            </span>
+          </span>
+        )}
       </div>
       <h3 className="text-title mt-3 font-bold">{title}</h3>
       <p className="mt-1 flex-1 text-sm leading-6 text-muted-foreground">{text}</p>

@@ -314,9 +314,9 @@ export function TodayQueue({
       {scope === "country" && (
         <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
       )}
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="min-w-0">
-          {/* بوّابة الدولة لا عنوانَ ثانياً فوقها، فاليوم فيها h2 (ترتيب العناوين) */}
+      <div>
+        {/* العنوان وزرّ الاختصارات في سطرٍ واحد: على الهاتف الزرّ أيقونةٌ باسمها، فلا يأخذ سطراً فوق الصفوف */}
+        <div className="flex items-center justify-between gap-2">
           <Heading
             id="today-title"
             ref={titleRef}
@@ -331,21 +331,22 @@ export function TodayQueue({
               </span>
             )}
           </Heading>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-7 text-pretty">
-            {scope === "admin" ? t.lead : t.leadCountry}
-          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 min-w-11 shrink-0"
+            aria-expanded={help}
+            title={t.help}
+            onClick={() => setHelp((h) => !h)}
+          >
+            <Keyboard className="size-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{t.help}</span>
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="min-h-11"
-          aria-expanded={help}
-          onClick={() => setHelp((h) => !h)}
-        >
-          <Keyboard className="size-4" aria-hidden="true" />
-          {t.help}
-        </Button>
+        <p className="text-muted-foreground max-w-2xl text-sm leading-7 text-pretty">
+          {scope === "admin" ? t.lead : t.leadCountry}
+        </p>
       </div>
       {help && (
         <ul className="bg-secondary/60 mt-3 grid gap-1 rounded-xl p-3 text-xs sm:grid-cols-2">
@@ -358,8 +359,13 @@ export function TodayQueue({
       )}
 
       {/* الطوابير: القائمة الواحدة مقسومةً بما تعالجه (مال، تحقق، سلامة، تحديثات)، بضغطةٍ واحدة.
-          المكان محجوزٌ قبل وصول البنود، فلا يزيح الصفوف حين يظهر. */}
-      <div role="group" aria-label={t.queues} className="mt-4 flex min-h-11 flex-wrap gap-2">
+          سطرٌ واحد يُمرَّر أفقياً ومكانه محجوزٌ قبل وصول البنود: طابورٌ يصل متأخراً يُضاف إلى السطر
+          ولا يزيح الصفوف. */}
+      <div
+        role="group"
+        aria-label={t.queues}
+        className="-mx-1 mt-4 flex h-13 [scrollbar-width:none] items-center gap-2 overflow-x-auto px-1 [&::-webkit-scrollbar]:hidden"
+      >
         {!pending &&
           items.length > 0 &&
           [
@@ -381,7 +387,7 @@ export function TodayQueue({
                   aria-pressed={on}
                   onClick={() => setFilters({ kind: q.key })}
                   className={cn(
-                    "focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-[background-color,border-color,scale] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]",
+                    "focus-visible:ring-ring inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-[background-color,border-color,scale] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]",
                     on
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-foreground hover:border-primary/50",
@@ -410,7 +416,7 @@ export function TodayQueue({
         aria-label={t.filters}
         className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2"
       >
-        <label className="min-w-0 flex-1 basis-56">
+        <label className="min-w-0 flex-1 basis-40 sm:basis-56">
           <span className="sr-only">{t.search}</span>
           <input
             ref={searchRef}

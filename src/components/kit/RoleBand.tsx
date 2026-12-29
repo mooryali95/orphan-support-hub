@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, FlaskConical } from "lucide-react";
+import { ChevronDown, FlaskConical, Info } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CountUp } from "@/components/motion/CountUp";
@@ -58,7 +58,7 @@ export function RoleBand({
     <div
       data-role-band=""
       className={cn(
-        "role-band reveal text-ivory relative overflow-hidden rounded-3xl px-5 py-5 sm:px-8 sm:py-7",
+        "role-band reveal text-ivory relative overflow-hidden rounded-3xl px-4 py-4 sm:px-8 sm:py-7",
         className,
       )}
     >
@@ -71,7 +71,7 @@ export function RoleBand({
             {icon}
           </span>
         )}
-        <div className="min-w-0 flex-1">
+        <div className={cn("min-w-0 flex-1", lead && "pe-9 sm:pe-0")}>
           {eyebrow && <p className="text-gold-soft text-caption font-semibold">{eyebrow}</p>}
           <h1 className="text-h1 font-bold text-balance">{title}</h1>
           {lead && (
@@ -79,15 +79,20 @@ export function RoleBand({
               <p className="text-ivory/85 mt-1 hidden max-w-2xl text-base leading-8 text-pretty sm:block">
                 {lead}
               </p>
+              {/* على الهاتف: التعريف خلف زرٍّ صغير في ركن الرأس، فلا يأخذ سطراً فوق الأرقام */}
               <details className="group sm:hidden">
-                <summary className="text-ivory/85 focus-visible:outline-gold-soft inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+                <summary
+                  title={aboutLabel}
+                  className="text-ivory/85 focus-visible:outline-gold-soft absolute end-2 top-2 grid size-11 cursor-pointer list-none place-items-center rounded-full focus-visible:outline-2 [&::-webkit-details-marker]:hidden"
+                >
+                  <Info className="size-5 group-open:hidden" aria-hidden="true" />
                   <ChevronDown
-                    className="size-4 shrink-0 transition-transform group-open:rotate-180"
+                    className="hidden size-5 rotate-180 group-open:block"
                     aria-hidden="true"
                   />
-                  {aboutLabel}
+                  <span className="sr-only">{aboutLabel}</span>
                 </summary>
-                <p className="text-ivory/85 pb-1 text-sm leading-7 text-pretty">{lead}</p>
+                <p className="text-ivory/85 pt-1 text-sm leading-7 text-pretty">{lead}</p>
               </details>
             </>
           )}
@@ -98,7 +103,7 @@ export function RoleBand({
         <ul
           aria-label={figuresLabel}
           className={cn(
-            "border-gold/30 mt-4 grid gap-2 border-t pt-4 sm:mt-5 sm:gap-3 sm:pt-5",
+            "border-gold/30 mt-3 grid gap-2 border-t pt-3 sm:mt-5 sm:gap-3 sm:pt-5",
             n === 3 ? "grid-cols-3" : "grid-cols-2",
             n >= 4 && "lg:grid-cols-4",
           )}
@@ -119,44 +124,48 @@ export function RoleBand({
 }
 
 const CELL =
-  "relative flex h-full min-h-16 w-full flex-col rounded-2xl px-3 py-2 text-start sm:min-h-20 sm:p-4";
+  "relative flex h-full min-h-16 w-full flex-col rounded-2xl px-2.5 py-2 text-start sm:min-h-20 sm:p-4";
 const LIVE =
   "bg-ivory/[0.07] ring-ivory/15 hover:bg-ivory/[0.13] focus-visible:outline-gold-soft ring-1 transition-[background-color,scale] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]";
 
 function Figure({ f }: { f: BandFigure }) {
   const body = (
     <>
-      {f.sample && (
-        <span
-          data-figure-sample
-          className="bg-gold-soft/15 text-gold-soft mb-1 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-caption font-bold"
-        >
-          <FlaskConical className="size-3" aria-hidden="true" />
-          {f.sample}
-        </span>
-      )}
-      {f.value === null ? (
-        f.waiting ? (
-          <Skeleton className="bg-ivory/15 h-9 w-14" aria-hidden="true" />
-        ) : (
-          <span className="text-ivory/70 text-h2 font-bold">—</span>
-        )
-      ) : (
-        <span className="text-ivory text-h2 inline-flex items-center gap-2 font-bold tabular-nums">
-          {f.dot && (
-            <span
-              data-figure-dot
-              className={cn("ring-ivory/60 size-2.5 shrink-0 rounded-full ring-2", f.dot)}
-              aria-hidden="true"
-            />
-          )}
-          {PLAIN_INTEGER.test(f.value) ? (
-            <CountUp value={Number(f.value)} fromStart />
+      {/* سطر الرقم بارتفاعٍ ثابت: الهيكل والرقم والشرطة في المكان نفسه، فلا يتحرّك ما تحت الرأس حين
+          يصل رقمٌ متأخر. وشارة «محاكاة» في السطر نفسه لا فوقه. */}
+      <span className="flex h-9 items-center justify-between gap-1">
+        {f.value === null ? (
+          f.waiting ? (
+            <Skeleton className="bg-ivory/15 h-7 w-14" aria-hidden="true" />
           ) : (
-            <bdi dir="ltr">{f.value}</bdi>
-          )}
-        </span>
-      )}
+            <span className="text-ivory/70 text-h2 font-bold">—</span>
+          )
+        ) : (
+          <span className="text-ivory text-h2 inline-flex items-center gap-2 font-bold tabular-nums">
+            {f.dot && (
+              <span
+                data-figure-dot
+                className={cn("ring-ivory/60 size-2.5 shrink-0 rounded-full ring-2", f.dot)}
+                aria-hidden="true"
+              />
+            )}
+            {PLAIN_INTEGER.test(f.value) ? (
+              <CountUp value={Number(f.value)} fromStart />
+            ) : (
+              <bdi dir="ltr">{f.value}</bdi>
+            )}
+          </span>
+        )}
+        {f.sample && (
+          <span
+            data-figure-sample
+            className="bg-gold-soft/15 text-gold-soft inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-caption font-bold sm:px-2"
+          >
+            <FlaskConical className="hidden size-3 sm:block" aria-hidden="true" />
+            {f.sample}
+          </span>
+        )}
+      </span>
       <span className="text-ivory/85 mt-0.5 text-small text-pretty">{f.label}</span>
     </>
   );
