@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9194,
+ "count": 9245,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -28705,6 +28705,188 @@
    "hash": "6755612e8a39",
    "file": "src/components/impact/MilestonesCard.tsx"
   },
+  "components/impact/MonthNow.details": {
+   "en": "Details",
+   "ar": "التفاصيل",
+   "kind": "text",
+   "hash": "472d6e4b89ab",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.label": {
+   "en": "Latest month",
+   "ar": "حال آخر شهر",
+   "kind": "text",
+   "hash": "de85d31c9761",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.many": {
+   "en": "Delivered with a document: {0} of {1}",
+   "ar": "وصل بمستند: {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "1717a4a8a768",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.manySub": {
+   "en": "The latest recorded month of each child in your care.",
+   "ar": "آخر شهرٍ مقيَّد لكلّ طفل في رعايتك.",
+   "kind": "text",
+   "hash": "711142fe3208",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.delivered": {
+   "en": "{0} arrived with a delivery document",
+   "ar": "وصلت كفالة {0} بمستند تسليم",
+   "kind": "template",
+   "params": 1,
+   "hash": "6af072de5645",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.issue": {
+   "en": "{0} could not be collected",
+   "ar": "تعذّر تحصيل كفالة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "e28a6de33b77",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.paid": {
+   "en": "{0} is paid",
+   "ar": "دُفعت كفالة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "01ce713cccf4",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.refunded": {
+   "en": "Your {0} payment was refunded",
+   "ar": "رُدّت إليك دفعة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "0f8cf08b6808",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.sent": {
+   "en": "{0} is on its way",
+   "ar": "كفالة {0} في الطريق",
+   "kind": "template",
+   "params": 1,
+   "hash": "71164f3e6b17",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.one.starting": {
+   "en": "Your sponsorship has begun",
+   "ar": "بدأت كفالتك",
+   "kind": "text",
+   "hash": "3af0c7cdf2c8",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.delivered": {
+   "en": "The delivery document was recorded on {0}.",
+   "ar": "سُجّل مستند التسليم في {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "a479528f671b",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.deliveredPlain": {
+   "en": "The delivery document is kept by the administration.",
+   "ar": "مستند التسليم محفوظٌ لدى الإدارة.",
+   "kind": "text",
+   "hash": "bff9ca5bd8e8",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.issue": {
+   "en": "The action needed is on this page.",
+   "ar": "تجد الإجراء المطلوب في هذه الصفحة.",
+   "kind": "text",
+   "hash": "cf6d9de1250f",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.paid": {
+   "en": "No transfer is recorded yet.",
+   "ar": "لم يُسجَّل تحويلها بعد.",
+   "kind": "text",
+   "hash": "6b7bb5d54ad7",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.paidUntold": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.refunded": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.sent": {
+   "en": "Sent to the field organization; the delivery document is awaited.",
+   "ar": "حُوِّلت إلى الجهة الميدانية، وننتظر مستند التسليم.",
+   "kind": "text",
+   "hash": "2abdf6d9ec14",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.sub.starting": {
+   "en": "The first paid month is here once recorded.",
+   "ar": "أوّل شهرٍ مدفوع يكون هنا بعد تسجيله.",
+   "kind": "text",
+   "hash": "1d4cbd2aaa55",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.to": {
+   "en": "for",
+   "ar": "إلى",
+   "kind": "text",
+   "hash": "211a142e5007",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.delivered": {
+   "en": "Delivered",
+   "ar": "وصل",
+   "kind": "text",
+   "hash": "9e36f66e7b20",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.issue": {
+   "en": "Not collected",
+   "ar": "تعذّر التحصيل",
+   "kind": "text",
+   "hash": "d510b3deb80a",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.paid": {
+   "en": "Paid",
+   "ar": "دُفع",
+   "kind": "text",
+   "hash": "4c5c783156d4",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.refunded": {
+   "en": "Refunded",
+   "ar": "رُدّت",
+   "kind": "text",
+   "hash": "2e85d21ac6a4",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.sent": {
+   "en": "Sent",
+   "ar": "حُوِّل",
+   "kind": "text",
+   "hash": "ae382829635f",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
+  "components/impact/MonthNow.word.starting": {
+   "en": "Begun",
+   "ar": "بدأت",
+   "kind": "text",
+   "hash": "3f89a3acba0c",
+   "file": "src/components/impact/MonthNow.tsx"
+  },
   "components/impact/MyChildrenNow.all": {
    "en": "All",
    "ar": "الكل",
@@ -36989,6 +37171,21 @@
    "hash": "eb770fc37e49",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
+  "components/sponsorship/SponsorshipJourney.foldClose": {
+   "en": "Hide receipts and details",
+   "ar": "إخفاء الإيصالات والتفاصيل",
+   "kind": "text",
+   "hash": "bfc01def3c77",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
+  "components/sponsorship/SponsorshipJourney.foldOpen": {
+   "en": "Receipts and details ({0})",
+   "ar": "الإيصالات والتفاصيل ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "a191abd0ebb1",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
   "components/sponsorship/SponsorshipJourney.handed": {
    "en": "{0} handed to the family",
    "ar": "سُلّم للأسرة {0}",
@@ -37506,6 +37703,179 @@
    "kind": "text",
    "hash": "7ba53788b69f",
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.anniversary.one": {
+   "en": "{0} year with {1}",
+   "ar": "عامٌ مع {1}",
+   "kind": "plural",
+   "hash": "c671e8b4acc2",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.anniversary.other": {
+   "en": "{0} years with {1}",
+   "ar": "{0} عاماً مع {1}",
+   "kind": "plural",
+   "hash": "48d66fb23d2e",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.delivered": {
+   "en": "{0} arrived with a delivery document",
+   "ar": "وصلت كفالة {0} بمستند تسليم",
+   "kind": "template",
+   "params": 1,
+   "hash": "6af072de5645",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.deliveredDoc": {
+   "en": "The delivery document is kept by the administration.",
+   "ar": "مستند التسليم محفوظٌ لدى الإدارة.",
+   "kind": "text",
+   "hash": "bff9ca5bd8e8",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.deliveredFirst": {
+   "en": "The first month to reach the child with a document",
+   "ar": "أوّل شهرٍ وصل الطفل بمستند",
+   "kind": "text",
+   "hash": "2698fefbbd6c",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.empty": {
+   "en": "The story begins with the first payment.",
+   "ar": "تبدأ القصة مع أوّل دفعة.",
+   "kind": "text",
+   "hash": "8068f744fa4e",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.handed": {
+   "en": "{0} handed to the family",
+   "ar": "سُلّم للأسرة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b7878bfc175e",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.latestOnly": {
+   "en": "Show newest only",
+   "ar": "عرض الأحدث فقط",
+   "kind": "text",
+   "hash": "ef63ee2f68aa",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.lead": {
+   "en": "From the first day to the latest record: every event on its date, newest first.",
+   "ar": "من أوّل يومٍ إلى آخر ما قُيِّد: كلّ حدثٍ بتاريخه، الأحدث أولاً.",
+   "kind": "text",
+   "hash": "bc0520225e05",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.leadUntold": {
+   "en": "From the first day to the latest payment: every event on its date, newest first. Transfer news is not shown here yet.",
+   "ar": "من أوّل يومٍ إلى آخر دفعة: كلّ حدثٍ بتاريخه، الأحدث أولاً. لا نعرض خبر التحويل هنا بعد.",
+   "kind": "text",
+   "hash": "08a2eb479951",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.paid": {
+   "en": "{0} was paid",
+   "ar": "دُفعت كفالة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "fdf882c027ff",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.refunded": {
+   "en": "{0} of {1} was returned to you",
+   "ar": "رُدّ إليك {0} من كفالة {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "83d2c79000ea",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.report": {
+   "en": "Approved report for {0}",
+   "ar": "تقرير {0} المعتمد",
+   "kind": "template",
+   "params": 1,
+   "hash": "6f09f437be4a",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.sent": {
+   "en": "{0} was sent to the field organization",
+   "ar": "حُوِّلت كفالة {0} للجهة الميدانية",
+   "kind": "template",
+   "params": 1,
+   "hash": "6d00945d7872",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.showAll": {
+   "en": "Show the whole story ({0})",
+   "ar": "عرض القصة كاملة ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "b22a48aebe0a",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.started": {
+   "en": "Your sponsorship of {0} began",
+   "ar": "بدأت كفالتك لـ{0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "580924397d7c",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.stepArrived": {
+   "en": "Arrived on {0}",
+   "ar": "وصلت في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "9cc035b7fc83",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.stepPaid": {
+   "en": "Paid on {0}",
+   "ar": "دُفعت في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "10e93db40328",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.stepSent": {
+   "en": "Sent on {0}",
+   "ar": "حُوِّلت في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "25c56568cadc",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.title": {
+   "en": "The sponsorship story",
+   "ar": "قصة الكفالة",
+   "kind": "text",
+   "hash": "6bd90efc80e0",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.toMonth": {
+   "en": "Month details",
+   "ar": "تفاصيل الشهر",
+   "kind": "text",
+   "hash": "604630c4dab9",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.toMonthFull": {
+   "en": "{0}: details and receipt",
+   "ar": "تفاصيل {0} وإيصاله",
+   "kind": "template",
+   "params": 1,
+   "hash": "0b085a8688c7",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.toUpdates": {
+   "en": "Approved updates",
+   "ar": "التحديثات المعتمدة",
+   "kind": "text",
+   "hash": "a0ddcd713d41",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
   },
   "components/sponsorship/TransferInstructions.amount": {
    "en": "Amount",
@@ -61261,6 +61631,13 @@
    "ar": "لم يُختر طفلٌ بعد.",
    "kind": "text",
    "hash": "58d81fb7c9eb",
+   "file": "src/routes/try.pay.tsx"
+  },
+  "routes/try.pay.noChildHint": {
+   "en": "Choose a child from the waiting board first, set the amount, then finish here.",
+   "ar": "اختر طفلاً من لوحة الانتظار أوّلاً، ثم حدّد المبلغ، وتعود إلى هنا لتُكمل.",
+   "kind": "text",
+   "hash": "e74794bee672",
    "file": "src/routes/try.pay.tsx"
   },
   "routes/try.pay.once": {
