@@ -3246,19 +3246,36 @@ export function mountHall(
             ...(VIEW.all ? [["unconfirmed", W.groups.unconfirmed]] : []),
           ]
         : [];
+    /* the choice stands right under the card, before the words about it: the countries to pick
+       from are the first thing a hand reaches (the counts and notes follow them) */
+    const choice = demo
+      ? `<div class="sect">${T.world.sect}</div><div class="co-list">${demo.codes
+          .map(
+            (code) =>
+              `<button type="button" data-co="${code}" aria-pressed="${PICKED && code === CO.code}"${byCode(code).st === "unconfirmed" ? ` title="${T.world.unconfirmedMark}"` : ""}><i class="dot ${byCode(code).st}"></i>${coName(byCode(code))}</button>`,
+          )
+          .join("")}</div>`
+      : (VIEW.layer === "gap" ? [] : groups)
+          .map(
+            ([st, name]) =>
+              `<div class="sect">${name}</div><div class="co-list">${COUNTRIES.filter(
+                (c) => c.st === st && (!focusOn() || shown(c)),
+              )
+                .map(
+                  (c) =>
+                    `<button type="button" data-co="${c.code}" aria-pressed="${c === CO}"><i class="dot ${c.st}"></i>${coName(c)}</button>`,
+                )
+                .join("")}</div>`,
+          )
+          .join("");
     showPanel(`
     <h2>${HC.network.title}</h2>
     ${PICKED ? cardHTML() : `<article class="co-card empty"><h3>${HC.network.pick}</h3><p class="co-line">${HC.network.pickLine}</p></article>`}
+    ${choice}
     <p class="sub">${demo ? T.world.count(num(demo.codes.length), T.world.sites(sites), T.world.trialOnly(demo.codes.length - sites - 1)) : VIEW.all && W ? W.full(num(COUNTRIES.length - 1), num(n("unconfirmed"))) : HC.network.choose(num(sites))}${!demo && W ? ` ${SAMPLE} ${W.simNote}` : ""}</p>
     ${
       demo
         ? `<p class="sub" dir="${DIR}"><span class="src">${T.sample}</span> ${T.world.sub}</p>
-    <div class="sect">${T.world.sect}</div><div class="co-list">${demo.codes
-      .map(
-        (code) =>
-          `<button type="button" data-co="${code}" aria-pressed="${PICKED && code === CO.code}"${byCode(code).st === "unconfirmed" ? ` title="${T.world.unconfirmedMark}"` : ""}><i class="dot ${byCode(code).st}"></i>${coName(byCode(code))}</button>`,
-      )
-      .join("")}</div>
     <p class="sub" dir="${DIR}"><a href="${demo.mapHref}">${T.world.more}</a></p>`
         : ""
     }
@@ -3279,21 +3296,7 @@ export function mountHall(
             })
             .join("")}`
         : ""
-    }
-
-    ${(demo || VIEW.layer === "gap" ? [] : groups)
-      .map(
-        ([st, name]) =>
-          `<div class="sect">${name}</div><div class="co-list">${COUNTRIES.filter(
-            (c) => c.st === st && (!focusOn() || shown(c)),
-          )
-            .map(
-              (c) =>
-                `<button type="button" data-co="${c.code}" aria-pressed="${c === CO}"><i class="dot ${c.st}"></i>${coName(c)}</button>`,
-            )
-            .join("")}</div>`,
-      )
-      .join("")}`);
+    }`);
     onPanel(() => {
       const cv = $("#coShape");
       if (cv && PICKED) drawShape(cv, CO);
