@@ -56762,6 +56762,13 @@
    "hash": "92210342810b",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
+  "routes/office.head.title": {
+   "en": "Office dashboard",
+   "ar": "لوحة المكتب",
+   "kind": "text",
+   "hash": "5b5c164d3b92",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
   "routes/office.jPledges": {
    "en": "Delivery",
    "ar": "التسليم",
@@ -56984,13 +56991,6 @@
    "ar": "رفع للمراجعة",
    "kind": "text",
    "hash": "997d637e4189",
-   "file": "src/routes/_authenticated/office.$officeId.tsx"
-  },
-  "routes/office.title": {
-   "en": "Office dashboard",
-   "ar": "لوحة المكتب",
-   "kind": "text",
-   "hash": "5b5c164d3b92",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
   "routes/office.uploadFailed": {
