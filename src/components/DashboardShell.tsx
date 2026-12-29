@@ -115,8 +115,9 @@ export function DashboardShell({
                   <NavLink to="/support">{t.support}</NavLink>
                 </>
               )}
-              {mode === "protection" && <NavLink to="/protection">{t.protection}</NavLink>}
-              {mode === "accountant" && <NavLink to="/accountant">{t.accountant}</NavLink>}
+              {(mode === "protection" || mode === "accountant") && (
+                <NavLink to={`/${mode}`}>{t[mode]}</NavLink>
+              )}
               {mode === "org" && <NavLink to="/org">{t.org}</NavLink>}
               {mode === "guardian" && <NavLink to="/guardian">{t.guardian}</NavLink>}
               {mode === "supervisor" && <NavLink to="/supervisor">{t.supervisor}</NavLink>}

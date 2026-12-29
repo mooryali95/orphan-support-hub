@@ -80,8 +80,8 @@ export function resolveMode(stored: string | null | undefined, available: ViewMo
 export function modeOfPath(pathname: string): ViewMode | null {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return "admin";
   if (pathname === "/dashboard" || pathname.startsWith("/sponsorships/")) return "supporter";
-  if (pathname === "/protection") return "protection";
-  if (pathname === "/accountant") return "accountant";
+  if (pathname === "/protection" || pathname === "/accountant")
+    return pathname.slice(1) as ViewMode;
   if (pathname === "/org") return "org";
   if (pathname === "/guardian") return "guardian";
   if (pathname === "/supervisor") return "supervisor";
