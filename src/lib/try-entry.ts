@@ -33,6 +33,12 @@ export const slots = {
       importWithRetry(() => import("@/lib/try-cycle")),
       importWithRetry(() => import("@/components/try/TryDirectory")),
     ]).then(([, , m]) => ({ default: m.TryDirectory })),
+  loadMatch: () =>
+    Promise.all([
+      importWithRetry(() => import("@/lib/try-places")),
+      importWithRetry(() => import("@/lib/try-cycle")),
+      importWithRetry(() => import("@/lib/try-match")),
+    ]).then(([, , m]) => ({ sourceFor: m.tryMatchSource })),
   loadAdminOverlay: () => importWithRetry(() => import("@/lib/try-admin-overlay")),
   loadHall: () => importWithRetry(() => import("@/lib/hall/trial")),
 } satisfies TrialSlots;
