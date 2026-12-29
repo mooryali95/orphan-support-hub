@@ -14,15 +14,6 @@ const TITLE_HEAD = defineCopy("routes/try.office.title.head", {
   },
 });
 
-export const TITLE = defineCopy("routes/try.office.title", {
-  ar: {
-    ...TITLE_HEAD.ar,
-  },
-  en: {
-    ...TITLE_HEAD.en,
-  },
-});
-
 export const Route = createFileRoute("/try/office")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";

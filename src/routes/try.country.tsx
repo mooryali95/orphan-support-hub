@@ -14,15 +14,6 @@ const TITLE_HEAD = defineCopy("routes/try.country.title.head", {
   },
 });
 
-const TITLE = defineCopy("routes/try.country.title", {
-  ar: {
-    ...TITLE_HEAD.ar,
-  },
-  en: {
-    ...TITLE_HEAD.en,
-  },
-});
-
 export const Route = createFileRoute("/try/country")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
