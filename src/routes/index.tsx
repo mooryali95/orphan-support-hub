@@ -29,6 +29,8 @@ import type { PlatformStats } from "@/lib/orphans.functions";
 import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
 import { CrossingStrip } from "@/components/home/CrossingStrip";
+// تنسيق البطل والعبور رابطاً في رأس هذا المسار وحده (كما في /hall): يصل مع المستند ولا تحمله صفحاتٌ أخرى
+import homeCss from "@/components/home/home.css?url";
 import { TrustLine } from "@/components/brand/TrustLine";
 import { hallEntryHref, isTrial, showTrialLink, SPONSOR_ENTRY } from "@/config/platform";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
@@ -434,6 +436,7 @@ export const Route = createFileRoute("/")({
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
       ],
+      links: [{ rel: "stylesheet", href: homeCss }],
     };
   },
   loader: async ({ context }) => {
