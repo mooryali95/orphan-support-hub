@@ -1,5 +1,6 @@
 import { OwnerEndorsementBand } from "@/components/brand/OwnerMoments";
 import { SectionJump } from "@/components/kit/SectionJump";
+import { MatchInvite } from "@/components/match/MatchInvite";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
@@ -747,6 +748,9 @@ function HomePage() {
 
         {/* هوية الندوة: شريط التزكية بعد البطل (docs/design/wamy-identity.ar.md) */}
         <OwnerEndorsementBand />
+
+        {/* ثلاثة أسئلة ترشّح طفلاً: لمن لا يعرف من أين يبدأ (`/orphans/match`) */}
+        <MatchInvite />
 
         {/* فهرس الصفحة: الأقسام كلّها باقية، وهذا طريقٌ مختصر إليها يلتصق تحت الرأس */}
         <SectionJump

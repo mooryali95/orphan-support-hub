@@ -46,3 +46,10 @@
     scale: none;
   }
 }
+/* دعوة «ثلاثة أسئلة» (components/match/MatchInvite): عمودان على الشاشة العريضة. */
+@media (min-width: 48rem) {
+  .match-invite-card {
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 2.5rem;
+  }
+}
