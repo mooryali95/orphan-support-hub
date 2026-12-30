@@ -112,7 +112,7 @@ type SettingsPayload = {
     id: string;
     email: string;
     factor: boolean;
-    role: "admin" | "supervisor" | "data_entry";
+    role: "admin" | "supervisor" | "data_entry" | "accountant";
     country: string | null;
   }[];
 };

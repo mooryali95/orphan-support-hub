@@ -35,6 +35,8 @@ export type Workspaces = {
   guardian: boolean;
   /** اعتماد إشرافٍ نشط — به وحده يظهر باب «الإشراف» (UX-16). */
   supervisor?: boolean;
+  /** دورٌ مستقلّ عن الإدارة (`my_staff_duty`، 20261230500000): به وحده يظهر بابه. */
+  duty?: "protection" | "accountant" | null;
   /** الدول التي هو في فريقها (`my_country_access`): بها يُسمّى دوره «فريق الدولة» لا «داعم». */
   countries?: Array<{ code: string; role: string }>;
   /** اللغات التي يراجعها الحساب — مدخل المترجم إلى /translate (UX-16). */
@@ -94,14 +96,17 @@ export const getMyWorkspaces = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = rpc(context.supabase);
-    const [mine, access] = await Promise.all([
+    const [mine, access, duty] = await Promise.all([
       db.rpc("my_workspaces"),
       db.rpc("my_country_access"),
+      db.rpc("my_staff_duty"),
     ]);
     if (mine.error) return { ok: false as const, error: mine.error.message, workspaces: null };
     const workspaces = mine.data as Workspaces;
     // تعذّرت قراءة دوله: تغيب عن البوّابات ولا تُكتب «لا دولة».
     if (!access.error) workspaces.countries = (access.data as Workspaces).countries ?? [];
+    // قبل تطبيق هجرته أو عند تعذّره: لا باب، ولا يتأثّر ما سواه.
+    if (!duty.error) workspaces.duty = (duty.data as Workspaces | null)?.duty ?? null;
     return { ok: true as const, error: null, workspaces };
   });
 

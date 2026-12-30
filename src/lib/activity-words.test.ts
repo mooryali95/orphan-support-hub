@@ -40,6 +40,7 @@ const DECISIONS: Record<string, string[]> = {
   "organization.": ["approved", "rejected", "suspended"],
   "charge_hold.": ["wait", "refund", "send"],
   "bank_refund.": ["confirm", "reject"],
+  "staff_duty.": ["grant_ask", "revoke_ask", "grant", "revoke", "rejected", "withdrawn"],
 };
 
 describe.each(["ar", "en"] as const)("كلمات سجلّ الأفعال: %s", (locale) => {

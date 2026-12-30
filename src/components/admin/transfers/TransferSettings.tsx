@@ -24,20 +24,12 @@ import {
 } from "@/lib/transfers.functions";
 import { cn } from "@/lib/utils";
 
+import { fits, GROUPS, type Group } from "./setting-people";
+
 /**
  * إعداد التحويل لدولة: الجهة، ومن يتحمّل الرسوم، والأشخاص بأدوارهم الثلاثة. يقترحه مشرف ويفعّله آخر.
  * من اختير في خطوةٍ لا يُختار في أخرى، ومن لا تحقّق بخطوتين له يُقال ذلك قبل الاقتراح لا بعده.
  */
-const GROUPS = ["preparers", "approvers", "confirmers"] as const;
-type Group = (typeof GROUPS)[number];
-type Person = TransferSettingsView["people"][number];
-
-const fits = (g: Group, p: Person, country: string) =>
-  p.role === "admin" ||
-  (g !== "approvers" &&
-    p.country === country &&
-    (p.role === "supervisor" || (g === "preparers" && p.role === "data_entry")));
-
 type Names = TransferSettingsView["names"];
 
 function People({ people, names }: { people: SettingPerson[] | null; names: Names }) {

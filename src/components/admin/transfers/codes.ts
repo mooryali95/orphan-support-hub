@@ -119,7 +119,7 @@ const ar: Codes = {
     },
     role_mismatch: {
       what: "أحد المسمّين ليس له الدور المطلوب.",
-      next: "المعتمِد مشرفٌ في الإدارة، والمجهِّز من فريق الدولة، والمؤكِّد مشرف الدولة أو مشرفٌ في الإدارة.",
+      next: "المعتمِد مشرفٌ في الإدارة، والمجهِّز من فريق الدولة أو محاسبٌ مكلَّف، والمؤكِّد مشرف الدولة أو مشرفٌ في الإدارة.",
     },
     person_without_mfa: {
       what: "أحد المسمّين لم يفعّل التحقّق بخطوتين.",
@@ -509,7 +509,7 @@ const en: Codes = {
     },
     role_mismatch: {
       what: "One of the named people does not have the role needed.",
-      next: "The approver is an admin, the preparer is on the country team, and the confirmer is the country supervisor or an admin.",
+      next: "The approver is an admin, the preparer is on the country team or an assigned accountant, and the confirmer is the country supervisor or an admin.",
     },
     person_without_mfa: {
       what: "One of the named people has no second factor.",

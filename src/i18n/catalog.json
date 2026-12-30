@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9529,
+ "count": 9791,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -310,6 +310,13 @@
    "hash": "774ea5f16582",
    "file": "src/components/DashboardShell.tsx"
   },
+  "components/DashboardShell.accountant": {
+   "en": "Accounts",
+   "ar": "الحسابات",
+   "kind": "text",
+   "hash": "1c3c2ce1ffbd",
+   "file": "src/components/DashboardShell.tsx"
+  },
   "components/DashboardShell.admin": {
    "en": "Administration",
    "ar": "الإدارة",
@@ -364,6 +371,13 @@
    "ar": "الجهة الميدانية",
    "kind": "text",
    "hash": "626fb702d798",
+   "file": "src/components/DashboardShell.tsx"
+  },
+  "components/DashboardShell.protection": {
+   "en": "Safeguarding reports",
+   "ar": "بلاغات الحماية",
+   "kind": "text",
+   "hash": "f3be272ced10",
    "file": "src/components/DashboardShell.tsx"
   },
   "components/DashboardShell.signOut": {
@@ -516,6 +530,13 @@
    "hash": "dc5cbf702d02",
    "file": "src/components/ModeSwitcher.copy.ts"
   },
+  "components/ModeSwitcher.modes.accountant": {
+   "en": "Accountant",
+   "ar": "المحاسب",
+   "kind": "text",
+   "hash": "c4b18ec6113b",
+   "file": "src/components/ModeSwitcher.copy.ts"
+  },
   "components/ModeSwitcher.modes.admin": {
    "en": "Administration",
    "ar": "الإدارة",
@@ -556,6 +577,13 @@
    "ar": "جهة ميدانية",
    "kind": "text",
    "hash": "03c036719e3c",
+   "file": "src/components/ModeSwitcher.copy.ts"
+  },
+  "components/ModeSwitcher.modes.protection": {
+   "en": "Safeguarding officer",
+   "ar": "مسؤول الحماية",
+   "kind": "text",
+   "hash": "b5d79aaa73ce",
    "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.supervisor": {
@@ -23329,6 +23357,13 @@
    "hash": "0e75d2be147e",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.role.accountant": {
+   "en": "Accountant",
+   "ar": "المحاسب",
+   "kind": "text",
+   "hash": "c4b18ec6113b",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.role.admin": {
    "en": "Administration",
    "ar": "الإدارة",
@@ -38879,6 +38914,1706 @@
    "hash": "670b461263f2",
    "file": "src/components/sponsorship/status-copy.ts"
   },
+  "components/staff/AccountDesk.amount": {
+   "en": "Amount that left ({0})",
+   "ar": "المبلغ الذي خرج ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "246cb03f6b0c",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.bankRef": {
+   "en": "Bank transfer reference",
+   "ar": "مرجع التحويل البنكي",
+   "kind": "text",
+   "hash": "fed41d213dfe",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.byBank": {
+   "en": "Bank transfer",
+   "ar": "تحويل بنكي",
+   "kind": "text",
+   "hash": "e6c1813b0449",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.capped": {
+   "en": "Showing {0} of {1}. The month's file has them all.",
+   "ar": "المعروض {0} من {1}. الكلّ في ملفّ الشهر.",
+   "kind": "template",
+   "params": 2,
+   "hash": "85f69f779d18",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.day": {
+   "en": "Date the amount left the bank",
+   "ar": "تاريخ خروج المبلغ من البنك",
+   "kind": "text",
+   "hash": "d44c725c7816",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.disputed": {
+   "en": "Disputed",
+   "ar": "منازَعة",
+   "kind": "text",
+   "hash": "8d82f985065b",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.download": {
+   "en": "Download the month's file",
+   "ar": "نزّل ملفّ الشهر",
+   "kind": "text",
+   "hash": "135eee62f7ae",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.downloaded": {
+   "en": "File downloaded",
+   "ar": "نُزّل الملفّ",
+   "kind": "text",
+   "hash": "ce7803d90ee6",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.empty": {
+   "en": "No payments in this month, so there is no file to download.",
+   "ar": "لا مدفوعات في هذا الشهر، فلا ملفّ يُنزَّل.",
+   "kind": "text",
+   "hash": "e4fba00688f9",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.fAdmin": {
+   "en": "Awaiting an admin",
+   "ar": "تنتظر اعتماد مدير",
+   "kind": "text",
+   "hash": "0613233bf6e7",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.fMatch": {
+   "en": "Payments to match",
+   "ar": "مدفوعات تنتظر المطابقة",
+   "kind": "text",
+   "hash": "83f86aa12d1d",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.fPrepare": {
+   "en": "Transfers ready to prepare",
+   "ar": "تحويلات جاهزة للتجهيز",
+   "kind": "text",
+   "hash": "18cd01369480",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.fRefund": {
+   "en": "Refunds to record",
+   "ar": "استردادات تنتظر التسجيل",
+   "kind": "text",
+   "hash": "e75c7db496c3",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.fee": {
+   "en": "Provider fee",
+   "ar": "رسم المزوّد",
+   "kind": "text",
+   "hash": "6ea807fef26b",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.file": {
+   "en": "File {0}",
+   "ar": "ملفّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "46b57c70d127",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.fileName": {
+   "en": "payments-{0}.csv",
+   "ar": "payments-{0}.csv",
+   "kind": "template",
+   "params": 1,
+   "hash": "e59958f2c7d4",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.files.one": {
+   "en": "{0} file",
+   "ar": "ملفّ واحد",
+   "kind": "plural",
+   "hash": "60132cb492e0",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.files.other": {
+   "en": "{0} files",
+   "ar": "{0} ملفّ",
+   "kind": "plural",
+   "hash": "b4e88a39c455",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.bank_ref": {
+   "en": "Bank reference",
+   "ar": "مرجع البنك",
+   "kind": "text",
+   "hash": "a06922a82cd8",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.batch_no": {
+   "en": "Transfer number",
+   "ar": "رقم التحويل",
+   "kind": "text",
+   "hash": "401564a9eb44",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.country": {
+   "en": "Country",
+   "ar": "الدولة",
+   "kind": "text",
+   "hash": "6660428bf8fb",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.currency": {
+   "en": "Currency",
+   "ar": "العملة",
+   "kind": "text",
+   "hash": "da372b886205",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.fee": {
+   "en": "Provider fee",
+   "ar": "رسم المزوّد",
+   "kind": "text",
+   "hash": "6ea807fef26b",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.file": {
+   "en": "Accounting number",
+   "ar": "الرقم المحاسبي",
+   "kind": "text",
+   "hash": "2746764b8105",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.month": {
+   "en": "Sponsorship month",
+   "ar": "شهر الكفالة",
+   "kind": "text",
+   "hash": "fe118550277c",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.net": {
+   "en": "Net",
+   "ar": "الصافي",
+   "kind": "text",
+   "hash": "3513c4031965",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.paid": {
+   "en": "Paid",
+   "ar": "المدفوع",
+   "kind": "text",
+   "hash": "a22cf2fa7c23",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.paid_on": {
+   "en": "Paid on",
+   "ar": "تاريخ الدفع",
+   "kind": "text",
+   "hash": "16fec956adfa",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.payout_ref": {
+   "en": "Payout reference",
+   "ar": "مرجع الإيداع",
+   "kind": "text",
+   "hash": "153d670b5f4e",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.provider_ref": {
+   "en": "Provider reference",
+   "ar": "مرجع المزوّد",
+   "kind": "text",
+   "hash": "b746f5552592",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.ref": {
+   "en": "Reference",
+   "ar": "المرجع",
+   "kind": "text",
+   "hash": "480de2f7de63",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.refunded": {
+   "en": "Refunded",
+   "ar": "المردود",
+   "kind": "text",
+   "hash": "a04f735e67be",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.sent": {
+   "en": "Sent",
+   "ar": "المرسل",
+   "kind": "text",
+   "hash": "163a48221bb8",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.settled_on": {
+   "en": "Matched on",
+   "ar": "تاريخ المطابقة",
+   "kind": "text",
+   "hash": "8e34c617e9d0",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.head.transferred_on": {
+   "en": "Transferred on",
+   "ar": "تاريخ التحويل",
+   "kind": "text",
+   "hash": "33d4d601f3e9",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.held": {
+   "en": "On hold",
+   "ar": "موقوف",
+   "kind": "text",
+   "hash": "c5bcd1aa3017",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.heldNote": {
+   "en": "What is on hold is left out of the total. Ask the admin team about it.",
+   "ar": "الموقوف لا يدخل في المجموع. للسؤال عنه ارجع إلى الإدارة.",
+   "kind": "text",
+   "hash": "8145149a1441",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.history": {
+   "en": "Latest transfers",
+   "ar": "آخر التحويلات",
+   "kind": "text",
+   "hash": "343a4dfd23b9",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.historyNone": {
+   "en": "No transfer has been prepared yet.",
+   "ar": "لم يُجهَّز تحويلٌ بعد.",
+   "kind": "text",
+   "hash": "59f84a46fe47",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.inBatch": {
+   "en": "In the batch",
+   "ar": "في الدفعة",
+   "kind": "text",
+   "hash": "f1d9891a784f",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.isRefunded": {
+   "en": "Refunded",
+   "ar": "رُدّت",
+   "kind": "text",
+   "hash": "2e85d21ac6a4",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.lead": {
+   "en": "You match payments with the provider's statement, prepare transfers, record refunds and download reports. An admin always approves, and a child here is an accounting number, never a name.",
+   "ar": "تطابق المدفوعات بكشف المزوّد، وتجهّز التحويل، وتسجّل الاسترداد، وتنزّل التقارير. والاعتماد لمديرٍ دائماً، والطفل هنا رقمٌ محاسبيّ لا اسم.",
+   "kind": "text",
+   "hash": "5a1aceb4ea67",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.lines": {
+   "en": "Show the files",
+   "ar": "اعرض الملفّات",
+   "kind": "text",
+   "hash": "051b59ea42a0",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.match": {
+   "en": "Match payments",
+   "ar": "مطابقة المدفوعات",
+   "kind": "text",
+   "hash": "de2a9e660fff",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.matchDone": {
+   "en": "Every payment this month is matched.",
+   "ar": "كلّ مدفوعات هذا الشهر مطابقة.",
+   "kind": "text",
+   "hash": "a1bfd4dfd666",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.matchLead": {
+   "en": "Upload the payment provider's statement and each row is matched with its payment. A row that does not agree comes back with its reason.",
+   "ar": "ارفع كشف مزوّد الدفع، فيُطابَق كلّ صفٍّ بدفعته. وما لم يتساوَ يعود إليك بسببه.",
+   "kind": "text",
+   "hash": "b814d98e0672",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.month": {
+   "en": "Month",
+   "ar": "الشهر",
+   "kind": "text",
+   "hash": "19993f359a79",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.more": {
+   "en": "Show the rest",
+   "ar": "اعرض البقيّة",
+   "kind": "text",
+   "hash": "0679be8e34f8",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.named": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.net": {
+   "en": "Net",
+   "ar": "الصافي",
+   "kind": "text",
+   "hash": "3513c4031965",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.noOrgs": {
+   "en": "Nothing is waiting to be transferred",
+   "ar": "لا مبالغ تنتظر التحويل",
+   "kind": "text",
+   "hash": "8e2eba6330f1",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.noOrgsText": {
+   "en": "Money that is paid and matched shows here for each organization and currency.",
+   "ar": "ما يُدفع ويُطابَق يظهر هنا لكلّ جهةٍ وعملة.",
+   "kind": "text",
+   "hash": "529e1467362a",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.none": {
+   "en": "No payments in this month",
+   "ar": "لا مدفوعات في هذا الشهر",
+   "kind": "text",
+   "hash": "60ddf8f87ec2",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.noneText": {
+   "en": "Choose another month above the list.",
+   "ar": "اختر شهراً آخر من أعلى القائمة.",
+   "kind": "text",
+   "hash": "3d9594e6c881",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.notNamed": {
+   "en": "You are not named as a preparer for this organization. Two admins name you in the transfer settings.",
+   "ar": "لم تُسمَّ مجهِّزاً لهذه الجهة. يسمّيك مديران من إعداد التحويل.",
+   "kind": "text",
+   "hash": "baa6111e2a3b",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.note": {
+   "en": "Note",
+   "ar": "ملاحظة",
+   "kind": "text",
+   "hash": "d9f75af1e0b0",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.outside": {
+   "en": "Outside the batch",
+   "ar": "خارج الدفعة",
+   "kind": "text",
+   "hash": "22b85a56646b",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.own": {
+   "en": "Your own payment, recorded by someone else",
+   "ar": "دفعتك أنت، ويسجّلها غيرك",
+   "kind": "text",
+   "hash": "c1abcfe3ec43",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.paid": {
+   "en": "Paid",
+   "ar": "المدفوع",
+   "kind": "text",
+   "hash": "a22cf2fa7c23",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.prepare": {
+   "en": "Prepare batch",
+   "ar": "جهّز الدفعة",
+   "kind": "text",
+   "hash": "d7e9868c8155",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.prepared": {
+   "en": "Batch {0} prepared",
+   "ar": "جُهّزت الدفعة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a38eda68f1c4",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.ready": {
+   "en": "Ready",
+   "ar": "جاهز",
+   "kind": "text",
+   "hash": "f747073cd625",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.record": {
+   "en": "Record refund",
+   "ar": "سجّل الاسترداد",
+   "kind": "text",
+   "hash": "5dda471c70db",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.recorded": {
+   "en": "Refund recorded, waiting for an admin",
+   "ar": "سُجّل الاسترداد، وينتظر مديراً",
+   "kind": "text",
+   "hash": "c18760b4121e",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.refresh": {
+   "en": "Prepare again with what is new",
+   "ar": "أعد التجهيز بما استجدّ",
+   "kind": "text",
+   "hash": "584d0f349cac",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.refunded": {
+   "en": "Refunded",
+   "ar": "المردود",
+   "kind": "text",
+   "hash": "a04f735e67be",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.refunds": {
+   "en": "Refunds",
+   "ar": "الاستردادات",
+   "kind": "text",
+   "hash": "851016efe428",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.refundsLead": {
+   "en": "Record what actually left the bank, then an admin confirms it before the sponsor is told.",
+   "ar": "سجّل ما خرج من البنك فعلاً، ثم يؤكّده مديرٌ قبل أن يُبلَّغ الكافل.",
+   "kind": "text",
+   "hash": "b2a62ad25f7f",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.refundsNone": {
+   "en": "No bank refund is due now.",
+   "ar": "لا استرداد بنكيّاً مطلوباً الآن.",
+   "kind": "text",
+   "hash": "cf3dfd364f17",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.report": {
+   "en": "This month's report",
+   "ar": "تقرير الشهر",
+   "kind": "text",
+   "hash": "66612720fc98",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.reportLead": {
+   "en": "Each currency alone, never added or converted. Every download is recorded in your name.",
+   "ar": "كلّ عملةٍ وحدها، بلا جمعٍ ولا تحويلٍ بينها. وكلّ تنزيلٍ يُسجَّل باسمك.",
+   "kind": "text",
+   "hash": "8f2702cd4ccb",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.role": {
+   "en": "Accountant",
+   "ar": "المحاسب",
+   "kind": "text",
+   "hash": "c4b18ec6113b",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.save": {
+   "en": "Save the record",
+   "ar": "احفظ التسجيل",
+   "kind": "text",
+   "hash": "d88980d1080e",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.settledOn": {
+   "en": "Matched on {0}",
+   "ar": "طوبقت في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "d41aa9ef7540",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.status.authorised": {
+   "en": "Approved, awaiting the bank transfer",
+   "ar": "اعتُمدت وتنتظر التحويل",
+   "kind": "text",
+   "hash": "ae380d25d99c",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.status.draft": {
+   "en": "Prepared, not sent",
+   "ar": "مجهّزة ولم تُرسل",
+   "kind": "text",
+   "hash": "a52ea66ee2de",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.status.recorded": {
+   "en": "Transferred",
+   "ar": "حُوّلت",
+   "kind": "text",
+   "hash": "8928e015cb1b",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.status.submitted": {
+   "en": "Awaiting an admin's approval",
+   "ar": "تنتظر اعتماد مدير",
+   "kind": "text",
+   "hash": "e1e606ddd939",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.submit": {
+   "en": "Send for approval",
+   "ar": "أرسلها للاعتماد",
+   "kind": "text",
+   "hash": "0f4cb17c4012",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.submitted": {
+   "en": "Batch {0} sent for approval",
+   "ar": "أُرسلت الدفعة {0} للاعتماد",
+   "kind": "template",
+   "params": 1,
+   "hash": "37ca78190cc7",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.title": {
+   "en": "Sponsorship accounts",
+   "ar": "حسابات الكفالات",
+   "kind": "text",
+   "hash": "5cb4561a2567",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.transfers": {
+   "en": "Transfers to organizations",
+   "ar": "التحويل إلى الجهات",
+   "kind": "text",
+   "hash": "4a65ed7e467d",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.transfersLead": {
+   "en": "Prepare the batch and send it, then an admin approves it before any money leaves.",
+   "ar": "جهّز الدفعة وأرسلها، ثم يعتمدها مديرٌ قبل أن يخرج المال.",
+   "kind": "text",
+   "hash": "397f5ac2e063",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.unmatched": {
+   "en": "Not matched",
+   "ar": "لم تُطابَق",
+   "kind": "text",
+   "hash": "053c3e3ce6b5",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.upload": {
+   "en": "Upload the provider's statement",
+   "ar": "ارفع كشف المزوّد",
+   "kind": "text",
+   "hash": "e6f0239de20e",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/AccountDesk.waits": {
+   "en": "Recorded, awaiting an admin's confirmation",
+   "ar": "سُجّل وينتظر تأكيد مدير",
+   "kind": "text",
+   "hash": "15b1b98e7315",
+   "file": "src/components/staff/AccountDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.age.one": {
+   "en": "{0} year old",
+   "ar": "سنة واحدة",
+   "kind": "plural",
+   "hash": "fc343f6253d5",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.age.other": {
+   "en": "{0} years old",
+   "ar": "{0} سنة",
+   "kind": "plural",
+   "hash": "baf8c2e714e2",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.allDone": {
+   "en": "No report is waiting for a first response.",
+   "ar": "لا بلاغ ينتظر أوّل ردّ.",
+   "kind": "text",
+   "hash": "65691414df4a",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.child": {
+   "en": "The child's basic details",
+   "ar": "بيانات الطفل الأساسية",
+   "kind": "text",
+   "hash": "29dd08ac92c3",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.close": {
+   "en": "Close report",
+   "ar": "أغلق البلاغ",
+   "kind": "text",
+   "hash": "33182541b050",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.closeReasons.answered": {
+   "en": "Handled, and the reporter was answered",
+   "ar": "عولج وأُجيب المُبلِّغ",
+   "kind": "text",
+   "hash": "dcdbdd1804f2",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.closeReasons.escalated_external": {
+   "en": "The responsible authority took it over",
+   "ar": "تولّته الجهة المختصّة",
+   "kind": "text",
+   "hash": "183743e571a4",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.closeReasons.no_response": {
+   "en": "The reporter did not reply",
+   "ar": "لم يردّ المُبلِّغ",
+   "kind": "text",
+   "hash": "b5880ff137de",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.closeReasons.out_of_scope": {
+   "en": "Not a safeguarding matter",
+   "ar": "ليس بلاغ حماية",
+   "kind": "text",
+   "hash": "16c0dd92653d",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.closeRule": {
+   "en": "A report never closes before an escalation is recorded.",
+   "ar": "لا يُغلق البلاغ قبل تسجيل التصعيد.",
+   "kind": "text",
+   "hash": "668063cafd49",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.closeWhy": {
+   "en": "How did it end?",
+   "ar": "بمَ انتهى البلاغ؟",
+   "kind": "text",
+   "hash": "dd9ada9d5fd0",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.closed": {
+   "en": "Report closed",
+   "ar": "أُغلق البلاغ",
+   "kind": "text",
+   "hash": "532494541d3d",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.confirmClose": {
+   "en": "Confirm closing",
+   "ar": "أكّد الإغلاق",
+   "kind": "text",
+   "hash": "b017fd2ee22e",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.confirmEscalate": {
+   "en": "Record the escalation",
+   "ar": "سجّل التصعيد",
+   "kind": "text",
+   "hash": "e657e8db1ba4",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.confirmFreeze": {
+   "en": "Confirm the freeze",
+   "ar": "أكّد التجميد",
+   "kind": "text",
+   "hash": "6fa0aef2790b",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.confirmUnfreeze": {
+   "en": "Confirm lifting it",
+   "ar": "أكّد رفع التجميد",
+   "kind": "text",
+   "hash": "3c3eb00bdb81",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.direction.in": {
+   "en": "Received",
+   "ar": "وصل",
+   "kind": "text",
+   "hash": "29ac68c6c739",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.direction.note": {
+   "en": "Internal note",
+   "ar": "ملاحظة داخلية",
+   "kind": "text",
+   "hash": "a1165199dbca",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.direction.out": {
+   "en": "Sent",
+   "ar": "أُرسل",
+   "kind": "text",
+   "hash": "c17680690c46",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.escalate": {
+   "en": "Escalate",
+   "ar": "صعّد البلاغ",
+   "kind": "text",
+   "hash": "8794967d1bb7",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.escalateAgain": {
+   "en": "Escalate to someone else",
+   "ar": "صعّده لجهةٍ أخرى",
+   "kind": "text",
+   "hash": "437f5a4102ca",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.escalateNote": {
+   "en": "What was reported, and when?",
+   "ar": "ما الذي أُبلغ ومتى؟",
+   "kind": "text",
+   "hash": "17631343735d",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.escalated": {
+   "en": "Escalation recorded",
+   "ar": "سُجّل التصعيد",
+   "kind": "text",
+   "hash": "644bb77b85be",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.escalations": {
+   "en": "Escalations",
+   "ar": "التصعيد",
+   "kind": "text",
+   "hash": "e00f766afa3e",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.fFrozen": {
+   "en": "Frozen files",
+   "ar": "ملفّات مجمّدة",
+   "kind": "text",
+   "hash": "5ff1c1f114a3",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.fLate": {
+   "en": "Past the response time",
+   "ar": "تجاوزت موعد الردّ",
+   "kind": "text",
+   "hash": "5d1d37618de7",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.fNew": {
+   "en": "Awaiting a first response",
+   "ar": "بلاغات تنتظر أوّل ردّ",
+   "kind": "text",
+   "hash": "2f33d1a39ff3",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.fOpen": {
+   "en": "Being followed up",
+   "ar": "بلاغات قيد المتابعة",
+   "kind": "text",
+   "hash": "8c541faf29d3",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.file": {
+   "en": "File {0}",
+   "ar": "ملفّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "46b57c70d127",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.follow": {
+   "en": "Start follow-up",
+   "ar": "ابدأ المتابعة",
+   "kind": "text",
+   "hash": "589760e99735",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.followed": {
+   "en": "Follow-up started",
+   "ar": "بدأت متابعة البلاغ",
+   "kind": "text",
+   "hash": "bc8933a4faaf",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.freeze": {
+   "en": "Freeze the child's file",
+   "ar": "جمّد ملفّ الطفل",
+   "kind": "text",
+   "hash": "9091e0dba3db",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.freezeNote": {
+   "en": "Reason for the freeze",
+   "ar": "سبب التجميد",
+   "kind": "text",
+   "hash": "62008e43910c",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.froze": {
+   "en": "File frozen",
+   "ar": "جُمّد الملفّ",
+   "kind": "text",
+   "hash": "b95399a28f28",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.frozen": {
+   "en": "File frozen",
+   "ar": "الملفّ مجمّد",
+   "kind": "text",
+   "hash": "d1191d2e510d",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.frozenLead": {
+   "en": "The child leaves the directory and no new sponsorship starts. Nobody outside safeguarding is told why.",
+   "ar": "الطفل لا يظهر في الدليل، ولا تبدأ له كفالة جديدة. ولا يُقال السبب لأحدٍ خارج الحماية.",
+   "kind": "text",
+   "hash": "5131bd150bbf",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.frozenNone": {
+   "en": "No file is frozen now.",
+   "ar": "لا ملفّ مجمّد الآن.",
+   "kind": "text",
+   "hash": "fd96143db3bf",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.frozenTitle": {
+   "en": "Frozen files",
+   "ar": "الملفّات المجمّدة",
+   "kind": "text",
+   "hash": "8fbd698b7ff9",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.hide": {
+   "en": "Close view",
+   "ar": "أغلق العرض",
+   "kind": "text",
+   "hash": "2265a11e81be",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.late": {
+   "en": "Overdue",
+   "ar": "متأخّر",
+   "kind": "text",
+   "hash": "6f40e41a3b96",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.lead": {
+   "en": "You read reports and follow them until they are closed, and freeze a child's file when needed. No money, no sponsor's details and no file without a report appear here.",
+   "ar": "تقرأ البلاغات وتتابعها حتى تُغلق، وتجمّد ملفّ الطفل حين يلزم. ولا يظهر هنا مالٌ ولا بيانات كافلٍ ولا ملفّ طفلٍ لا يخصّه بلاغ.",
+   "kind": "text",
+   "hash": "d1960a7fee0f",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.link": {
+   "en": "Link the report to the child's file",
+   "ar": "اربط البلاغ بملفّ الطفل",
+   "kind": "text",
+   "hash": "2033a98e4ef5",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.linkField": {
+   "en": "Child's file number",
+   "ar": "رقم ملفّ الطفل",
+   "kind": "text",
+   "hash": "5fabb89ed269",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.linkLead": {
+   "en": "Write the file number as the report gives it. The child's basic details and the freeze button then appear.",
+   "ar": "اكتب رقم الملفّ كما جاء في البلاغ، فتظهر بيانات الطفل الأساسية وزرّ التجميد.",
+   "kind": "text",
+   "hash": "49424a3a4d53",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.linkSend": {
+   "en": "Link",
+   "ar": "اربط",
+   "kind": "text",
+   "hash": "2ed355ca2d39",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.linked": {
+   "en": "The report is linked to the file",
+   "ar": "رُبط البلاغ بالملفّ",
+   "kind": "text",
+   "hash": "75e1f612c44e",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.log": {
+   "en": "Your steps in the safeguarding log",
+   "ar": "خطواتك في سجلّ الحماية",
+   "kind": "text",
+   "hash": "5d3c4e45c820",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.logNone": {
+   "en": "Every step you take is recorded here with your name and the time.",
+   "ar": "كلّ خطوةٍ تتّخذها تُسجَّل هنا باسمك ووقتها.",
+   "kind": "text",
+   "hash": "b12b8bb4df18",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.named": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.noText": {
+   "en": "This report has no text.",
+   "ar": "لا نصّ في هذا البلاغ.",
+   "kind": "text",
+   "hash": "6b68cd38008f",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.none": {
+   "en": "No reports now",
+   "ar": "لا بلاغات الآن",
+   "kind": "text",
+   "hash": "ee18cf01df9c",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.noneText": {
+   "en": "When a report arrives from the safeguarding page it shows here, with a notification in your account.",
+   "ar": "حين يصل بلاغٌ من صفحة حماية الطفل يظهر هنا، وتجد إشعاراً به في حسابك.",
+   "kind": "text",
+   "hash": "9e10e982f129",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.noteHint": {
+   "en": "Kept in the safeguarding log only.",
+   "ar": "تُحفظ في سجلّ الحماية وحده.",
+   "kind": "text",
+   "hash": "9b021dfc7e70",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.open": {
+   "en": "Open report",
+   "ar": "افتح البلاغ",
+   "kind": "text",
+   "hash": "d50c46c69e4c",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.purged": {
+   "en": "This text was removed after its retention period.",
+   "ar": "حُذف هذا النصّ بعد انتهاء مدّة حفظه.",
+   "kind": "text",
+   "hash": "9abcc967bb85",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.queue": {
+   "en": "Reports",
+   "ar": "البلاغات",
+   "kind": "text",
+   "hash": "5d0c6f546907",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.queueLead": {
+   "en": "Overdue first. Open a report to read its text. Every opening is kept in the safeguarding log.",
+   "ar": "المتأخّر أوّلاً. افتح البلاغ لتقرأ نصّه، وكلّ فتحٍ يُكتب في سجلّ الحماية.",
+   "kind": "text",
+   "hash": "ebcec5d6b1d6",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.reference": {
+   "en": "Their reference number (if any)",
+   "ar": "رقم البلاغ عندهم (إن وُجد)",
+   "kind": "text",
+   "hash": "b0c8b2c36106",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.role": {
+   "en": "Safeguarding officer",
+   "ar": "مسؤول الحماية",
+   "kind": "text",
+   "hash": "b5d79aaa73ce",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.stage.closed": {
+   "en": "Closed",
+   "ar": "مغلق",
+   "kind": "text",
+   "hash": "3a761c20c294",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.stage.escalated": {
+   "en": "Escalated",
+   "ar": "صُعِّد",
+   "kind": "text",
+   "hash": "4291e9d45ab0",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.stage.following": {
+   "en": "Being followed up",
+   "ar": "قيد المتابعة",
+   "kind": "text",
+   "hash": "2c8bdd700e2d",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.stage.new": {
+   "en": "New",
+   "ar": "جديد",
+   "kind": "text",
+   "hash": "1efe21ae4a37",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.steps.close": {
+   "en": "Closed",
+   "ar": "أُغلق",
+   "kind": "text",
+   "hash": "73c389b3eb21",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.steps.escalate": {
+   "en": "Escalated",
+   "ar": "صُعِّد",
+   "kind": "text",
+   "hash": "4291e9d45ab0",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.steps.follow": {
+   "en": "Follow-up started",
+   "ar": "بدأت المتابعة",
+   "kind": "text",
+   "hash": "e59186d95553",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.steps.freeze": {
+   "en": "File frozen",
+   "ar": "جُمّد الملفّ",
+   "kind": "text",
+   "hash": "b95399a28f28",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.steps.link": {
+   "en": "Linked to a child's file",
+   "ar": "رُبط بملفّ طفل",
+   "kind": "text",
+   "hash": "b8710aa748f2",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.steps.unfreeze": {
+   "en": "Freeze lifted",
+   "ar": "رُفع التجميد",
+   "kind": "text",
+   "hash": "f5a6ce2db477",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.steps.view": {
+   "en": "Report opened",
+   "ar": "فُتح البلاغ",
+   "kind": "text",
+   "hash": "725f5099097e",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.targets.child_services": {
+   "en": "Child services",
+   "ar": "خدمات رعاية الطفل الرسمية",
+   "kind": "text",
+   "hash": "3ad222860adf",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.targets.country_office_lead": {
+   "en": "Country office lead",
+   "ar": "مدير مكتب الدولة",
+   "kind": "text",
+   "hash": "a978039fdd78",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.targets.other": {
+   "en": "Someone else",
+   "ar": "جهة أخرى",
+   "kind": "text",
+   "hash": "7091012b2387",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.targets.police": {
+   "en": "Police",
+   "ar": "الشرطة",
+   "kind": "text",
+   "hash": "669377b69924",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.targets.wamy_safeguarding_lead": {
+   "en": "WAMY safeguarding lead",
+   "ar": "مسؤول الحماية في الندوة",
+   "kind": "text",
+   "hash": "409ce7062462",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.title": {
+   "en": "Safeguarding reports",
+   "ar": "بلاغات حماية الطفل",
+   "kind": "text",
+   "hash": "204e11b50922",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.to": {
+   "en": "To whom?",
+   "ar": "إلى من؟",
+   "kind": "text",
+   "hash": "e18fc23493b7",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.unfreeze": {
+   "en": "Lift the freeze",
+   "ar": "ارفع التجميد",
+   "kind": "text",
+   "hash": "a0fbe7e3d585",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.unfreezeNote": {
+   "en": "Reason for lifting the freeze",
+   "ar": "سبب رفع التجميد",
+   "kind": "text",
+   "hash": "2bbd66de0535",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.unfroze": {
+   "en": "Freeze lifted",
+   "ar": "رُفع التجميد",
+   "kind": "text",
+   "hash": "f5a6ce2db477",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/ProtectionDesk.unlinked": {
+   "en": "Not linked to a child's file",
+   "ar": "لم يُربط بملفّ طفل",
+   "kind": "text",
+   "hash": "8a1c0d6e5681",
+   "file": "src/components/staff/ProtectionDesk.tsx"
+  },
+  "components/staff/StaffDuties.approve": {
+   "en": "Approve",
+   "ar": "اعتمد",
+   "kind": "text",
+   "hash": "2db52612c0be",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.ask": {
+   "en": "Assign an account",
+   "ar": "كلّف حساباً",
+   "kind": "text",
+   "hash": "f113c707877c",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.asked": {
+   "en": "Request sent, waiting for another admin",
+   "ar": "أُرسل الطلب، وينتظر مديراً آخر",
+   "kind": "text",
+   "hash": "6f56465b1c85",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.asks": {
+   "en": "Requests waiting for a decision",
+   "ar": "طلباتٌ تنتظر قراراً",
+   "kind": "text",
+   "hash": "bcfd03e9d6f4",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.by": {
+   "en": "Asked by:",
+   "ar": "طلبه:",
+   "kind": "text",
+   "hash": "5fc73d110a0f",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.can.accountant": {
+   "en": "Sees payments, transfers and refunds by accounting number, matches, prepares and records. Never approves, and never sees a child's name or a safeguarding report.",
+   "ar": "يرى المدفوعات والتحويلات والاستردادات برقمٍ محاسبيّ، ويطابق ويجهّز ويسجّل. لا يعتمد، ولا يرى اسم طفلٍ ولا بلاغ حماية.",
+   "kind": "text",
+   "hash": "c9262422f042",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.can.protection": {
+   "en": "Sees reports and the basic details of the child concerned, follows up, escalates, closes and freezes the file. Never sees money, sponsors or other children.",
+   "ar": "يرى البلاغات وبيانات طفلها الأساسية، ويتابع ويصعّد ويغلق ويجمّد الملفّ. لا يرى مالاً ولا كافلين ولا بقيّة الأطفال.",
+   "kind": "text",
+   "hash": "3c3e98040414",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.decided.approved": {
+   "en": "Approved",
+   "ar": "اعتُمد",
+   "kind": "text",
+   "hash": "d736421089a1",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.decided.rejected": {
+   "en": "Request rejected",
+   "ar": "رُفض الطلب",
+   "kind": "text",
+   "hash": "2f85703e29ca",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.decided.withdrawn": {
+   "en": "Request withdrawn",
+   "ar": "سُحب الطلب",
+   "kind": "text",
+   "hash": "95a6d884c42b",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.done": {
+   "en": "Role removed",
+   "ar": "سُحب التكليف",
+   "kind": "text",
+   "hash": "2a89e34b3b9f",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.duty.accountant": {
+   "en": "Accountant",
+   "ar": "المحاسب",
+   "kind": "text",
+   "hash": "c4b18ec6113b",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.duty.protection": {
+   "en": "Safeguarding officer",
+   "ar": "مسؤول الحماية",
+   "kind": "text",
+   "hash": "b5d79aaa73ce",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.email": {
+   "en": "Account email",
+   "ar": "بريد الحساب",
+   "kind": "text",
+   "hash": "ada1296d8656",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.emailHint": {
+   "en": "A confirmed account whose owner turned on two-step verification.",
+   "ar": "حسابٌ مسجَّل ومؤكَّد، وصاحبه فعّل التحقّق بخطوتين.",
+   "kind": "text",
+   "hash": "0da3c24f532b",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.holders": {
+   "en": "Who holds the role",
+   "ar": "من يحمل الدور",
+   "kind": "text",
+   "hash": "913d98145c83",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.keepAdmin": {
+   "en": "Keep at least one admin as safeguarding officer under Contact: money decisions on a frozen child still need one.",
+   "ar": "أبقِ مديراً واحداً على الأقلّ مسؤولَ حماية من «التواصل»: قرار المال على طفلٍ مجمّد ما زال يحتاجه.",
+   "kind": "text",
+   "hash": "950aa0f792e7",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.lead": {
+   "en": "Two roles for an account that is not an admin. Each opens its own screen only. One admin asks and another approves.",
+   "ar": "دوران لحسابٍ ليس مديراً: كلٌّ منهما يفتح شاشته وحدها. يطلب التكليف مديرٌ ويعتمده مديرٌ آخر.",
+   "kind": "text",
+   "hash": "5ed6bfdc730e",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.mine": {
+   "en": "You asked for this, so another admin approves it.",
+   "ar": "أنت من طلبه، فيعتمده مديرٌ آخر.",
+   "kind": "text",
+   "hash": "2207557a2a01",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.none": {
+   "en": "Nobody is assigned yet.",
+   "ar": "لم يُكلَّف أحدٌ بعد.",
+   "kind": "text",
+   "hash": "fb288f41a416",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.paused": {
+   "en": "Paused: the account gained another role",
+   "ar": "متوقّف: صار للحساب دورٌ آخر",
+   "kind": "text",
+   "hash": "e9e655fc4770",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.reason": {
+   "en": "Reason for assigning it",
+   "ar": "سبب التكليف",
+   "kind": "text",
+   "hash": "a032a86a5687",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.reject": {
+   "en": "Reject",
+   "ar": "ارفض",
+   "kind": "text",
+   "hash": "f08bed0a4546",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.revoke": {
+   "en": "Remove the role",
+   "ar": "اسحب التكليف",
+   "kind": "text",
+   "hash": "a3a561938c10",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.revokeNow": {
+   "en": "The accountant's door closes at once.",
+   "ar": "يُغلق باب المحاسب في الحال.",
+   "kind": "text",
+   "hash": "2f7aa738977d",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.revokeTwo": {
+   "en": "Another admin has to approve, and the door stays open until then.",
+   "ar": "يحتاج اعتماد مديرٍ آخر، ويبقى الباب مفتوحاً حتى يعتمد.",
+   "kind": "text",
+   "hash": "e643c2fd5cfe",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.revokeWhy": {
+   "en": "Reason for removing it",
+   "ar": "سبب السحب",
+   "kind": "text",
+   "hash": "0ef070ae83af",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.send": {
+   "en": "Ask for the assignment",
+   "ar": "اطلب التكليف",
+   "kind": "text",
+   "hash": "beba72eb1bab",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.since": {
+   "en": "Since {0}",
+   "ar": "منذ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "22f98918eaaa",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.title": {
+   "en": "Accounts separate from administration",
+   "ar": "حسابات مستقلّة عن الإدارة",
+   "kind": "text",
+   "hash": "d6b75625cf0b",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.unwants": {
+   "en": "Remove: {0}",
+   "ar": "سحب دور {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "1a733446dab2",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.wants": {
+   "en": "Assign: {0}",
+   "ar": "تكليفٌ بدور {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "0bcfb336400d",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.why": {
+   "en": "Reason for the decision",
+   "ar": "سبب القرار",
+   "kind": "text",
+   "hash": "e5de232feabe",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/StaffDuties.withdraw": {
+   "en": "Withdraw the request",
+   "ar": "اسحب الطلب",
+   "kind": "text",
+   "hash": "28a85be0f419",
+   "file": "src/components/staff/StaffDuties.tsx"
+  },
+  "components/staff/duty-codes.account": {
+   "en": "Open my account",
+   "ar": "افتح حسابي",
+   "kind": "text",
+   "hash": "e0842fdb7410",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.already_asked": {
+   "en": "A request on this account is waiting for a decision. Settle it first.",
+   "ar": "على هذا الحساب طلبٌ ينتظر قراراً. احسمه أوّلاً.",
+   "kind": "text",
+   "hash": "c0384b2b2dba",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.already_frozen": {
+   "en": "This file is already frozen.",
+   "ar": "الملفّ مجمّد من قبل.",
+   "kind": "text",
+   "hash": "b5420f89049b",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.already_recorded": {
+   "en": "This refund is already recorded and waits for an admin.",
+   "ar": "سُجّل هذا الاسترداد من قبل، وينتظر تأكيد مدير.",
+   "kind": "text",
+   "hash": "0e9072020038",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.bad_amount": {
+   "en": "Write the amount as a number, with two decimals at most.",
+   "ar": "اكتب المبلغ رقماً، بخانتين بعد الفاصلة على الأكثر.",
+   "kind": "text",
+   "hash": "b34101add965",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.bad_date": {
+   "en": "The date is between the day the payment arrived and today.",
+   "ar": "التاريخ بين يوم وصول الدفعة واليوم.",
+   "kind": "text",
+   "hash": "e0e9233e2681",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.bad_duty": {
+   "en": "Choose one of the two roles.",
+   "ar": "اختر دوراً من الاثنين.",
+   "kind": "text",
+   "hash": "3aec1bbd0ac0",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.bad_input": {
+   "en": "Something in the form is not valid. Check it and send again.",
+   "ar": "في الحقول ما لا يصلح. راجعها ثم أعد الإرسال.",
+   "kind": "text",
+   "hash": "a677cb90c5ed",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.bad_month": {
+   "en": "The month is not valid. Choose one from the list.",
+   "ar": "الشهر غير صالح. اختر شهراً من القائمة.",
+   "kind": "text",
+   "hash": "03ef6503c36a",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.bad_reference": {
+   "en": "Write the transfer reference in 3 to 100 characters.",
+   "ar": "اكتب مرجع التحويل من 3 أحرفٍ إلى 100.",
+   "kind": "text",
+   "hash": "fddc702f8e8a",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.child_frozen": {
+   "en": "The linked child's file is frozen. Lift the freeze before you link the report to another child.",
+   "ar": "ملفّ الطفل المربوط مجمّد. ارفع تجميده قبل أن تربط البلاغ بطفلٍ آخر.",
+   "kind": "text",
+   "hash": "350ea8fcc0dc",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.child_missing": {
+   "en": "Link the report to the child's file first.",
+   "ar": "اربط البلاغ بملفّ الطفل أوّلاً.",
+   "kind": "text",
+   "hash": "159556903dc0",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.child_unknown": {
+   "en": "No file has this number. Write the full file number as the report gives it.",
+   "ar": "لا ملفّ بهذا الرقم. اكتب رقم الملفّ كاملاً كما جاء في البلاغ.",
+   "kind": "text",
+   "hash": "d90ed55a1ad8",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.escalation_required": {
+   "en": "A report never closes before an escalation is recorded.",
+   "ar": "لا يُغلق البلاغ قبل تسجيل التصعيد.",
+   "kind": "text",
+   "hash": "668063cafd49",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.failed": {
+   "en": "This could not be done. Try again in a moment.",
+   "ar": "تعذّر التنفيذ. أعد المحاولة بعد قليل.",
+   "kind": "text",
+   "hash": "0de711754137",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.has_duty": {
+   "en": "This account already holds one of the two roles. One account never holds both.",
+   "ar": "هذا الحساب يحمل أحد الدورين. لا يجتمعان في حسابٍ واحد.",
+   "kind": "text",
+   "hash": "dd847e8f972b",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.has_other_role": {
+   "en": "This account has another role that sees more. Use a separate account for this one.",
+   "ar": "لهذا الحساب دورٌ آخر في المنصّة يرى به أكثر. استعمل حساباً مستقلاً لهذا الدور.",
+   "kind": "text",
+   "hash": "052bc8d989c0",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.is_admin": {
+   "en": "This is an admin account. The separate role is for an account that sees less.",
+   "ar": "هذا حساب مدير. الدور المستقلّ لحسابٍ لا يرى ما تراه الإدارة.",
+   "kind": "text",
+   "hash": "6ede5192ff0f",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.mfa_required": {
+   "en": "This page needs two-step verification. Turn it on in your account or enter its code, then come back.",
+   "ar": "تحتاج هذه الصفحة التحقّق بخطوتين. فعّله من حسابك أو أدخل رمزه، ثم عد إلى هنا.",
+   "kind": "text",
+   "hash": "80d3dc0b587d",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.no_factor": {
+   "en": "The owner has not turned on two-step verification. Ask them to turn it on in their account first.",
+   "ar": "لم يفعّل صاحب الحساب التحقّق بخطوتين. اطلب منه تفعيله من حسابه أوّلاً.",
+   "kind": "text",
+   "hash": "90d6ca7ae3f2",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.not_authorised": {
+   "en": "This page is for people the admin team assigned to it. If the role is yours, ask them about your assignment.",
+   "ar": "هذه الصفحة لمن كلّفته الإدارة بها. إن كان الدور لك فاسأل الإدارة عن تكليفك.",
+   "kind": "text",
+   "hash": "77a822634644",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.not_found": {
+   "en": "This is no longer available. Refresh the page.",
+   "ar": "لم يعد هذا متاحاً. حدّث الصفحة.",
+   "kind": "text",
+   "hash": "1f318ddd9fac",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.not_frozen": {
+   "en": "There is no freeze on this file that you can lift.",
+   "ar": "ليس على هذا الملفّ تجميدٌ ترفعه أنت.",
+   "kind": "text",
+   "hash": "7d7064ed5bfe",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.not_holder": {
+   "en": "This account does not hold this role.",
+   "ar": "هذا الحساب لا يحمل هذا الدور.",
+   "kind": "text",
+   "hash": "c8338655d1a7",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.note_required": {
+   "en": "The note is too short. Write a clear sentence of at least ten characters.",
+   "ar": "الملاحظة قصيرة. اكتب جملةً واضحة من عشرة أحرفٍ على الأقل.",
+   "kind": "text",
+   "hash": "d7203a7e712f",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.over_due": {
+   "en": "This is more than what is due back now. Refresh the page to see the right amount.",
+   "ar": "هذا أكثر من المطلوب ردّه الآن. حدّث الصفحة لترى المبلغ الصحيح.",
+   "kind": "text",
+   "hash": "6f9e871b43e4",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.own_payment": {
+   "en": "This is your own payment, so someone else records its refund.",
+   "ar": "هذه دفعتك أنت، فيسجّل استردادها شخصٌ آخر.",
+   "kind": "text",
+   "hash": "68bf1f34a445",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.person_is_org": {
+   "en": "You are linked to the field organization behind this file, so someone else takes this step.",
+   "ar": "لك صلةٌ بالجهة الميدانية صاحبة هذا الملفّ، فيعمل هذه الخطوة شخصٌ آخر.",
+   "kind": "text",
+   "hash": "2a05fa5552ef",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.person_unknown": {
+   "en": "No confirmed account has this email. Ask its owner to sign up and confirm it first.",
+   "ar": "لا حساب مؤكَّداً بهذا البريد. اطلب من صاحبه أن يسجّل ويؤكّد بريده أوّلاً.",
+   "kind": "text",
+   "hash": "ae9e4022664e",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.reason_required": {
+   "en": "The reason is too short. Write a sentence the next reviewer will understand.",
+   "ar": "السبب قصير. اكتب جملةً واضحة يفهمها من يراجع بعدك.",
+   "kind": "text",
+   "hash": "0443291dde4d",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.reference_used": {
+   "en": "This reference belongs to another transfer. Write the one that left.",
+   "ar": "هذا مرجع تحويلٍ آخر. اكتب مرجع التحويل الذي خرج.",
+   "kind": "text",
+   "hash": "baad4275e626",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.same_admin": {
+   "en": "You made this request, so another admin approves it.",
+   "ar": "أنت من طلب هذا، فيعتمده مديرٌ آخر.",
+   "kind": "text",
+   "hash": "6cf0bb0a05e1",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.ticket_closed": {
+   "en": "This report is closed. Refresh the page to see its state.",
+   "ar": "أُغلق هذا البلاغ. حدّث الصفحة لترى حاله.",
+   "kind": "text",
+   "hash": "d7a7d7751e73",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/duty-codes.codes.too_many": {
+   "en": "You linked the most files allowed today. Continue tomorrow, or ask the admin team.",
+   "ar": "ربطت اليوم أقصى ما يُسمح به من الملفّات. أكمل غداً، أو اسأل الإدارة.",
+   "kind": "text",
+   "hash": "8eff7a8417b6",
+   "file": "src/components/staff/duty-codes.ts"
+  },
+  "components/staff/parts.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/staff/parts.tsx"
+  },
+  "components/staff/parts.failed": {
+   "en": "This could not be read. It is missing for now, not empty.",
+   "ar": "تعذّرت القراءة. ما هنا غائبٌ الآن، وليس فارغاً.",
+   "kind": "text",
+   "hash": "508f93538ee5",
+   "file": "src/components/staff/parts.tsx"
+  },
+  "components/staff/parts.hint": {
+   "en": "At least ten characters.",
+   "ar": "عشرة أحرفٍ على الأقل.",
+   "kind": "text",
+   "hash": "ecc4f9d09079",
+   "file": "src/components/staff/parts.tsx"
+  },
+  "components/staff/parts.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/staff/parts.tsx"
+  },
   "components/support/ChildTrackTabs.label": {
    "en": "Type of support",
    "ar": "نوع الدعم",
@@ -43972,6 +45707,20 @@
    "hash": "cf89bd72f6a8",
    "file": "src/components/workspaces/WorkspacesBoard.tsx"
   },
+  "components/workspaces/WorkspacesBoard.accountant": {
+   "en": "Sponsorship accounts",
+   "ar": "حسابات الكفالات",
+   "kind": "text",
+   "hash": "5cb4561a2567",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
+  "components/workspaces/WorkspacesBoard.accountantText": {
+   "en": "Match payments, prepare transfers and record refunds.",
+   "ar": "مطابقة المدفوعات، وتجهيز التحويل، وتسجيل الاسترداد.",
+   "kind": "text",
+   "hash": "a4b5ca45eb6e",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
   "components/workspaces/WorkspacesBoard.admin": {
    "en": "Platform administration",
    "ar": "إدارة المنصّة",
@@ -44294,6 +46043,20 @@
    "kind": "template",
    "params": 1,
    "hash": "33e8ea5e316a",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
+  "components/workspaces/WorkspacesBoard.protection": {
+   "en": "Safeguarding reports",
+   "ar": "بلاغات الحماية",
+   "kind": "text",
+   "hash": "f3be272ced10",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
+  "components/workspaces/WorkspacesBoard.protectionText": {
+   "en": "The reports waiting for you, followed until they are closed.",
+   "ar": "البلاغات التي تنتظرك، ومتابعتها حتى تُغلق.",
+   "kind": "text",
+   "hash": "b1442a8534f4",
    "file": "src/components/workspaces/WorkspacesBoard.tsx"
   },
   "components/workspaces/WorkspacesBoard.register": {
@@ -45930,6 +47693,48 @@
    "hash": "cc5a9ff4237f",
    "file": "src/lib/activity-words.ts"
   },
+  "lib/activity-words.actions.staff_duty.grant": {
+   "en": "approved a staff role for an account",
+   "ar": "اعتمد تكليف حسابٍ بدور عمل",
+   "kind": "text",
+   "hash": "a27d23429f60",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.staff_duty.grant_ask": {
+   "en": "asked to give an account a staff role",
+   "ar": "طلب تكليف حسابٍ بدور عمل",
+   "kind": "text",
+   "hash": "7ddd9953f781",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.staff_duty.rejected": {
+   "en": "refused a request about staff roles",
+   "ar": "رفض طلباً في أدوار العمل",
+   "kind": "text",
+   "hash": "21ec080f220c",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.staff_duty.revoke": {
+   "en": "removed a staff role from an account",
+   "ar": "سحب دور عملٍ من حساب",
+   "kind": "text",
+   "hash": "8df5e5f83d78",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.staff_duty.revoke_ask": {
+   "en": "asked to remove a staff role from an account",
+   "ar": "طلب سحب دور عملٍ من حساب",
+   "kind": "text",
+   "hash": "39e275be1fb9",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.staff_duty.withdrawn": {
+   "en": "withdrew their request about staff roles",
+   "ar": "سحب طلبه في أدوار العمل",
+   "kind": "text",
+   "hash": "03d8f8bbd96f",
+   "file": "src/lib/activity-words.ts"
+  },
   "lib/activity-words.actions.unit.progress": {
    "en": "recorded a training session",
    "ar": "سجّل جلسة تأهيل",
@@ -45951,6 +47756,13 @@
    "hash": "822a12677e2b",
    "file": "src/lib/activity-words.ts"
   },
+  "lib/activity-words.keys.duty": {
+   "en": "Staff role",
+   "ar": "دور العمل",
+   "kind": "text",
+   "hash": "022674baeec5",
+   "file": "src/lib/activity-words.ts"
+  },
   "lib/activity-words.keys.field": {
    "en": "Field",
    "ar": "الحقل",
@@ -45965,11 +47777,25 @@
    "hash": "849abb24881d",
    "file": "src/lib/activity-words.ts"
   },
+  "lib/activity-words.keys.reason": {
+   "en": "Reason",
+   "ar": "السبب",
+   "kind": "text",
+   "hash": "7cadd7eea490",
+   "file": "src/lib/activity-words.ts"
+  },
   "lib/activity-words.keys.reevaluated": {
    "en": "Files evaluated again",
    "ar": "ملفّاتٌ أُعيد تقييمها",
    "kind": "text",
    "hash": "2de64464721a",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.keys.request": {
+   "en": "Request",
+   "ar": "الطلب",
+   "kind": "text",
+   "hash": "7f44ccbec7f9",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.keys.role": {
@@ -46196,6 +48022,13 @@
    "hash": "bc6af4267c9b",
    "file": "src/lib/activity-words.ts"
   },
+  "lib/activity-words.things.user": {
+   "en": "account",
+   "ar": "حساب",
+   "kind": "text",
+   "hash": "64dcfee8bb1f",
+   "file": "src/lib/activity-words.ts"
+  },
   "lib/activity-words.unknown": {
    "en": "changed a record",
    "ar": "عدّل سجلّاً",
@@ -46208,6 +48041,13 @@
    "ar": "سجلّ",
    "kind": "text",
    "hash": "84d9e4932b53",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.values.accountant": {
+   "en": "accountant",
+   "ar": "المحاسب",
+   "kind": "text",
+   "hash": "388482474b86",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.values.active": {
@@ -46334,6 +48174,13 @@
    "ar": "قيد التجهيز",
    "kind": "text",
    "hash": "920bda5e6cc8",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.values.protection": {
+   "en": "safeguarding officer",
+   "ar": "مسؤول الحماية",
+   "kind": "text",
+   "hash": "a1ffea715eed",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.values.reject": {

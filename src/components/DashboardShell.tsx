@@ -22,6 +22,8 @@ const COPY = defineCopy("components/DashboardShell", {
     admin: "الإدارة",
     directory: "دليل الأيتام",
     support: "ادعم",
+    protection: "بلاغات الحماية",
+    accountant: "الحسابات",
     supervisor: "الإشراف",
     countryData: "بيانات الدولة",
     translate: "الترجمة",
@@ -39,6 +41,8 @@ const COPY = defineCopy("components/DashboardShell", {
     admin: "Administration",
     directory: "Children's directory",
     support: "Support",
+    protection: "Safeguarding reports",
+    accountant: "Accounts",
     supervisor: "Supervision",
     countryData: "Country data",
     translate: "Translation",
@@ -110,6 +114,9 @@ export function DashboardShell({
                   <NavLink to="/orphans">{t.directory}</NavLink>
                   <NavLink to="/support">{t.support}</NavLink>
                 </>
+              )}
+              {(mode === "protection" || mode === "accountant") && (
+                <NavLink to={`/${mode}`}>{t[mode]}</NavLink>
               )}
               {mode === "org" && <NavLink to="/org">{t.org}</NavLink>}
               {mode === "guardian" && <NavLink to="/guardian">{t.guardian}</NavLink>}
@@ -209,6 +216,8 @@ function NavLink({
 }: {
   to:
     | "/admin"
+    | "/protection"
+    | "/accountant"
     | "/dashboard"
     | "/orphans"
     | "/support"

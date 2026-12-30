@@ -39,6 +39,19 @@ describe("view modes", () => {
     ]);
   });
 
+  it("a standalone staff account opens on its own desk", () => {
+    for (const duty of ["protection", "accountant"] as const) {
+      const modes = availableModes({ roles: ["sponsor"], workspaces: { duty } });
+      expect(modes).toEqual([duty, "supporter"]);
+      expect(resolveMode(null, modes)).toBe(duty);
+      expect(modeOfPath(`/${duty}`)).toBe(duty);
+      expect(canPledgeIn(duty)).toBe(false);
+    }
+    expect(availableModes({ roles: ["sponsor"], workspaces: { duty: null } })).toEqual([
+      "supporter",
+    ]);
+  });
+
   it("maps role pages to their mode and leaves shared pages alone", () => {
     expect(modeOfPath("/admin")).toBe("admin");
     expect(modeOfPath("/dashboard")).toBe("supporter");

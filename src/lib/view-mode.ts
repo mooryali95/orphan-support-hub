@@ -11,6 +11,8 @@
 
 export type ViewMode =
   | "admin"
+  | "protection"
+  | "accountant"
   | "supporter"
   | "org"
   | "guardian"
@@ -26,6 +28,7 @@ export type ModeSource = {
     offices?: ReadonlyArray<{ id: string; name: string }>;
     donor_entities?: ReadonlyArray<{ id: string; name: string }>;
     supervisor?: boolean;
+    duty?: "protection" | "accountant" | null;
     countries?: ReadonlyArray<{ code: string }>;
     translator_locales?: ReadonlyArray<{ code: string }>;
   } | null;
@@ -34,6 +37,8 @@ export type ModeSource = {
 /** ترتيب الأولوية: أوّل وضعٍ يملكه الحساب هو وضعه الافتراضي. */
 const PRIORITY: ViewMode[] = [
   "admin",
+  "protection",
+  "accountant",
   "org",
   "supervisor",
   "country",
@@ -48,6 +53,8 @@ const PRIORITY: ViewMode[] = [
 export function availableModes({ roles, workspaces: ws }: ModeSource): ViewMode[] {
   const has: Record<ViewMode, boolean> = {
     admin: roles.includes("admin"),
+    protection: ws?.duty === "protection",
+    accountant: ws?.duty === "accountant",
     org: roles.includes("care_org"),
     guardian: roles.includes("guardian"),
     supervisor: Boolean(ws?.supervisor),
@@ -73,6 +80,8 @@ export function resolveMode(stored: string | null | undefined, available: ViewMo
 export function modeOfPath(pathname: string): ViewMode | null {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return "admin";
   if (pathname === "/dashboard" || pathname.startsWith("/sponsorships/")) return "supporter";
+  if (pathname === "/protection" || pathname === "/accountant")
+    return pathname.slice(1) as ViewMode;
   if (pathname === "/org") return "org";
   if (pathname === "/guardian") return "guardian";
   if (pathname === "/supervisor") return "supervisor";
