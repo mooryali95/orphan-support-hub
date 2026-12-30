@@ -14581,10 +14581,10 @@
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.errors.officer_decides": {
-   "en": "This child's file is under review, so refunding and ending the sponsorship is for a safeguarding officer. You can choose to wait.",
-   "ar": "ملفّ هذا الطفل قيد المراجعة، فرد المبلغ وإنهاء الكفالة لمسؤول الحماية. ولك أن تنتظر.",
+   "en": "This sponsorship is under review, so refunding and ending the sponsorship is for a safeguarding officer. You can choose to wait.",
+   "ar": "هذه الكفالة قيد المراجعة، فرد المبلغ وإنهاء الكفالة لمسؤول الحماية. ولك أن تنتظر.",
    "kind": "text",
-   "hash": "27099b343d90",
+   "hash": "940bef25eb2a",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.errors.person_is_org": {

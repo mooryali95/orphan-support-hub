@@ -600,6 +600,19 @@ BEGIN
     IF _r.role = 'authenticated' AND (_n = 1) IS DISTINCT FROM (_r.who = _owner) THEN
       RAISE EXCEPTION 'FAIL — حسابٌ لا صلة له يقرأ بريد الجهة ومالكها (%)', _r.who; END IF;
   END LOOP;
+  -- والدليل لا يذكر الجهة لأحد، ولو كان حشدُ الطفل واسعاً: لا معرّفها ولا مفتاحها
+  FOR _r IN SELECT * FROM (VALUES ('anon', NULL::uuid), ('authenticated', 'da100000-0000-4000-8000-000000000006'::uuid)) v(role, who) LOOP
+    PERFORM set_config('request.jwt.claims', COALESCE(json_build_object('sub', _r.who, 'role', _r.role)::text, ''), true);
+    PERFORM set_config('role', _r.role, true);
+    _v := public.list_orphan_cards(_limit => 60);
+    RESET ROLE;
+    SELECT count(*) INTO _n FROM jsonb_array_elements(_v->'rows') x JOIN public.cohort_safety() c ON c.orphan_id = (x->>'id')::uuid
+      JOIN public.orphans o ON o.id = c.orphan_id WHERE c.safe AND o.org_id IS NOT NULL;
+    IF _n = 0 THEN RAISE EXCEPTION 'FAIL — الفحص لا يقيس شيئاً: لا طفل لجهةٍ في حشدٍ واسع'; END IF;
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(_v->'rows') x WHERE x ? 'org_id')
+       OR EXISTS (SELECT 1 FROM public.care_organizations c WHERE position(c.id::text IN _v::text) > 0) THEN
+      RAISE EXCEPTION 'FAIL — الدليل يرسل معرّف جهة الطفل (%): %', _r.role, _v->'rows'->0; END IF;
+  END LOOP;
   IF has_column_privilege('anon', 'public.care_organizations', 'contact_email', 'SELECT')
      OR has_column_privilege('anon', 'public.care_organizations', 'owner_id', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL — الزائر يقرأ تواصل الجهة';
