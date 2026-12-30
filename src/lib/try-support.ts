@@ -586,3 +586,25 @@ export function seedSamplePledges(store: Store | null = safe(), now: Date = new 
     return false;
   }
 }
+
+export const ROLE_EVENT = "try-role-change";
+
+// قراءة حالة أدوار العرض وكتابتها هنا لا في وحدةٍ وحدها: رأس التجربة يحمل هذه الوحدة أصلاً، ولو
+// قرأت صفحةٌ خفيفة `try-store` مباشرةً لقسّم المُجمِّع الحزمة المشتركة وثقلت كلّ صفحةٍ نحو 1KB.
+export function readTrial<T>(key: string, fallback: T): T {
+  try {
+    const raw = tryStore()?.getItem(key);
+    return raw ? ({ ...fallback, ...(JSON.parse(raw) as T) } as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeTrial(key: string, v: unknown) {
+  try {
+    tryStore()?.setItem(key, JSON.stringify(v));
+  } catch {
+    /* محجوب */
+  }
+  window.dispatchEvent(new Event(ROLE_EVENT));
+}

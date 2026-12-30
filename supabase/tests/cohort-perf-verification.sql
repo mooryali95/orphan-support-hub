@@ -136,8 +136,8 @@ BEGIN
            CASE WHEN pg_temp.old_cohort_is_safe(o.id) THEN o.region END AS region,
            CASE WHEN pg_temp.old_cohort_is_safe(o.id) THEN o.education_stage END AS education_stage,
            o.monthly_need, o.funded_monthly, o.currency,
-           /* والجهة تُحجب مع المنطقة منذ 20261106140000 (١ب) — حكمٌ لا أداء. */
-           o.status, CASE WHEN pg_temp.old_cohort_is_safe(o.id) THEN o.org_id END AS org_id,
+           /* والجهة لا تُرسل في الدليل منذ 20261230303000 — حكمٌ لا أداء. */
+           o.status,
            o.created_at, o.group_id,
            public.age_band_of(o.birth_date) AS age_band,
            (o.monthly_need - o.funded_monthly) AS gap,

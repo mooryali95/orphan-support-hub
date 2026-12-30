@@ -30,7 +30,6 @@ const card = (c: TryChild): OrphanCardRow => ({
   funded_monthly: c.funded,
   currency: TRY_CURRENCY,
   status: "approved",
-  org_id: null,
   created_at: "",
   gap: Math.max(0, c.need - c.funded),
   building: false,

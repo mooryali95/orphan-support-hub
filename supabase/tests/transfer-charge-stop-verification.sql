@@ -868,4 +868,64 @@ BEGIN
   RAISE NOTICE 'PASS — CS-32: خصمٌ بعد طلب الإيقاف يُردّ ولو وصل خبره بعد نهايتها';
 END $$;
 ROLLBACK TO t;
+
+-- CS-33 حجزٌ للمراجعة أو الحماية بلا تجميد الملفّ، على الطفل أو جهته أو دفعته أو شهر ضيفه: حكمُه حكمُ التجميد. المدير ينتظر ولا
+-- يردّ ولا ينهي، والجواب واحدٌ في الحالين، والمسؤول يردّ. وحجزُ المبلغ أو الأسرة للمديرين كلّهم، وما رُفع لا يمنع أحداً.
+DO $$
+DECLARE _s UUID; _i UUID; _p UUID; _g UUID; _id UUID; _scope TEXT; _why TEXT; _e JSONB; _j JSONB; _was JSONB; _guarded BOOLEAN;
+BEGIN
+  FOREACH _scope IN ARRAY ARRAY['child', 'org', 'payment', 'guest'] LOOP
+    _was := NULL;
+    FOREACH _why IN ARRAY ARRAY['review', 'safeguarding', 'amount', 'family'] LOOP
+      BEGIN
+        _guarded := _why IN ('review', 'safeguarding');
+        _s := pg_temp.sp(3, interval '40 days');
+        SELECT id INTO _p FROM public.sponsorship_payments WHERE sponsorship_id = _s;
+        IF _scope = 'guest' THEN
+          SET LOCAL session_replication_role = replica;
+          _g := pg_temp.tf_claimed_guest(pg_temp.child(3), 50, 'USD', current_date - 40, pg_temp.who('sponsor'));
+          UPDATE public.guest_supports SET sponsorship_id = _s WHERE id = _g;
+          SET LOCAL session_replication_role = origin;
+        END IF;
+        _id := CASE _scope WHEN 'child' THEN pg_temp.child(3) WHEN 'org' THEN pg_temp.org_a() WHEN 'payment' THEN _p ELSE _g END;
+        _e := pg_temp.as_user('officer', format('admin_transfer_exclusion_set(%L, %L, %L, %L)', _scope, _id, _why, 'حجزٌ بلا تجميد'));
+        PERFORM pg_temp.must((_e->>'ok')::boolean, 'العتاد: لم يُحجز ' || _scope || ': ' || _e::text);
+        SET LOCAL session_replication_role = replica;
+        UPDATE public.transfer_exclusions SET created_at = now() - interval '35 days' WHERE id = (_e->>'id')::uuid;
+        SET LOCAL session_replication_role = origin;
+        PERFORM pg_temp.hour('ok');
+        PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM public.orphan_freezes WHERE orphan_id = pg_temp.child(3)), 'العتاد: الملفّ مجمّد');
+        _i := pg_temp.issue(_s, 'charge_held_month');
+        _j := pg_temp.as_user('plain', format('admin_charge_hold_context(%L)', _i));
+        PERFORM pg_temp.must((_j->>'officer_decides')::boolean = _guarded, 'الشاشة لا تعرف لمن الردّ (' || _scope || '، ' || _why || '): ' || _j::text);
+        IF _guarded THEN
+          _j := _j - 'payments' - 'view';
+          PERFORM pg_temp.must(_was IS NULL OR _was = _j, 'الشاشة تفرّق بين المراجعة والحماية: ' || _was::text || ' / ' || _j::text);
+          _was := _j;
+          PERFORM pg_temp.want('يردّ مديرٌ ' || _scope || ' ' || _why, 'plain', pg_temp.tf_decide(_i, 'refund', 'طال الانتظار فنردّ'), 'officer_decides');
+          PERFORM pg_temp.must(pg_temp.status(_s) IN ('active', 'paused') AND pg_temp.issues(_s, 'refund_due') = 0, 'انتهت كفالةٌ محجوزة أو وُعد بردّها بلا مسؤول');
+          PERFORM pg_temp.want('يردّ المسؤول ' || _scope, 'officer', pg_temp.tf_decide(_i, 'refund', 'أُغلقت المراجعة فنردّ'), 'ok');
+        ELSE
+          PERFORM pg_temp.want('يردّ مديرٌ ' || _scope || ' ' || _why, 'plain', pg_temp.tf_decide(_i, 'refund', 'طال الانتظار فنردّ'), 'ok');
+        END IF;
+        PERFORM pg_temp.must(pg_temp.status(_s) = 'completed', 'لم تنتهِ بالردّ (' || _scope || '، ' || _why || ')');
+        RAISE EXCEPTION 'undo' USING ERRCODE = 'CS033';
+      EXCEPTION WHEN SQLSTATE 'CS033' THEN NULL; END;
+    END LOOP;
+  END LOOP;
+
+  -- رُفع حجز الحماية وبقي حجز المبلغ: لا يُسأل عن المسؤول.
+  _s := pg_temp.sp(3, interval '40 days');
+  SELECT id INTO _p FROM public.sponsorship_payments WHERE sponsorship_id = _s;
+  _e := pg_temp.as_user('officer', format('admin_transfer_exclusion_set(%L, %L, %L, %L)', 'child', pg_temp.child(3), 'safeguarding', 'حجزٌ بلا تجميد'));
+  PERFORM pg_temp.want('رفع الحجز', 'officer', format('admin_transfer_exclusion_lift(%L, %L)', _e->>'id', 'انتهت المراجعة'), 'ok');
+  _e := pg_temp.as_user('plain', format('admin_transfer_exclusion_set(%L, %L, %L, %L)', 'payment', _p, 'amount', 'مبلغٌ يُراجع'));
+  SET LOCAL session_replication_role = replica;
+  UPDATE public.transfer_exclusions SET created_at = now() - interval '35 days' WHERE id = (_e->>'id')::uuid;
+  SET LOCAL session_replication_role = origin;
+  PERFORM pg_temp.hour('ok');
+  PERFORM pg_temp.want('يردّ بعد الرفع', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+  RAISE NOTICE 'PASS — CS-33: حجزُ المراجعة أو الحماية بلا تجميدٍ لا يردّ ماله ولا ينهي كفالته إلا مسؤول الحماية';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;

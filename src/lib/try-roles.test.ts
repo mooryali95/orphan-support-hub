@@ -12,6 +12,8 @@ describe("sponsor step rail", () => {
       "/try/admin",
       "/try/office",
       "/try/supervisor",
+      "/try/protection",
+      "/try/accountant",
       "/try/country",
       "/try/workspaces",
       "/try/org",

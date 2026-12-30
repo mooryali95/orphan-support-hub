@@ -2,10 +2,12 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Building2,
+  Calculator,
   ClipboardCheck,
   Compass,
   HandHeart,
   Landmark,
+  ShieldAlert,
   ShieldCheck,
   UserCheck,
   Users,
@@ -36,6 +38,14 @@ const COPY = defineCopy("components/try/TryRoles", {
       supervisor: ["المشرف", "يزور الطفل ويسجّل حاله، فتدخل الزيارة ملفّه وتقرير كافله."],
       guardian: ["الوليّ", "يتابع أطفاله، ويوافق على الالتحاق ونشر الصور أو يسحب موافقته."],
       decider: ["صاحب القرار", "صورة الشبكة: الأطفال والتغطية والتوثيق، ونشاط الجلسة كلّه."],
+      protection: [
+        "مسؤول الحماية",
+        "دورٌ جديد قيد الإعداد: يقرأ بلاغات حماية الطفل ويتابعها، ولا يرى المال.",
+      ],
+      accountant: [
+        "المحاسب",
+        "دورٌ جديد قيد الإعداد: يطابق المدفوعات ويجهّز التحويل، ولا يرى اسم طفل.",
+      ],
     },
   },
   en: {
@@ -76,6 +86,14 @@ const COPY = defineCopy("components/try/TryRoles", {
         "Decision-maker",
         "The network at a glance: children, coverage, verification, and the session's activity.",
       ],
+      protection: [
+        "Safeguarding officer",
+        "A new role in preparation: reads and follows up safeguarding reports, and never sees money.",
+      ],
+      accountant: [
+        "Accountant",
+        "A new role in preparation: matches payments and prepares transfers, and never sees a child's name.",
+      ],
     },
   },
 });
@@ -90,6 +108,8 @@ const ROUTES = {
   supervisor: { to: "/try/supervisor", icon: <UserCheck /> },
   guardian: { to: "/try/guardian", icon: <Users /> },
   decider: { to: "/try/decider", icon: <Landmark /> },
+  protection: { to: "/try/protection", icon: <ShieldAlert /> },
+  accountant: { to: "/try/accountant", icon: <Calculator /> },
 } as const satisfies Record<string, { to: string; icon: ReactNode }>;
 
 /** مدخل العرض التفاعلي: بطاقة لكلّ دور تفتح واجهته ببياناته النموذجية. */
