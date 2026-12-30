@@ -88,6 +88,10 @@ DO $$ DECLARE _f REGPROCEDURE; BEGIN
     EXECUTE format('ALTER FUNCTION %s RESET plan_cache_mode', _f); END LOOP;
 END $$;
 
+-- كلُّ طلبِ إيقافٍ بوقته، كما يقع: دورٌ في الساعة لكلّ معاملة. والتتابعُ هنا معاملةٌ واحدة و`now()` فيها واحد، فيتساوى طلبان على
+-- كفالةٍ واحدة ولا يُعرف أيُّهما الأخير، وتنجح البذرة مرّةً وتسقط مرّة (109610 و107055).
+ALTER TABLE public.transfer_charge_stops ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+
 CREATE FUNCTION pg_temp.rnd(_n INTEGER) RETURNS integer LANGUAGE plpgsql AS $$
 DECLARE _k INTEGER := current_setting('mc.k')::int + 1;
 BEGIN
@@ -105,19 +109,24 @@ CREATE FUNCTION pg_temp.keep(_kind TEXT, _source UUID, _s UUID, _road TEXT, _ref
   INSERT INTO pg_temp.mc_src SELECT count(*) + 1, _kind, _source, _s, _road, _ref FROM pg_temp.mc_src RETURNING 'p' || n $$;
 CREATE FUNCTION pg_temp.code(_j JSONB) RETURNS text LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE WHEN (_j->>'ok')::boolean THEN 'ok' ELSE COALESCE(_j->>'code', _j->>'outcome', _j->>'state', _j::text, '-') END $$;
--- قرار المحتجز: مديرٌ أوّلاً، فإن كان الطفل مجمّداً للمراجعة أو الحماية ولم تنتهِ كفالته ردّه وتركه لمسؤول الحماية.
+-- قرار المحتجز: مديرٌ أوّلاً، فإن كان الطفل مجمّداً، أو المال محجوزاً، للمراجعة أو الحماية ولم تنتهِ كفالته ردّه وتركه لمسؤول الحماية.
 CREATE FUNCTION pg_temp.hold_decide(_issue UUID, _what TEXT, _why TEXT) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE _j JSONB; _frozen BOOLEAN; _call TEXT := pg_temp.tf_decide(_issue, _what, _why);
 BEGIN
-  SELECT EXISTS (SELECT 1 FROM public.orphan_freezes z JOIN public.sponsorships s ON s.orphan_id = z.orphan_id WHERE s.id = i.sponsorship_id AND z.reason_code <> 'documents')
+  SELECT (EXISTS (SELECT 1 FROM public.orphan_freezes z JOIN public.sponsorships s ON s.orphan_id = z.orphan_id WHERE s.id = i.sponsorship_id AND z.reason_code <> 'documents')
+          OR EXISTS (SELECT 1 FROM public.transfer_exclusions e, public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+                      WHERE s.id = i.sponsorship_id AND e.lifted_at IS NULL AND e.reason IN ('review', 'safeguarding')
+                        AND (e.orphan_id = o.id OR e.org_id = o.org_id
+                             OR e.payment_id IN (SELECT p.id FROM public.sponsorship_payments p WHERE p.sponsorship_id = s.id AND p.status = 'paid')
+                             OR e.guest_support_id IN (SELECT g.id FROM public.guest_supports g WHERE g.sponsorship_id = s.id AND g.status = 'claimed'))))
          AND NOT EXISTS (SELECT 1 FROM public.sponsorship_over v WHERE v.sponsorship_id = i.sponsorship_id)
     INTO _frozen FROM public.money_issues i WHERE i.id = _issue;
   _j := pg_temp.as_user('decider', _call);
   IF _j->>'code' = 'officer_decides' THEN
-    IF NOT _frozen OR _what <> 'refund' THEN RAISE EXCEPTION 'FAIL — رُدّ القرار إلى المسؤول ولا تجميد يمنعه'; END IF;
+    IF NOT _frozen OR _what <> 'refund' THEN RAISE EXCEPTION 'FAIL — رُدّ القرار إلى المسؤول ولا تجميد ولا حجز يمنعه'; END IF;
     RETURN pg_temp.as_user('officer', _call);
   END IF;
-  IF _frozen AND _what = 'refund' AND _j->>'ok' = 'true' THEN RAISE EXCEPTION 'FAIL — مديرٌ عاديّ أنهى كفالة طفلٍ مجمّدٍ للمراجعة'; END IF;
+  IF _frozen AND _what = 'refund' AND _j->>'ok' = 'true' THEN RAISE EXCEPTION 'FAIL — مديرٌ عاديّ أنهى كفالةً مجمّدةً أو محجوزةً للمراجعة'; END IF;
   RETURN _j;
 END $$;
 CREATE FUNCTION pg_temp.said(_j JSONB) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT CASE WHEN _j->>'ok' = 'false' THEN 'رُفض ' ELSE '' END || pg_temp.code(_j) $$;

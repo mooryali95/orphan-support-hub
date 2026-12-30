@@ -3485,3 +3485,203 @@ html:not(.dark):not(.theme-auto) .hall:not([data-night]) .chip.exit {
     display: none;
   }
 }
+
+/* ══ the gate shows the hall ═══════════════════════════════════════════════════════════════════
+   A still of the hall stands behind its door (`.gate-glimpse`, the pictures passed by the page
+   as `--glimpse-wide` and `--glimpse-tall`), so the visitor sees what waits inside before the
+   scene is fetched. The copy is one line and three steps above the way in, and the full intro
+   (what is real, what is simulated) follows it in small text. On the night gate the copy is a
+   sheet rising from the foot of the picture; on the light gate it stays the light card, set at
+   the foot. The measures that differ are tokens, so every rule that reads the theme still
+   carries `.hall:not([data-night])`. The picture settles once (no loop), and not at all under
+   reduced motion; where the scene cannot load there is no picture of it. */
+.hall {
+  --gate-sheet-w: none;
+  --gate-sheet-r: 0px;
+  --gate-sheet-pad: 132px max(18px, env(safe-area-inset-left, 0px))
+    calc(env(safe-area-inset-bottom, 0px) + 28px);
+  --gate-foot: 0px;
+  --gate-side: 0px;
+  --gate-glimpse-veil: linear-gradient(
+    to top,
+    rgba(24, 7, 12, 0.92),
+    rgba(24, 7, 12, 0.42) 60%,
+    rgba(24, 7, 12, 0.66)
+  );
+}
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) {
+  --gate-sheet-w: 46rem;
+  --gate-sheet-r: 20px;
+  --gate-sheet-pad: 22px 18px;
+  --gate-foot: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  --gate-side: 16px;
+}
+@media (prefers-color-scheme: light) {
+  html.theme-auto .hall:not([data-night]) {
+    --gate-sheet-w: 46rem;
+    --gate-sheet-r: 20px;
+    --gate-sheet-pad: 22px 18px;
+    --gate-foot: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    --gate-side: 16px;
+  }
+}
+.hall .gate-glimpse {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    var(--gate-glimpse-veil),
+    var(--glimpse-wide) center / cover no-repeat;
+  animation: gate-glimpse-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .hall .gate-glimpse {
+    background:
+      var(--gate-glimpse-veil),
+      var(--glimpse-tall) center / cover no-repeat;
+  }
+}
+@keyframes gate-glimpse-in {
+  from {
+    transform: scale(1.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hall .gate-glimpse {
+    animation: none;
+  }
+}
+.hall #gate[data-fallback] .gate-glimpse {
+  display: none;
+}
+@media (forced-colors: active) {
+  .hall .gate-glimpse {
+    display: none;
+  }
+}
+/* the light gate's bar stands on its own ground: its dark ink never rests on the picture */
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) #hud {
+  background: rgba(247, 242, 234, 0.96);
+}
+@media (prefers-color-scheme: light) {
+  html.theme-auto .hall:not([data-night]) #hud {
+    background: rgba(247, 242, 234, 0.96);
+  }
+}
+.hall #gate:not([data-fallback]) {
+  padding-bottom: var(--gate-foot);
+  padding-inline: max(var(--gate-side), env(safe-area-inset-left, 0px))
+    max(var(--gate-side), env(safe-area-inset-right, 0px));
+}
+/* the eyebrow is centred over the title at every width (its paragraph box used to sit at the
+   start of a wide gate) */
+.hall #gate .eyebrow {
+  margin-inline: auto;
+}
+.hall #gate:not([data-fallback]) > div {
+  margin-block: auto 0;
+  max-width: var(--gate-sheet-w);
+  padding: var(--gate-sheet-pad);
+  border-radius: var(--gate-sheet-r);
+  background: linear-gradient(
+    to top,
+    rgba(24, 7, 12, 0.97),
+    rgba(24, 7, 12, 0.95) 66%,
+    rgba(24, 7, 12, 0.8) 80%,
+    rgba(24, 7, 12, 0)
+  );
+}
+.hall #gate .gate-lede {
+  max-width: 34em;
+  margin: 10px auto 0;
+  font-size: 17px;
+  line-height: 1.9;
+  color: var(--ivory);
+  text-wrap: pretty;
+}
+.hall #gate .gate-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hall #gate .gate-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  padding-inline: 10px 14px;
+  border-radius: 999px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ivory);
+  background: color-mix(in srgb, var(--ivory) 7%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.hall #gate .gate-steps li span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--night);
+  background: var(--ivory);
+}
+.hall #gate .gate-note {
+  max-width: 40em;
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+@media (max-width: 760px) {
+  .hall {
+    --gate-sheet-pad: 96px max(16px, env(safe-area-inset-left, 0px))
+      calc(env(safe-area-inset-bottom, 0px) + 20px);
+  }
+  .hall #gate .gate-lede {
+    font-size: 16px;
+  }
+  .hall #gate .gate-steps li {
+    font-size: 14px;
+  }
+  .hall #gate:not([data-fallback]) .gate-actions > * {
+    flex: 1 1 100%;
+  }
+}
+
+/* phones: «عرض المجسّم» stands in sight under the bar (it is also in the menu), so one press
+   gives the whole screen to the scene and one press brings the sheet back; the open menu drops
+   over its place, so it steps aside for it */
+.hall .figure-chip {
+  display: none;
+}
+.hall:has(.hall-menu-btn[aria-expanded="true"]) .figure-chip {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .hall[data-night]:not([data-stage="gate"]):not([data-stage="hall"]):not(.film) .figure-chip {
+    display: inline-flex;
+    align-items: center;
+    position: fixed;
+    z-index: 9;
+    top: calc(var(--hud-h) + 8px);
+    inset-inline-end: 12px;
+    min-height: 44px;
+    padding-inline: 14px;
+    background: rgba(24, 7, 12, 0.78);
+  }
+  .hall.at-country[data-night]:not([data-stage="gate"]):not([data-stage="hall"]):not(.film)
+    .figure-chip {
+    top: calc(var(--hud-h) + var(--tl-h) + 8px);
+    /* the key stands at the end side there: the button takes the start side */
+    inset-inline: 12px auto;
+  }
+}

@@ -35,9 +35,15 @@ import { jumpTo } from "@/lib/jump-to";
 import { toast } from "sonner";
 import { openPrivateFile, usePrivateFile } from "@/hooks/usePrivateFile";
 
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/office.head", {
+  ar: { title: "لوحة المكتب" },
+  en: { title: "Office dashboard" },
+});
+
 const COPY = defineCopy("routes/office", {
   ar: {
-    title: "لوحة المكتب",
+    ...COPY_HEAD.ar,
     role: "المكتب الميداني",
     failed: "تعذّرت قراءة لوحة المكتب",
     failedText: "بيانات المكتب غائبة الآن، وليست فارغة.",
@@ -84,7 +90,7 @@ const COPY = defineCopy("routes/office", {
     fileDenied: "تعذّر فتح الملفّ: قد لا تكون عضواً في هذا المكتب الآن.",
   },
   en: {
-    title: "Office dashboard",
+    ...COPY_HEAD.en,
     role: "Field office",
     failed: "The office dashboard could not be read",
     failedText: "The office's data is missing right now, not empty.",
@@ -135,7 +141,7 @@ const COPY = defineCopy("routes/office", {
 export const Route = createFileRoute("/_authenticated/office/$officeId")({
   head: ({ match }) => ({
     meta: [
-      { title: pageTitle(copyOf(COPY, match.context.locale ?? "ar").title, false) },
+      { title: pageTitle(copyOf(COPY_HEAD, match.context.locale ?? "ar").title, false) },
       { name: "robots", content: "noindex" },
     ],
   }),

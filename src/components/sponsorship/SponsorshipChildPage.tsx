@@ -25,6 +25,7 @@ import { GiftDedication } from "@/components/support/GiftDedication";
 import { endingOn, useStateWords } from "@/components/sponsorship/state-words";
 import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";
+import { SponsorshipStory } from "@/components/sponsorship/SponsorshipStory";
 import { PastDueNotice } from "@/components/sponsorship/UpdateCardButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -452,8 +453,12 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
             </Suspense>
           )}
 
+          {/* قصة الكفالة: الأحداث بتواريخها في خطٍّ واحد، وتفاصيل كلّ شهرٍ في الرحلة تحتها */}
+          <SponsorshipStory ledger={l} reports={reports} />
+
           {/* 2. خطّ الرحلة الموحّد */}
           <SponsorshipJourney
+            folded
             ledger={l}
             reports={reports}
             learned={learnedByMonth(qualification)}
