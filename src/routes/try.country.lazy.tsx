@@ -1,4 +1,5 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
+import { ClipboardCheck } from "lucide-react";
 
 import { TryRoleHeader } from "@/components/try/TryRoleHeader";
 import { TryCountryTeam } from "@/components/try/TryCountryTeam";
@@ -30,10 +31,19 @@ function TryCountry() {
   const t = useCopy(COPY);
   return (
     <div>
-      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} sample={t.sample} />
-      <div className="mt-8">
-        <TryCountryTeam />
-      </div>
+      <TryCountryTeam
+        header={(figures) => (
+          <TryRoleHeader
+            role={t.role}
+            title={t.title}
+            lead={t.lead}
+            real={t.real}
+            sample={t.sample}
+            icon={<ClipboardCheck />}
+            figures={figures}
+          />
+        )}
+      />
     </div>
   );
 }

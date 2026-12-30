@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Users } from "lucide-react";
 
 import { DashboardShell } from "@/components/DashboardShell";
 import { GuardianBoard } from "@/components/guardian/GuardianBoard";
@@ -29,8 +30,12 @@ export const Route = createFileRoute("/_authenticated/guardian")({
 function GuardianPage() {
   return (
     <GuardianBoard
-      shell={({ title, description, children }) => (
-        <DashboardShell title={title} description={description}>
+      shell={({ title, description, role, figures, children }) => (
+        <DashboardShell
+          title={title}
+          description={description}
+          band={{ role, icon: <Users />, figures }}
+        >
           {children}
           <div className="mt-8">
             <OrgInbox />

@@ -3,9 +3,16 @@ import { defineCopy } from "@/lib/locale";
 export const GUARDIAN_COPY = defineCopy("components/guardian/GuardianBoard", {
   ar: {
     title: "مساحة ولي الأمر",
+    role: "ولي أمر",
     intro: "أين وصل من ترعاهم، وما المطلوب منك.",
     langGroup: "لغة بطاقات الأطفال",
     childrenH: "من ترعاهم",
+    figures: {
+      kids: "من ترعاهم",
+      waiting: "ينتظر موافقتك",
+      sessions: "جلسات مقبولة",
+      enrolled: "في برنامج التأهيل",
+    },
     filesH: "الملفّات وتغطيتها",
     emptyH: "لا ملفات مرتبطة بحسابك",
     emptyP:
@@ -27,9 +34,16 @@ export const GUARDIAN_COPY = defineCopy("components/guardian/GuardianBoard", {
   },
   en: {
     title: "Guardian space",
+    role: "Guardian",
     intro: "Where the children in your care stand, and what is asked of you.",
     langGroup: "Language of the child cards",
     childrenH: "Children in your care",
+    figures: {
+      kids: "Children in your care",
+      waiting: "Awaiting your consent",
+      sessions: "Sessions accepted",
+      enrolled: "In a program",
+    },
     filesH: "Files and their coverage",
     emptyH: "No files linked to your account",
     emptyP:

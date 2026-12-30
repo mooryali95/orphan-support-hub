@@ -1,7 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, type ComponentProps } from "react";
 
 import { WaitingBoard } from "@/components/board/WaitingBoard";
-import { TrySampleChip } from "@/components/try/TryOwnerNote";
 import { boardHallHref, boardTransit, type BoardSearch } from "@/lib/board/link-state";
 import type { BoardTile } from "@/lib/board/model";
 import { registerBoardDemos } from "@/lib/try-board-source";
@@ -32,13 +31,15 @@ const mapHref = (s: BoardSearch) => {
 
 /**
  * «لوحة الانتظار» في التجربة: المحرّك المشترك (`src/components/board`) ببيانات العيّنة التي
- * يسجّلها `try-board-source` في منفذ البيانات، وشريحة «عيّنة» على العنوان وكلّ رقم. الحالة في
+ * يسجّلها `try-board-source` في منفذ البيانات، والرأس الموحّد يحمل «محاكاة» داخل كلّ رقم. الحالة في
  * الرابط (`c` `r` `kind` `lens` `z` `sel`)، والدولة المختارة تُذكر لـ«أثري» كي يعود إليها.
  */
 export function TryWaitingBoard({
+  header,
   search,
   onSearch,
 }: {
+  header: ComponentProps<typeof WaitingBoard>["header"];
   search: BoardSearch;
   onSearch: (next: BoardSearch) => void;
 }) {
@@ -46,7 +47,7 @@ export function TryWaitingBoard({
   useEffect(() => rememberBoardPlace(search), [search]);
   return (
     <WaitingBoard
-      sample={<TrySampleChip />}
+      header={header}
       tileHref={tileHref}
       search={search}
       onSearch={onSearch}

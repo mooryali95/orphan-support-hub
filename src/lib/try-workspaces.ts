@@ -54,13 +54,19 @@ const donorFor = (locale: string): DonorDashboard => ({
   members: 3,
 });
 
-// تعهّداتٌ نموذجية بلا أسماء أطفال: الهدف منطقةٌ أو رمز ملفٍّ نموذجي.
-const PLEDGES: DonorPledge[] = [
+/** أهدافٌ يقرؤها الزائر باسمها لا برمزها، بلا اسم طفل. */
+const TARGETS = {
+  ar: { colombo: "كولومبو", punjab: "البنجاب", file: "ملفّ طفلٍ نموذجي" },
+  en: { colombo: "Colombo", punjab: "Punjab", file: "A sample child file" },
+};
+
+// تعهّداتٌ نموذجية بلا أسماء أطفال: الهدف منطقةٌ أو ملفٌّ نموذجي.
+const pledgesFor = (t: (typeof TARGETS)["ar"]): DonorPledge[] => [
   {
     id: "try-pledge-1",
     kind: "qualification",
     target_type: "region",
-    target: "LKA-1",
+    target: t.colombo,
     amount: 4800,
     currency: "USD",
     status: "active",
@@ -72,7 +78,7 @@ const PLEDGES: DonorPledge[] = [
     id: "try-pledge-2",
     kind: "qualification",
     target_type: "region",
-    target: "PAK-2",
+    target: t.punjab,
     amount: 3000,
     currency: "USD",
     status: "fulfilled",
@@ -84,7 +90,7 @@ const PLEDGES: DonorPledge[] = [
     id: "try-pledge-3",
     kind: "in_kind",
     target_type: "orphan",
-    target: "try-01",
+    target: t.file,
     amount: 250,
     currency: "USD",
     status: "pending",
@@ -119,6 +125,6 @@ export function registerDonorDemos(locale = "ar") {
       : { ok: false as const, error: "not_found", dashboard: null },
   );
   registerDemo("donor.pledges", async ({ data }: { data: { entityId: string } }) =>
-    data.entityId === TRY_DONOR_ID ? PLEDGES : [],
+    data.entityId === TRY_DONOR_ID ? pledgesFor(locale === "ar" ? TARGETS.ar : TARGETS.en) : [],
   );
 }

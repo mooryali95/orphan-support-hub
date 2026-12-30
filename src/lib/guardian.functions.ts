@@ -41,7 +41,9 @@ export const getGuardianChildren = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data, error } = await rpc(context.supabase).rpc("guardian_children_overview");
-    return error ? ([] as GuardianChild[]) : ((data ?? []) as GuardianChild[]);
+    // قراءةٌ تعطّلت ليست «لا أطفال»: تُرمى، فلا يقول الرأس إن لا موافقة تنتظر.
+    if (error) throw new Error(error.message);
+    return (data ?? []) as GuardianChild[];
   });
 
 export const consentEnrollment = createServerFn({ method: "POST" })

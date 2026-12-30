@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, X } from "lucide-react";
+import { Bell, Camera, Check, GraduationCap, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,8 @@ export function GuardianChildCard({ child, lang }: { child: GuardianChild; lang:
   const [confirm, setConfirm] = useState<null | {
     key: string;
     label: string;
+    /** سحبٌ لا موافقة: زرّ التأكيد ورسالة الحفظ يقولان ما يحدث فعلاً */
+    withdraw?: boolean;
     run: () => Promise<{ ok: boolean }>;
   }>(null);
   const [busy, setBusy] = useState(false);
@@ -59,15 +61,21 @@ export function GuardianChildCard({ child, lang }: { child: GuardianChild; lang:
       );
       return;
     }
-    toast.success(t("saved", lang));
+    toast.success(t(confirm.withdraw ? "withdrawn" : "saved", lang));
     await qc.invalidateQueries({ queryKey: childrenKey });
   }
 
-  const photoOptions: Array<["face_hidden" | "granted" | "withdrawn", string]> = [
+  const photoOptions: Array<["face_hidden" | "granted", string]> = [
     ["face_hidden", t("photoHidden", lang)],
     ["granted", t("photoFull", lang)],
-    ["withdrawn", t("photoWithdraw", lang)],
   ];
+  const askPhoto = (s: "face_hidden" | "granted" | "withdrawn", label: string) =>
+    setConfirm({
+      key: `photo:${s}`,
+      label,
+      withdraw: s === "withdrawn",
+      run: () => photo({ data: { orphanId: child.id, state: s } }),
+    });
 
   const press = "min-h-11 transition-transform duration-150 active:scale-[0.97]";
 
@@ -87,7 +95,8 @@ export function GuardianChildCard({ child, lang }: { child: GuardianChild; lang:
       </header>
 
       <section className="mt-5" aria-labelledby={`${ids}-p ${ids}-n`}>
-        <h3 id={`${ids}-p`} className="text-sm font-semibold">
+        <h3 id={`${ids}-p`} className="flex items-center gap-2 text-sm font-semibold">
+          <GraduationCap className="size-5 shrink-0 text-primary" aria-hidden="true" />
           {t("progress", lang)}
         </h3>
         {e ? (
@@ -141,7 +150,10 @@ export function GuardianChildCard({ child, lang }: { child: GuardianChild; lang:
 
       {child.pending_consents.length > 0 && (
         <section className="mt-5 rounded-2xl border border-bridge/40 bg-bridge/5 p-2">
-          <h3 className="px-2 pt-2 text-sm font-semibold">{t("needsYou", lang)}</h3>
+          <h3 className="flex items-center gap-2 px-2 pt-2 text-sm font-semibold">
+            <Bell className="size-5 shrink-0 text-bridge-ink" aria-hidden="true" />
+            {t("needsYou", lang)}
+          </h3>
           <ul className="mt-1">
             {child.pending_consents.map((c) => (
               <li
@@ -172,6 +184,7 @@ export function GuardianChildCard({ child, lang }: { child: GuardianChild; lang:
 
       <section className="mt-5">
         <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <Camera className="size-5 shrink-0 text-primary" aria-hidden="true" />
           {t("photos", lang)}
           <Badge variant="secondary">
             {child.photo_consent === "granted"
@@ -183,28 +196,30 @@ export function GuardianChildCard({ child, lang }: { child: GuardianChild; lang:
         </h3>
         <div className="mt-2 flex flex-wrap gap-2">
           {photoOptions
-            .filter(
-              ([s]) =>
-                s !== child.photo_consent &&
-                !(s === "withdrawn" && ["none", "withdrawn"].includes(child.photo_consent)),
-            )
+            .filter(([s]) => s !== child.photo_consent)
             .map(([s, label]) => (
               <Button
                 key={s}
-                variant={s === "withdrawn" ? "ghost" : "outline"}
-                className={s === "withdrawn" ? `${press} text-destructive` : press}
-                onClick={() =>
-                  setConfirm({
-                    key: `photo:${s}`,
-                    label,
-                    run: () => photo({ data: { orphanId: child.id, state: s } }),
-                  })
-                }
+                variant="outline"
+                className={press}
+                onClick={() => askPhoto(s, label)}
               >
                 {label}
               </Button>
             ))}
         </div>
+        {/* السحب وحده تحت فاصل: لا يجاور الاختيارات فيُضغط خطأً */}
+        {!["none", "withdrawn"].includes(child.photo_consent) && (
+          <div className="mt-4 border-t border-border pt-2">
+            <Button
+              variant="ghost"
+              className={`${press} text-destructive`}
+              onClick={() => askPhoto("withdrawn", t("photoWithdraw", lang))}
+            >
+              {t("photoWithdraw", lang)}
+            </Button>
+          </div>
+        )}
       </section>
 
       {confirm && (
@@ -236,7 +251,8 @@ export function GuardianChildCard({ child, lang }: { child: GuardianChild; lang:
               className={`${press} flex-1 sm:flex-none`}
               onClick={doConfirm}
             >
-              <Check className="size-4" strokeWidth={2} aria-hidden="true" /> {t("agree", lang)}
+              <Check className="size-4" strokeWidth={2} aria-hidden="true" />{" "}
+              {confirm.withdraw ? confirm.label : t("agree", lang)}
             </Button>
             <Button
               size="lg"

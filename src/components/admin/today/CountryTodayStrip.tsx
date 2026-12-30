@@ -1,137 +1,114 @@
 import { useQueries } from "@tanstack/react-query";
-import { Clock, Hourglass, Upload } from "lucide-react";
 
-import { StateChip } from "@/components/ui/state-chip";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useDemo } from "@/lib/demo-mode";
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { getTodayStrip } from "@/lib/admin-tools.functions";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-
-import { defineCopy, useCopy, useLocale } from "@/lib/locale";
-import { cn } from "@/lib/utils";
-
 import type { CountryAccess } from "@/lib/golden-record";
+import { jumpTo } from "@/lib/jump-to";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
-import { stripCounts, type Filters, type QueueItem } from "./queue";
+import { NO_FILTERS, stripCounts, type Filters } from "./queue";
+import { useToday } from "./useToday";
 
 const COPY = defineCopy("components/admin/today/CountryTodayStrip", {
   ar: {
-    label: "ملخّص يومك",
     awaiting: "تنتظر حسمك",
     overdue: "متأخرة",
+    open: "بنود مفتوحة",
     last: "آخر رفع",
     none: "لا شيء بعد",
-    sample: "بيانات نموذجية",
   },
   en: {
-    label: "Your day at a glance",
     awaiting: "Awaiting your decision",
     overdue: "Overdue",
+    open: "Open items",
     last: "Latest upload",
     none: "Nothing yet",
-    sample: "Sample data",
   },
 });
 
+const NOBODY: CountryAccess = { admin: false, countries: [] };
+
 /**
- * «تنتظر حسمك» و«متأخرة» عددان دقيقان من الخادم (`admin_today_strip`، دولةً دولة):
- * ما يملك المتّصل حسمه وحده، فمدخل البيانات والمطّلع يريان صفراً، لا عدد الطابور.
- * ثلاث بلاطاتٍ فوق «اليوم» لفريق الدولة: أعدادٌ من البنود نفسها التي حصرها
- * `country_can` (لا أسماء ولا رموز)، فلا تكشف دولةٌ شيئاً عن غيرها.
+ * أرقام رأس لوحة فريق الدولة. «تنتظر حسمك» و«متأخرة» عددان دقيقان من الخادم
+ * (`admin_today_strip`، دولةً دولة): ما يملك المتّصل حسمه وحده، فمدخل البيانات والمطّلع يريان
+ * صفراً، لا عدد الطابور. و«بنود مفتوحة» عدد «اليوم» نفسه. أعدادٌ من البنود التي حصرها
+ * `country_can` (لا أسماء ولا رموز)، فلا تكشف دولةٌ شيئاً عن غيرها. والضغط على رقمٍ يصفّي
+ * «اليوم» به وينقل إليها.
  */
-export function CountryTodayStrip({
-  items,
+export function useCountryFigures({
   access,
-  now,
   onFilter,
 }: {
-  items: readonly QueueItem[];
-  access: CountryAccess;
-  now: number;
+  /** null: الصلاحية لم تُعرف بعد، أو لم تدخل الجلسة وضع التجربة: لا يُطلب شيء. */
+  access: CountryAccess | null;
   onFilter: (patch: Partial<Filters>) => void;
-}) {
+}): BandFigure[] {
   const t = useCopy(COPY);
   const locale = useLocale();
-  const demo = useDemo();
+  const on = access !== null;
+  const who = access ?? NOBODY;
+  const today = useToday(who, on);
   // كلّ طابورٍ يصل مرتّباً من الأحدث، فأحدث ما في صفحاته الأولى هو أحدث رفعٍ فعلاً.
-  const { latest } = stripCounts(items, access, now);
+  const { latest, overdue } = stripCounts(today.items, who);
   const fetchStrip = useDataFn("admin.todayStrip", getTodayStrip);
   const dk = useDataKey([]);
   const strips = useQueries({
-    queries: access.countries.map((c) => ({
+    queries: who.countries.map((c) => ({
       queryKey: [...dk, "today-strip", c.code],
       queryFn: () => fetchStrip({ data: { country: c.code } }),
+      enabled: on,
     })),
   });
-  const known = strips.every((q) => q.data?.ok);
-  const sum = (k: "settle" | "overdue") =>
-    known ? String(strips.reduce((a, q) => a + Number(q.data?.ok ? q.data.data[k] : 0), 0)) : null;
-  const loading = strips.some((q) => q.isPending);
-  const lastText = latest
-    ? new Date(latest).toLocaleDateString(locale, { numberingSystem: "latn", dateStyle: "medium" })
-    : t.none;
-  const tiles: Array<{
-    label: string;
-    value: string | null;
-    Icon: typeof Clock;
-    tone: string;
-    f: Partial<Filters> | null;
-  }> = [
-    { label: t.awaiting, value: sum("settle"), Icon: Hourglass, tone: "text-primary", f: {} },
+  const unread = !on || today.pending || today.failed;
+  // المدير بلا فريق دولة: لا عدّاد دولةٍ يُجمع، فيُعدّ ما وصل من «اليوم» لا صفرٌ كاذب.
+  const byItems = who.admin && who.countries.length === 0;
+  const known = on && (byItems ? !unread : strips.every((q) => q.data?.ok));
+  const sum = (k: "settle" | "overdue") => {
+    if (!known) return null;
+    if (byItems)
+      return String(k === "overdue" ? overdue : today.items.filter((i) => i.can_settle).length);
+    return String(strips.reduce((a, q) => a + Number(q.data?.ok ? q.data.data[k] : 0), 0));
+  };
+  const loading = !on || (byItems ? today.pending : strips.some((q) => q.isPending));
+  const go = (patch: Partial<Filters>) => () => {
+    onFilter({ ...NO_FILTERS, ...patch });
+    jumpTo("today-title");
+  };
+  return [
+    {
+      label: t.awaiting,
+      value: sum("settle"),
+      waiting: loading,
+      dot: "bg-gold",
+      onClick: go({ settle: true }),
+    },
     {
       label: t.overdue,
       value: sum("overdue"),
-      Icon: Clock,
-      tone: "text-destructive",
-      f: { age: "overdue" },
+      waiting: loading,
+      // الأحمر الوحيد في الرأس: المتأخّر وحده
+      dot: "bg-destructive",
+      onClick: go({ age: "overdue" }),
     },
-    { label: t.last, value: lastText, Icon: Upload, tone: "text-foreground", f: null },
+    {
+      label: t.open,
+      value: unread ? null : String(today.total),
+      waiting: !today.failed,
+      onClick: go({}),
+    },
+    {
+      label: t.last,
+      value: unread
+        ? null
+        : latest
+          ? new Date(latest).toLocaleDateString(locale, {
+              numberingSystem: "latn",
+              day: "numeric",
+              month: "short",
+            })
+          : t.none,
+      waiting: !today.failed,
+    },
   ];
-  const cls =
-    "border-border bg-card flex h-full min-h-20 w-full flex-col gap-1 rounded-2xl border p-3 text-start";
-  return (
-    <div className="mb-6">
-      {/* one sample label for the whole row, never a chip on every tile */}
-      {demo && <StateChip tone="sample">{t.sample}</StateChip>}
-      <ul aria-label={t.label} className={cn("grid grid-cols-3 gap-2 sm:gap-3", demo && "mt-2")}>
-        {tiles.map(({ label, value, Icon, tone, f }) => {
-          const body = (
-            <>
-              <Icon className={cn("size-4", tone)} aria-hidden="true" />
-              {value === null ? (
-                loading ? (
-                  <Skeleton className="h-7 w-10" aria-hidden="true" />
-                ) : (
-                  <span className="text-muted-foreground text-lg leading-7 font-bold">—</span>
-                )
-              ) : (
-                <span className={cn("text-lg leading-7 font-bold tabular-nums", tone)}>
-                  <bdi>{value}</bdi>
-                </span>
-              )}
-              <span className="text-muted-foreground text-xs leading-5">{label}</span>
-            </>
-          );
-          return (
-            <li key={label}>
-              {f ? (
-                <button
-                  type="button"
-                  onClick={() => onFilter(f)}
-                  className={cn(
-                    cls,
-                    "hover:border-primary/50 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-                  )}
-                >
-                  {body}
-                </button>
-              ) : (
-                <div className={cls}>{body}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
 }
