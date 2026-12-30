@@ -19,6 +19,7 @@ import {
 } from "react";
 
 import type { AnyRecord, RecordKind } from "@/lib/admin-console.functions";
+import type { MatchSource } from "@/lib/child-match";
 import type { Locale } from "@/lib/locale";
 import type { SupportKind } from "@/lib/support-impact";
 
@@ -61,6 +62,8 @@ export interface TrialSlots {
   }>;
   /** الدليل في جلسة العرض */
   loadDirectory: () => Promise<{ default: ComponentType }>;
+  /** عيّنة «ثلاثة أسئلة ترشّح طفلاً» في جلسة العرض */
+  loadMatch: () => Promise<{ sourceFor: (locale: Locale) => MatchSource }>;
   /** صفوف الزائر في لوحة الإدارة التجريبية */
   loadAdminOverlay: () => Promise<{
     OVERLAY_EVENTS: readonly string[];
@@ -104,6 +107,7 @@ export const trialSlots: TrialSlots | null = loadEntry
       dismissProposal: (id) => void loadEntry().then((s) => s.dismissProposal(id)),
       loadSupportMap: () => loadEntry().then((s) => s.loadSupportMap()),
       loadDirectory: () => loadEntry().then((s) => s.loadDirectory()),
+      loadMatch: () => loadEntry().then((s) => s.loadMatch()),
       loadAdminOverlay: () => loadEntry().then((s) => s.loadAdminOverlay()),
       loadHall: () => loadEntry().then((s) => s.loadHall()),
     }

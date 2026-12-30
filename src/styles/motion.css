@@ -296,6 +296,16 @@ html::view-transition-new(root) {
     scale: 0.8;
     transition: none;
   }
+
+  /* «قصة الكفالة»: السكّة نفسها واقفةً. تُرسم من الأقدم صعوداً إلى الأحدث، بالمدد والتتابع
+     أعلاه نفسها؛ لا قيمة حركةٍ هنا، الأصل والاتجاه وحدهما. */
+  .step-chain.story-line .step-rail,
+  [dir="rtl"] .step-chain.story-line .step-rail {
+    transform-origin: center bottom;
+  }
+  .step-chain.story-line[data-inview="false"] .step-rail {
+    scale: 1 0;
+  }
 }
 
 /* ── درجة «واضحة»: لمعةٌ واحدة، وارتفاعٌ تحت المؤشّر ─────────────────────

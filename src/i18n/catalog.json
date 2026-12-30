@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9392,
+ "count": 9494,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -27644,6 +27644,70 @@
    "hash": "f9b1a010b3cc",
    "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
+  "components/home/CrossingStrip.from": {
+   "en": "Shore of loss",
+   "ar": "شطّ الفقد",
+   "kind": "text",
+   "hash": "9c1ddbcbec07",
+   "file": "src/components/home/CrossingStrip.tsx"
+  },
+  "components/home/CrossingStrip.label": {
+   "en": "The journey of a gift: from the shore of loss to the shore of thriving in three stops",
+   "ar": "رحلة العطاء: من شطّ الفقد إلى شطّ العمران في ثلاث محطّات",
+   "kind": "text",
+   "hash": "1b1700457aec",
+   "file": "src/components/home/CrossingStrip.tsx"
+  },
+  "components/home/CrossingStrip.steps.0": {
+   "en": "An approved file",
+   "ar": "ملفٌّ معتمد",
+   "kind": "text",
+   "hash": "b917af457dda",
+   "file": "src/components/home/CrossingStrip.tsx"
+  },
+  "components/home/CrossingStrip.steps.1": {
+   "en": "Monthly sponsorship",
+   "ar": "كفالةٌ شهرية",
+   "kind": "text",
+   "hash": "3098244215af",
+   "file": "src/components/home/CrossingStrip.tsx"
+  },
+  "components/home/CrossingStrip.steps.2": {
+   "en": "Delivery on record",
+   "ar": "تسليمٌ بمستند",
+   "kind": "text",
+   "hash": "65ef413989f6",
+   "file": "src/components/home/CrossingStrip.tsx"
+  },
+  "components/home/CrossingStrip.to": {
+   "en": "Shore of thriving",
+   "ar": "شطّ العمران",
+   "kind": "text",
+   "hash": "e72d1077b668",
+   "file": "src/components/home/CrossingStrip.tsx"
+  },
+  "components/home/SampleJourneyPreview.age.age_12_14": {
+   "en": "Aged 12 to 14",
+   "ar": "من 12 إلى 14 سنة",
+   "kind": "text",
+   "hash": "f8f5ea23f3c1",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.age.age_6_11": {
+   "en": "Aged 6 to 11",
+   "ar": "من 6 إلى 11 سنة",
+   "kind": "text",
+   "hash": "c1f6c72fdd98",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.child": {
+   "en": "A child in {0} waiting for a sponsor",
+   "ar": "طفلٌ في {0} ينتظر كافلاً",
+   "kind": "template",
+   "params": 1,
+   "hash": "aee06b11788a",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
   "components/home/SampleJourneyPreview.chip": {
    "en": "Sample for illustration",
    "ar": "عيّنة للتوضيح",
@@ -31386,6 +31450,443 @@
    "kind": "text",
    "hash": "f9bdd7dca355",
    "file": "src/components/map/WorldMap.tsx"
+  },
+  "components/match/ChildMatcher.ages.age_12_14": {
+   "en": "12–14",
+   "ar": "",
+   "kind": "text",
+   "hash": "9d87aa40f0d7",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.ages.age_15_17": {
+   "en": "15–17",
+   "ar": "",
+   "kind": "text",
+   "hash": "97da612aa14c",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.ages.age_18_plus": {
+   "en": "18+",
+   "ar": "",
+   "kind": "text",
+   "hash": "85c92a12887a",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.ages.age_6_11": {
+   "en": "6–11",
+   "ar": "",
+   "kind": "text",
+   "hash": "7d116e667f9e",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.ages.under_6": {
+   "en": "Under 6",
+   "ar": "",
+   "kind": "text",
+   "hash": "5c3f32759a20",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.ages.unknown": {
+   "en": "Unknown",
+   "ar": "",
+   "kind": "text",
+   "hash": "516843de659d",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.all": {
+   "en": "All matches in the directory",
+   "ar": "كلّ المطابقين في الدليل",
+   "kind": "text",
+   "hash": "d718ac1826b1",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.another": {
+   "en": "Suggest another child",
+   "ar": "رشّح لي طفلاً آخر",
+   "kind": "text",
+   "hash": "79f7ba429ab4",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.answers": {
+   "en": "Your answers",
+   "ar": "إجاباتك",
+   "kind": "text",
+   "hash": "1bf4c54ef2d5",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.anyAge": {
+   "en": "Any age",
+   "ar": "أيّ عمر",
+   "kind": "text",
+   "hash": "8110842a06c7",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.anyCountry": {
+   "en": "Any country",
+   "ar": "أيّ بلد",
+   "kind": "text",
+   "hash": "c63997444289",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.back": {
+   "en": "Previous question",
+   "ar": "السؤال السابق",
+   "kind": "text",
+   "hash": "c2fd7fdbe47b",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.cardNote": {
+   "en": "This is a card, not a file: a pseudonym, a country and an age group, no photo.",
+   "ar": "ما تراه بطاقةٌ لا ملفّ: اسمٌ مستعار وبلدٌ وفئةٌ عمرية، بلا صورة.",
+   "kind": "text",
+   "hash": "61a7a98ead37",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.change": {
+   "en": "Change my answers",
+   "ar": "غيّر إجاباتي",
+   "kind": "text",
+   "hash": "434d4adc7588",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.counter": {
+   "en": "Suggestion {0} of {1}",
+   "ar": "الترشيح {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "40979cdf3639",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.coverage": {
+   "en": "Coverage of {0}'s monthly need",
+   "ar": "تغطية الاحتياج الشهري لـ{0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "4beada0a11b8",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.directory": {
+   "en": "Open the whole directory",
+   "ar": "افتح الدليل كلّه",
+   "kind": "text",
+   "hash": "9865a05390fe",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.eyebrow": {
+   "en": "Three questions",
+   "ar": "ثلاثة أسئلة",
+   "kind": "text",
+   "hash": "dd10ea04545a",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.h1": {
+   "en": "We suggest a child who is waiting for a sponsor",
+   "ar": "نرشّح لك طفلاً ينتظر كافلاً",
+   "kind": "text",
+   "hash": "c5ae7cb448cc",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.lead": {
+   "en": "Answer three short questions and we show you one child's card from the directory. Your answers are not stored, and the whole directory stays open to you.",
+   "ar": "أجب عن ثلاثة أسئلةٍ قصيرة، فنعرض لك بطاقة طفلٍ واحد من الدليل. لا نحفظ إجاباتك، والدليل كلّه مفتوحٌ لك متى شئت.",
+   "kind": "text",
+   "hash": "a523a4e6ccdb",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.moreCountries": {
+   "en": "More countries ({0})",
+   "ar": "بلدانٌ أخرى ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "119ea43fcfe3",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.noneH": {
+   "en": "No file is open for sponsorship right now",
+   "ar": "لا ملفّ مفتوحاً للكفالة الآن",
+   "kind": "text",
+   "hash": "6b5e7460f315",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.noneP": {
+   "en": "The first files are published once a WAMY office or field partner documents them and the administration approves them. Until then, you can support a place now.",
+   "ar": "أول الملفات تُنشر بعد أن يوثّقها مكتبٌ للندوة أو شريكٌ ميداني لها وتعتمدها الإدارة. إلى ذلك الحين ادعم مكاناً بعينه الآن.",
+   "kind": "text",
+   "hash": "c5dc25e8b610",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.noneSupport": {
+   "en": "Support a place",
+   "ar": "ادعم مكاناً",
+   "kind": "text",
+   "hash": "b846ea177542",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.noneTry": {
+   "en": "Try the full journey",
+   "ar": "جرّب الرحلة كاملة",
+   "kind": "text",
+   "hash": "57e47d3a9e23",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.q1": {
+   "en": "Where would you like your gift to land?",
+   "ar": "في أيّ بلدٍ تحبّ أن يكون أثرك؟",
+   "kind": "text",
+   "hash": "2acff8e5c7c2",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.q1Empty": {
+   "en": "The country list did not arrive. You can continue with any country.",
+   "ar": "لم تصل قائمة البلدان. يمكنك المتابعة بأيّ بلد.",
+   "kind": "text",
+   "hash": "95e6ef533197",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.q1Hint": {
+   "en": "Countries that have published files right now.",
+   "ar": "البلدان التي فيها ملفّاتٌ منشورة الآن.",
+   "kind": "text",
+   "hash": "d1207112476d",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.q2": {
+   "en": "What age would you like to sponsor?",
+   "ar": "أيّ عمرٍ تحبّ أن تكفل؟",
+   "kind": "text",
+   "hash": "1fd2db2ef0c8",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.q2Hint": {
+   "en": "The directory shows an age group, not an exact age, to protect the child.",
+   "ar": "الدليل يعرض فئةً عمرية لا عمراً بالسنة، حمايةً للطفل.",
+   "kind": "text",
+   "hash": "5a7ea21ce004",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.q3": {
+   "en": "How would you like to give?",
+   "ar": "كيف تحبّ أن تدعم؟",
+   "kind": "text",
+   "hash": "056e3b10a1fa",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.q3Hint": {
+   "en": "The three doors are equal, and you can change your choice on the child's page.",
+   "ar": "الأبواب الثلاثة متساوية، وتستطيع تغيير اختيارك في صفحة الطفل.",
+   "kind": "text",
+   "hash": "f7e713d774f1",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.rail": {
+   "en": "Where you are in the questions",
+   "ar": "أين أنت من الأسئلة",
+   "kind": "text",
+   "hash": "6f4a1541ba3a",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.remaining": {
+   "en": "still needed monthly",
+   "ar": "متبقٍّ شهرياً",
+   "kind": "text",
+   "hash": "29c80b4e45c7",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.restart": {
+   "en": "Start over",
+   "ar": "ابدأ من جديد",
+   "kind": "text",
+   "hash": "5eb8c718763e",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.resultH": {
+   "en": "This is who we suggest",
+   "ar": "هذا من نرشّحه لك",
+   "kind": "text",
+   "hash": "8dc6d3c0555d",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.sample": {
+   "en": "Sample",
+   "ar": "عيّنة",
+   "kind": "text",
+   "hash": "77c1ab3d3612",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.sampleNote": {
+   "en": "A child from the trial sample, under a pseudonym. Nothing is charged.",
+   "ar": "طفلٌ من عيّنة التجربة باسمٍ مستعار، لا يُخصم شيء.",
+   "kind": "text",
+   "hash": "029930be44d2",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.searching": {
+   "en": "Searching the directory…",
+   "ar": "نبحث في الدليل…",
+   "kind": "text",
+   "hash": "4852846f7249",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.sponsor": {
+   "en": "Sponsor {0}",
+   "ar": "اكفل {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "cb9ef4bca4b1",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.stepOf": {
+   "en": "Question {0} of 3",
+   "ar": "السؤال {0} من 3",
+   "kind": "template",
+   "params": 1,
+   "hash": "708b43f68c6f",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.steps.0": {
+   "en": "Country",
+   "ar": "البلد",
+   "kind": "text",
+   "hash": "ed9ac8a2fff8",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.steps.1": {
+   "en": "Age",
+   "ar": "العمر",
+   "kind": "text",
+   "hash": "6e01f05b7521",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.steps.2": {
+   "en": "Kind of support",
+   "ar": "نوع الدعم",
+   "kind": "text",
+   "hash": "dfff08619ed0",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.support": {
+   "en": "Support {0}: {1}",
+   "ar": "ادعم {0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "a154e9a48a34",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.waiting.one": {
+   "en": "Waiting {0} day",
+   "ar": "ينتظر منذ يوم",
+   "kind": "plural",
+   "hash": "a043d554554d",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.waiting.other": {
+   "en": "Waiting {0} days",
+   "ar": "ينتظر منذ {0} يوم",
+   "kind": "plural",
+   "hash": "63abd96bd7db",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.waiting.zero": {
+   "en": "Added today",
+   "ar": "أُضيف اليوم",
+   "kind": "plural",
+   "hash": "6bc365fc66e6",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.why": {
+   "en": "The longest waiting among the files that matched your answers.",
+   "ar": "الأطول انتظاراً بين الملفّات التي طابقت إجاباتك.",
+   "kind": "text",
+   "hash": "f616bb88bb84",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.widened.age": {
+   "en": "No open file of this age in {0} right now, so this is the longest waiting in the same country.",
+   "ar": "لا ملفّ مفتوحاً بهذا العمر في {0} الآن، فهذا الأطول انتظاراً في البلد نفسه.",
+   "kind": "template",
+   "params": 1,
+   "hash": "34ae212d6825",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.widened.ageAny": {
+   "en": "No open file of this age right now, so this is the longest waiting in the directory.",
+   "ar": "لا ملفّ مفتوحاً بهذا العمر الآن، فهذا الأطول انتظاراً في الدليل.",
+   "kind": "template",
+   "params": 0,
+   "hash": "8fe9d975d47b",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.widened.both": {
+   "en": "No open file matches your answers right now, so this is the longest waiting in the whole directory.",
+   "ar": "لا ملفّ مفتوحاً يطابق إجاباتك الآن، فهذا الأطول انتظاراً في الدليل كلّه.",
+   "kind": "template",
+   "params": 0,
+   "hash": "63bc8504c6a6",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.widened.country": {
+   "en": "No open file in {0} right now, so this is the longest waiting from another country.",
+   "ar": "لا ملفّ مفتوحاً في {0} الآن، فهذا الأطول انتظاراً من بلدٍ آخر.",
+   "kind": "template",
+   "params": 1,
+   "hash": "3390c66d121a",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/ChildMatcher.years": {
+   "en": "years",
+   "ar": "سنة",
+   "kind": "text",
+   "hash": "8bfa62105318",
+   "file": "src/components/match/ChildMatcher.tsx"
+  },
+  "components/match/MatchInvite.cta": {
+   "en": "Start the questions",
+   "ar": "ابدأ الأسئلة",
+   "kind": "text",
+   "hash": "3ac528db4bac",
+   "file": "src/components/match/MatchInvite.tsx"
+  },
+  "components/match/MatchInvite.eyebrow": {
+   "en": "Not sure where to start?",
+   "ar": "لا تعرف من أين تبدأ؟",
+   "kind": "text",
+   "hash": "84aba8f9f5e3",
+   "file": "src/components/match/MatchInvite.tsx"
+  },
+  "components/match/MatchInvite.steps.0": {
+   "en": "Country",
+   "ar": "البلد",
+   "kind": "text",
+   "hash": "ed9ac8a2fff8",
+   "file": "src/components/match/MatchInvite.tsx"
+  },
+  "components/match/MatchInvite.steps.1": {
+   "en": "Age",
+   "ar": "العمر",
+   "kind": "text",
+   "hash": "6e01f05b7521",
+   "file": "src/components/match/MatchInvite.tsx"
+  },
+  "components/match/MatchInvite.steps.2": {
+   "en": "Kind of support",
+   "ar": "نوع الدعم",
+   "kind": "text",
+   "hash": "dfff08619ed0",
+   "file": "src/components/match/MatchInvite.tsx"
+  },
+  "components/match/MatchInvite.text": {
+   "en": "Choose a country, an age and a kind of support, and we show you one child's card who is waiting for a sponsor. The whole directory stays open.",
+   "ar": "اختر البلد والعمر ونوع الدعم، فنعرض لك بطاقة طفلٍ واحد ينتظر كافلاً. والدليل كلّه يبقى مفتوحاً.",
+   "kind": "text",
+   "hash": "7ebcedac2a7c",
+   "file": "src/components/match/MatchInvite.tsx"
+  },
+  "components/match/MatchInvite.title": {
+   "en": "Three questions, and we suggest a child",
+   "ar": "ثلاثة أسئلة، ونرشّح لك طفلاً",
+   "kind": "text",
+   "hash": "d2a2ef6a2419",
+   "file": "src/components/match/MatchInvite.tsx"
   },
   "components/matching/SuggestionsPanel.allRegions": {
    "en": "All regions",
@@ -37187,6 +37688,21 @@
    "hash": "eb770fc37e49",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
+  "components/sponsorship/SponsorshipJourney.foldClose": {
+   "en": "Hide receipts and details",
+   "ar": "إخفاء الإيصالات والتفاصيل",
+   "kind": "text",
+   "hash": "bfc01def3c77",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
+  "components/sponsorship/SponsorshipJourney.foldOpen": {
+   "en": "Receipts and details ({0})",
+   "ar": "الإيصالات والتفاصيل ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "a191abd0ebb1",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
   "components/sponsorship/SponsorshipJourney.handed": {
    "en": "{0} handed to the family",
    "ar": "سُلّم للأسرة {0}",
@@ -37704,6 +38220,179 @@
    "kind": "text",
    "hash": "7ba53788b69f",
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.anniversary.one": {
+   "en": "{0} year with {1}",
+   "ar": "عامٌ مع {1}",
+   "kind": "plural",
+   "hash": "c671e8b4acc2",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.anniversary.other": {
+   "en": "{0} years with {1}",
+   "ar": "{0} عاماً مع {1}",
+   "kind": "plural",
+   "hash": "48d66fb23d2e",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.delivered": {
+   "en": "{0} arrived with a delivery document",
+   "ar": "وصلت كفالة {0} بمستند تسليم",
+   "kind": "template",
+   "params": 1,
+   "hash": "6af072de5645",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.deliveredDoc": {
+   "en": "The delivery document is kept by the administration.",
+   "ar": "مستند التسليم محفوظٌ لدى الإدارة.",
+   "kind": "text",
+   "hash": "bff9ca5bd8e8",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.deliveredFirst": {
+   "en": "The first month to reach the child with a document",
+   "ar": "أوّل شهرٍ وصل الطفل بمستند",
+   "kind": "text",
+   "hash": "2698fefbbd6c",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.empty": {
+   "en": "The story begins with the first payment.",
+   "ar": "تبدأ القصة مع أوّل دفعة.",
+   "kind": "text",
+   "hash": "8068f744fa4e",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.handed": {
+   "en": "{0} handed to the family",
+   "ar": "سُلّم للأسرة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b7878bfc175e",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.latestOnly": {
+   "en": "Show newest only",
+   "ar": "عرض الأحدث فقط",
+   "kind": "text",
+   "hash": "ef63ee2f68aa",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.lead": {
+   "en": "From the first day to the latest record: every event on its date, newest first.",
+   "ar": "من أوّل يومٍ إلى آخر ما قُيِّد: كلّ حدثٍ بتاريخه، الأحدث أولاً.",
+   "kind": "text",
+   "hash": "bc0520225e05",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.leadUntold": {
+   "en": "From the first day to the latest payment: every event on its date, newest first. Transfer news is not shown here yet.",
+   "ar": "من أوّل يومٍ إلى آخر دفعة: كلّ حدثٍ بتاريخه، الأحدث أولاً. لا نعرض خبر التحويل هنا بعد.",
+   "kind": "text",
+   "hash": "08a2eb479951",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.paid": {
+   "en": "{0} was paid",
+   "ar": "دُفعت كفالة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "fdf882c027ff",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.refunded": {
+   "en": "{0} of {1} was returned to you",
+   "ar": "رُدّ إليك {0} من كفالة {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "83d2c79000ea",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.report": {
+   "en": "Approved report for {0}",
+   "ar": "تقرير {0} المعتمد",
+   "kind": "template",
+   "params": 1,
+   "hash": "6f09f437be4a",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.sent": {
+   "en": "{0} was sent to the field organization",
+   "ar": "حُوِّلت كفالة {0} للجهة الميدانية",
+   "kind": "template",
+   "params": 1,
+   "hash": "6d00945d7872",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.showAll": {
+   "en": "Show the whole story ({0})",
+   "ar": "عرض القصة كاملة ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "b22a48aebe0a",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.started": {
+   "en": "Your sponsorship of {0} began",
+   "ar": "بدأت كفالتك لـ{0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "580924397d7c",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.stepArrived": {
+   "en": "Arrived on {0}",
+   "ar": "وصلت في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "9cc035b7fc83",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.stepPaid": {
+   "en": "Paid on {0}",
+   "ar": "دُفعت في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "10e93db40328",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.stepSent": {
+   "en": "Sent on {0}",
+   "ar": "حُوِّلت في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "25c56568cadc",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.title": {
+   "en": "The sponsorship story",
+   "ar": "قصة الكفالة",
+   "kind": "text",
+   "hash": "6bd90efc80e0",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.toMonth": {
+   "en": "Month details",
+   "ar": "تفاصيل الشهر",
+   "kind": "text",
+   "hash": "604630c4dab9",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.toMonthFull": {
+   "en": "{0}: details and receipt",
+   "ar": "تفاصيل {0} وإيصاله",
+   "kind": "template",
+   "params": 1,
+   "hash": "0b085a8688c7",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
+  },
+  "components/sponsorship/SponsorshipStory.toUpdates": {
+   "en": "Approved updates",
+   "ar": "التحديثات المعتمدة",
+   "kind": "text",
+   "hash": "a0ddcd713d41",
+   "file": "src/components/sponsorship/SponsorshipStory.tsx"
   },
   "components/sponsorship/TransferInstructions.amount": {
    "en": "Amount",
@@ -54683,6 +55372,34 @@
    "hash": "21dde7a00ddc",
    "file": "src/routes/hall.lazy.tsx"
   },
+  "routes/hall.lazy.gateSteps.0": {
+   "en": "Pick a country on the globe",
+   "ar": "اختر دولةً من الكرة",
+   "kind": "text",
+   "hash": "6936be1556a2",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.gateSteps.1": {
+   "en": "Choose a kind of support",
+   "ar": "اختر نوع العطاء",
+   "kind": "text",
+   "hash": "7698eed55439",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.gateSteps.2": {
+   "en": "See your impact",
+   "ar": "شاهد أثرك",
+   "kind": "text",
+   "hash": "fb3772575ce9",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.gateStepsLabel": {
+   "en": "The journey in three steps",
+   "ar": "الرحلة في ثلاث خطوات",
+   "kind": "text",
+   "hash": "b1efde6fae72",
+   "file": "src/routes/hall.lazy.tsx"
+  },
   "routes/hall.lazy.home": {
    "en": "Home page",
    "ar": "الصفحة الرئيسية",
@@ -54695,6 +55412,13 @@
    "ar": "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى أثره على البلد والطفل. الدفع هنا محاكاة لا يُخصم بها شيء.",
    "kind": "text",
    "hash": "9ab557d3ae26",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.lede": {
+   "en": "Pick a country from the WAMY network and watch what your support does, all the way to the child.",
+   "ar": "اختر دولةً من شبكة الندوة، وشاهد أثر عطائك يتحرّك أمامك حتى الطفل.",
+   "kind": "text",
+   "hash": "d7e68629be31",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.legend": {
@@ -55726,10 +56450,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.lead": {
-   "en": "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with a receipt for everything you pay.",
-   "ar": "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُصرف على احتياج الطفل المعلَن، وإيصالٌ بكلّ ما دفعته.",
+   "en": "Choose a child from the directory and sponsor them monthly: your gift is spent on the child's stated needs, and you get a receipt for everything you pay.",
+   "ar": "اختر طفلاً من الدليل واكفله شهرياً: عطاؤك يُصرف على احتياج الطفل المعلَن، ولك إيصالٌ بكلّ ما دفعته.",
    "kind": "text",
-   "hash": "b5f90533dd91",
+   "hash": "d2570f686804",
    "file": "src/routes/index.tsx"
   },
   "routes/index.logo": {
@@ -55865,6 +56589,13 @@
    "ar": "، فتُنتج السمة أفعالاً، ثم يُقاس التحوّل. والخدمات أدناه مدخلاتٌ في هذا النظام لا غاياتٍ بذاتها.",
    "kind": "text",
    "hash": "61c28bdcac24",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.proofCaption": {
+   "en": "The WAMY network the platform works through",
+   "ar": "شبكة الندوة التي تعمل المنصّة من خلالها",
+   "kind": "text",
+   "hash": "86c85057862c",
    "file": "src/routes/index.tsx"
   },
   "routes/index.proofField": {
@@ -56071,6 +56802,13 @@
    "ar": "المجموعات",
    "kind": "text",
    "hash": "92210342810b",
+   "file": "src/routes/_authenticated/office.$officeId.tsx"
+  },
+  "routes/office.head.title": {
+   "en": "Office dashboard",
+   "ar": "لوحة المكتب",
+   "kind": "text",
+   "hash": "5b5c164d3b92",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
   "routes/office.jPledges": {
@@ -56295,13 +57033,6 @@
    "ar": "رفع للمراجعة",
    "kind": "text",
    "hash": "997d637e4189",
-   "file": "src/routes/_authenticated/office.$officeId.tsx"
-  },
-  "routes/office.title": {
-   "en": "Office dashboard",
-   "ar": "لوحة المكتب",
-   "kind": "text",
-   "hash": "5b5c164d3b92",
    "file": "src/routes/_authenticated/office.$officeId.tsx"
   },
   "routes/office.uploadFailed": {
@@ -56975,6 +57706,13 @@
    "ar": "ذكر",
    "kind": "text",
    "hash": "0c646a3bb4c3",
+   "file": "src/routes/orphans.index.tsx"
+  },
+  "routes/orphans.index.matchLink": {
+   "en": "Not sure whom to choose? Answer three questions and we suggest a child",
+   "ar": "لا تعرف من تختار؟ أجب عن ثلاثة أسئلة ونرشّح لك طفلاً",
+   "kind": "text",
+   "hash": "fb966a6d284c",
    "file": "src/routes/orphans.index.tsx"
   },
   "routes/orphans.index.more": {

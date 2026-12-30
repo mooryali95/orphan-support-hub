@@ -42,6 +42,7 @@ import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as OrphansIndexRouteImport } from './routes/orphans.index'
 import { Route as OrphansOrphanIdRouteImport } from './routes/orphans.$orphanId'
+import { Route as OrphansMatchRouteImport } from './routes/orphans.match'
 import { Route as SupportThanksRouteImport } from './routes/support_.thanks'
 import { Route as TryIndexRouteImport } from './routes/try.index'
 import { Route as TryChildIdRouteImport } from './routes/try.$childId'
@@ -280,6 +281,11 @@ const OrphansOrphanIdRoute = OrphansOrphanIdRouteImport.update({
   path: '/orphans/$orphanId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrphansMatchRoute = OrphansMatchRouteImport.update({
+  id: '/orphans/match',
+  path: '/orphans/match',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/orphans.match.lazy').then((d) => d.Route))
 const SupportThanksRoute = SupportThanksRouteImport.update({
   id: '/support_/thanks',
   path: '/support/thanks',
@@ -703,6 +709,7 @@ export interface FileRoutesByFullPath {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/orphans/$orphanId': typeof OrphansOrphanIdRoute
+  '/orphans/match': typeof OrphansMatchRoute
   '/support/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
@@ -808,6 +815,7 @@ export interface FileRoutesByTo {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/orphans/$orphanId': typeof OrphansOrphanIdRoute
+  '/orphans/match': typeof OrphansMatchRoute
   '/support/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
@@ -916,6 +924,7 @@ export interface FileRoutesById {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/orphans/$orphanId': typeof OrphansOrphanIdRoute
+  '/orphans/match': typeof OrphansMatchRoute
   '/support_/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
@@ -1024,6 +1033,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/orphans/$orphanId'
+    | '/orphans/match'
     | '/support/thanks'
     | '/try/$childId'
     | '/try/account'
@@ -1129,6 +1139,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/orphans/$orphanId'
+    | '/orphans/match'
     | '/support/thanks'
     | '/try/$childId'
     | '/try/account'
@@ -1236,6 +1247,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/orphans/$orphanId'
+    | '/orphans/match'
     | '/support_/thanks'
     | '/try/$childId'
     | '/try/account'
@@ -1335,6 +1347,7 @@ export interface RootRouteChildren {
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
   OrphansOrphanIdRoute: typeof OrphansOrphanIdRoute
+  OrphansMatchRoute: typeof OrphansMatchRoute
   SupportThanksRoute: typeof SupportThanksRoute
   VisionCycleRoute: typeof VisionCycleRoute
   VisionDecisionRoute: typeof VisionDecisionRoute
@@ -1597,6 +1610,13 @@ declare module '@tanstack/react-router' {
       path: '/orphans/$orphanId'
       fullPath: '/orphans/$orphanId'
       preLoaderRoute: typeof OrphansOrphanIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orphans/match': {
+      id: '/orphans/match'
+      path: '/orphans/match'
+      fullPath: '/orphans/match'
+      preLoaderRoute: typeof OrphansMatchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support_/thanks': {
@@ -2272,6 +2292,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
   OrphansOrphanIdRoute: OrphansOrphanIdRoute,
+  OrphansMatchRoute: OrphansMatchRoute,
   SupportThanksRoute: SupportThanksRoute,
   VisionCycleRoute: VisionCycleRoute,
   VisionDecisionRoute: VisionDecisionRoute,

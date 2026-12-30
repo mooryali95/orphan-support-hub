@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FollowedStrip } from "@/components/support/Follow";
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Inbox, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import { Inbox, Search, ShieldCheck, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useDemo } from "@/lib/demo-mode";
@@ -136,6 +136,7 @@ const COPY = defineCopy("routes/orphans.index", {
     cardH: "ما يُعرض هنا بطاقةٌ لا ملفّ:",
     cardP:
       "اسمٌ مستعار، وبلدٌ ومنطقة، وفئةٌ عمرية، وحال التمويل. أمّا قصّة الطفل وصورته ومدينته فخلف إذنٍ من الإدارة يُطلَب من صفحته، لأنّ ملفّ طفلٍ ليس صفحةً تُتصفَّح.",
+    matchLink: "لا تعرف من تختار؟ أجب عن ثلاثة أسئلة ونرشّح لك طفلاً",
     search: "ابحث بالاسم المستعار أو رقم الملفّ",
     searchLabel: "بحث",
     allCountries: "كل البلدان",
@@ -208,6 +209,7 @@ const COPY = defineCopy("routes/orphans.index", {
     cardH: "What you see here is a card, not a file:",
     cardP:
       "a pseudonym, country and region, age group and funding status. The child's story, photo and city sit behind permission from the administration, requested from their page; because a child's file isn't a page to browse.",
+    matchLink: "Not sure whom to choose? Answer three questions and we suggest a child",
     search: "Search by pseudonym or file number",
     searchLabel: "Search",
     allCountries: "All countries",
@@ -486,6 +488,18 @@ function RealOrphansPage() {
               <strong className="text-foreground">{t.cardH}</strong> {t.cardP}
             </span>
           </p>
+        )}
+
+        {/* من لا يريد التصفّح: ثلاثة أسئلة ترشّح طفلاً واحداً من هذا الدليل نفسه */}
+        {!prelaunch && (
+          <Link
+            to="/orphans/match"
+            data-directory-match
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"
+          >
+            <Sparkles className="size-4" aria-hidden="true" />
+            {t.matchLink}
+          </Link>
         )}
 
         {/* before launch there is nothing to filter: the launch state and its next steps lead */}
