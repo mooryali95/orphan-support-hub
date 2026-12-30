@@ -6,7 +6,15 @@
  * والمشرف يزور، وصاحب القرار يرى الشبكة.
  */
 export type TryRole =
-  "supporter" | "org" | "admin" | "office" | "supervisor" | "guardian" | "decider";
+  | "supporter"
+  | "org"
+  | "admin"
+  | "office"
+  | "supervisor"
+  | "guardian"
+  | "decider"
+  | "protection"
+  | "accountant";
 
 export const ROLE_PATH = {
   supporter: "/try/support",
@@ -16,6 +24,8 @@ export const ROLE_PATH = {
   supervisor: "/try/supervisor",
   guardian: "/try/guardian",
   decider: "/try/decider",
+  protection: "/try/protection",
+  accountant: "/try/accountant",
 } as const satisfies Record<TryRole, string>;
 
 /** الدور الذي تخصّه الصفحة، أو `null` لصفحات رحلة الكافل (الاختيار والدعم والأثر) */
@@ -27,12 +37,14 @@ export function roleOf(path: string): Exclude<TryRole, "supporter"> | null {
   if (p === "/try/supervisor") return "supervisor";
   if (p === "/try/guardian") return "guardian";
   if (p === "/try/decider") return "decider";
+  if (p === "/try/protection") return "protection";
+  if (p === "/try/accountant") return "accountant";
   return null;
 }
 
 /** شاشات الفريق والإدارة في التجربة: لا تحمل سكّة خطوات الكافل. */
 const STAFF =
-  /^\/try\/(cycle|admin|office|supervisor|guardian|decider|country|workspaces|org|translate)(\/|$)/;
+  /^\/try\/(cycle|admin|office|supervisor|guardian|decider|protection|accountant|country|workspaces|org|translate)(\/|$)/;
 
 /** سكّة خطوات الكافل لصفحات رحلة الداعم وحدها، لا لشاشات الموظّفين. */
 export function isSupporterPath(path: string): boolean {

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9374,
+ "count": 9494,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -41541,6 +41541,13 @@
    "hash": "eaf716d4833e",
    "file": "src/components/try/TryRoleChip.tsx"
   },
+  "components/try/TryRoleChip.role.accountant": {
+   "en": "Accountant",
+   "ar": "المحاسب",
+   "kind": "text",
+   "hash": "c4b18ec6113b",
+   "file": "src/components/try/TryRoleChip.tsx"
+  },
   "components/try/TryRoleChip.role.admin": {
    "en": "Administration",
    "ar": "الإدارة",
@@ -41574,6 +41581,13 @@
    "ar": "الجهة الميدانية",
    "kind": "text",
    "hash": "626fb702d798",
+   "file": "src/components/try/TryRoleChip.tsx"
+  },
+  "components/try/TryRoleChip.role.protection": {
+   "en": "Safeguarding officer",
+   "ar": "مسؤول الحماية",
+   "kind": "text",
+   "hash": "b5d79aaa73ce",
    "file": "src/components/try/TryRoleChip.tsx"
   },
   "components/try/TryRoleChip.role.supervisor": {
@@ -41651,6 +41665,20 @@
    "ar": "ادخل",
    "kind": "text",
    "hash": "ffccbd918f48",
+   "file": "src/components/try/TryRoles.tsx"
+  },
+  "components/try/TryRoles.roles.accountant.0": {
+   "en": "Accountant",
+   "ar": "المحاسب",
+   "kind": "text",
+   "hash": "c4b18ec6113b",
+   "file": "src/components/try/TryRoles.tsx"
+  },
+  "components/try/TryRoles.roles.accountant.1": {
+   "en": "A new role in preparation: matches payments and prepares transfers, and never sees a child's name.",
+   "ar": "دورٌ جديد قيد الإعداد: يطابق المدفوعات ويجهّز التحويل، ولا يرى اسم طفل.",
+   "kind": "text",
+   "hash": "ff78632dc4b2",
    "file": "src/components/try/TryRoles.tsx"
   },
   "components/try/TryRoles.roles.admin.0": {
@@ -41735,6 +41763,20 @@
    "ar": "تُدخل ملفّ طفلٍ ومستنداته، ثم تراه ينتقل حتى أوّل تقرير.",
    "kind": "text",
    "hash": "6eac3ee93423",
+   "file": "src/components/try/TryRoles.tsx"
+  },
+  "components/try/TryRoles.roles.protection.0": {
+   "en": "Safeguarding officer",
+   "ar": "مسؤول الحماية",
+   "kind": "text",
+   "hash": "b5d79aaa73ce",
+   "file": "src/components/try/TryRoles.tsx"
+  },
+  "components/try/TryRoles.roles.protection.1": {
+   "en": "A new role in preparation: reads and follows up safeguarding reports, and never sees money.",
+   "ar": "دورٌ جديد قيد الإعداد: يقرأ بلاغات حماية الطفل ويتابعها، ولا يرى المال.",
+   "kind": "text",
+   "hash": "b8673265ab0f",
    "file": "src/components/try/TryRoles.tsx"
   },
   "components/try/TryRoles.roles.supervisor.0": {
@@ -60427,6 +60469,398 @@
    "hash": "5230402e25be",
    "file": "src/routes/try.account.tsx"
   },
+  "routes/try.accountant.arrived": {
+   "en": "Reached the bank",
+   "ar": "وصل البنك",
+   "kind": "text",
+   "hash": "9b3661af8e87",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.bankRef": {
+   "en": "Bank transfer reference",
+   "ar": "مرجع التحويل البنكي",
+   "kind": "text",
+   "hash": "fed41d213dfe",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.batches": {
+   "en": "Transfers to organizations",
+   "ar": "التحويل إلى الجهات",
+   "kind": "text",
+   "hash": "4a65ed7e467d",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.batchesLead": {
+   "en": "Prepare the batch, then another person, an admin, approves it before money leaves.",
+   "ar": "جهّز الدفعة، ثم يعتمدها مديرٌ غيرك قبل أن يخرج المال.",
+   "kind": "text",
+   "hash": "8a529a2fe540",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.currency": {
+   "en": "Currency",
+   "ar": "العملة",
+   "kind": "text",
+   "hash": "da372b886205",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.doGap": {
+   "en": "Record the gap",
+   "ar": "سجّل الفرق",
+   "kind": "text",
+   "hash": "0c30a6509a70",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.doMatch": {
+   "en": "Match",
+   "ar": "طابِق",
+   "kind": "text",
+   "hash": "93955f089117",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.download": {
+   "en": "Download the payments file",
+   "ar": "نزّل ملفّ المدفوعات",
+   "kind": "text",
+   "hash": "564f7ae353d5",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.fAdmin": {
+   "en": "Awaiting an admin",
+   "ar": "تنتظر اعتماد مدير",
+   "kind": "text",
+   "hash": "0613233bf6e7",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.fMatch": {
+   "en": "Payments to match",
+   "ar": "مدفوعات تنتظر المطابقة",
+   "kind": "text",
+   "hash": "83f86aa12d1d",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.fPrepare": {
+   "en": "Transfers to prepare",
+   "ar": "تحويلات تنتظر التجهيز",
+   "kind": "text",
+   "hash": "35f564e0b7d9",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.fRefund": {
+   "en": "Refunds to record",
+   "ar": "استردادات تنتظر التسجيل",
+   "kind": "text",
+   "hash": "e75c7db496c3",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.fee": {
+   "en": "Provider fee",
+   "ar": "رسم المزوّد",
+   "kind": "text",
+   "hash": "6ea807fef26b",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.file": {
+   "en": "File {0}",
+   "ar": "ملفّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "46b57c70d127",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.fileName": {
+   "en": "payments-sample.csv",
+   "ar": "payments-sample.csv",
+   "kind": "text",
+   "hash": "8710d5f17891",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.gap": {
+   "en": "{0} short",
+   "ar": "ينقص {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "525e2b2d09ea",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.gapSaved": {
+   "en": "Gap recorded for administration",
+   "ar": "فرقٌ مسجَّل للإدارة",
+   "kind": "text",
+   "hash": "df58a937def1",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.head.0": {
+   "en": "Reference",
+   "ar": "المرجع",
+   "kind": "text",
+   "hash": "480de2f7de63",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.head.1": {
+   "en": "File",
+   "ar": "رقم الملفّ",
+   "kind": "text",
+   "hash": "e6b23c7bbca2",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.head.2": {
+   "en": "Month",
+   "ar": "الشهر",
+   "kind": "text",
+   "hash": "19993f359a79",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.head.3": {
+   "en": "Currency",
+   "ar": "العملة",
+   "kind": "text",
+   "hash": "da372b886205",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.head.4": {
+   "en": "Paid",
+   "ar": "المدفوع",
+   "kind": "text",
+   "hash": "a22cf2fa7c23",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.head.5": {
+   "en": "Fee",
+   "ar": "الرسم",
+   "kind": "text",
+   "hash": "fe9d3c204f5f",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.head.6": {
+   "en": "Arrived",
+   "ar": "وصل",
+   "kind": "text",
+   "hash": "9b759dcc5842",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.head.7": {
+   "en": "Gap",
+   "ar": "الفرق",
+   "kind": "text",
+   "hash": "77ea3fd8e7a7",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.held": {
+   "en": "On hold",
+   "ar": "موقوف",
+   "kind": "text",
+   "hash": "c5bcd1aa3017",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.heldNote": {
+   "en": "What is on hold is left out of the total. Ask administration about it.",
+   "ar": "الموقوف لا يدخل في المجموع. للسؤال عنه ارجع إلى الإدارة.",
+   "kind": "text",
+   "hash": "259e83c82e94",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.lead": {
+   "en": "Matches payments with what reached the bank, prepares transfers, records refunds and downloads reports. An admin always approves, and a child is a file number here, never a name.",
+   "ar": "يطابق المدفوعات بما وصل البنك، ويجهّز التحويل، ويسجّل الاسترداد، وينزّل التقارير. والاعتماد لمديرٍ دائماً، والطفل عنده رقم ملفّ لا اسم.",
+   "kind": "text",
+   "hash": "d232bcbac369",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.lines.one": {
+   "en": "{0} file",
+   "ar": "ملفّ واحد",
+   "kind": "plural",
+   "hash": "60132cb492e0",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.lines.other": {
+   "en": "{0} files",
+   "ar": "{0} ملفّ",
+   "kind": "plural",
+   "hash": "b4e88a39c455",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.match": {
+   "en": "Match payments",
+   "ar": "مطابقة المدفوعات",
+   "kind": "text",
+   "hash": "de2a9e660fff",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.matchDone": {
+   "en": "Every payment is settled.",
+   "ar": "طابقت كلّ المدفوعات.",
+   "kind": "text",
+   "hash": "0ba871c041d1",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.matchLead": {
+   "en": "What to expect is the amount paid less the payment provider's fee. Match what agrees, and record a gap where there is one.",
+   "ar": "المتوقّع هو المدفوع ناقصاً رسم مزوّد الدفع. طابِق ما تساوى، وسجّل الفرق إن وُجد.",
+   "kind": "text",
+   "hash": "2cd756c3553d",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.matched": {
+   "en": "Matched",
+   "ar": "مطابقة",
+   "kind": "text",
+   "hash": "7701bc5d1f4e",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.named": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.paid": {
+   "en": "Paid",
+   "ar": "المدفوع",
+   "kind": "text",
+   "hash": "a22cf2fa7c23",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.prepare": {
+   "en": "Prepare batch",
+   "ar": "جهّز الدفعة",
+   "kind": "text",
+   "hash": "d7e9868c8155",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.real": {
+   "en": "this role is being prepared as an account separate from administration. Today these screens live inside the admin console only",
+   "ar": "الدور قيد الإعداد حساباً مستقلاً عن الإدارة. واليوم هذه الشاشات داخل لوحة الإدارة وحدها",
+   "kind": "text",
+   "hash": "92afabee942a",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.record": {
+   "en": "Record refund",
+   "ar": "سجّل الاسترداد",
+   "kind": "text",
+   "hash": "5dda471c70db",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.refunds": {
+   "en": "Refunds",
+   "ar": "الاستردادات",
+   "kind": "text",
+   "hash": "851016efe428",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.refundsLead": {
+   "en": "Record what actually left the bank, then an admin confirms it before the sponsor is told.",
+   "ar": "سجّل ما خرج من البنك فعلاً، ثم يؤكّده مديرٌ قبل أن يُبلَّغ الكافل.",
+   "kind": "text",
+   "hash": "b2a62ad25f7f",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.report": {
+   "en": "This month's report",
+   "ar": "تقرير الشهر",
+   "kind": "text",
+   "hash": "66612720fc98",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.reportLead": {
+   "en": "Each currency alone, never added or converted.",
+   "ar": "كلّ عملةٍ وحدها، بلا جمعٍ ولا تحويلٍ بينها.",
+   "kind": "text",
+   "hash": "71ee391d7ef5",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.role": {
+   "en": "Accountant",
+   "ar": "المحاسب",
+   "kind": "text",
+   "hash": "c4b18ec6113b",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.sample": {
+   "en": "Sample payments and file numbers; what you do here stays in your browser and moves no money.",
+   "ar": "مدفوعاتٌ وأرقام ملفّاتٍ نموذجية، وما تفعله هنا يبقى في متصفّحك وحده ولا يحرّك مالاً.",
+   "kind": "text",
+   "hash": "9b2d947559eb",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.save": {
+   "en": "Save reference",
+   "ar": "احفظ المرجع",
+   "kind": "text",
+   "hash": "bd02fd01ed4c",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.simulated": {
+   "en": "Simulated: no money moved",
+   "ar": "محاكاة: لم يتحرّك مال",
+   "kind": "text",
+   "hash": "4da297e93f29",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.title": {
+   "en": "Sponsorship accounts",
+   "ar": "حسابات الكفالات",
+   "kind": "text",
+   "hash": "5cb4561a2567",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.title.head.title": {
+   "en": "Accountant: interactive demo",
+   "ar": "المحاسب: عرض تفاعلي",
+   "kind": "text",
+   "hash": "e5ddc866ff6c",
+   "file": "src/routes/try.accountant.tsx"
+  },
+  "routes/try.accountant.toastBatch": {
+   "en": "Batch {0} prepared",
+   "ar": "جُهّزت الدفعة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a38eda68f1c4",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.toastGap": {
+   "en": "Gap recorded on {0}",
+   "ar": "سُجّل فرقٌ على {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "269abb9af10b",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.toastMatched": {
+   "en": "{0} matched",
+   "ar": "طوبقت {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "e241acee69da",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.toastRefund": {
+   "en": "Refund {0} recorded",
+   "ar": "سُجّل استرداد {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "03614bdeba09",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
+  "routes/try.accountant.waits": {
+   "en": "Awaiting an admin's approval",
+   "ar": "تنتظر اعتماد مدير",
+   "kind": "text",
+   "hash": "e1e606ddd939",
+   "file": "src/routes/try.accountant.lazy.tsx"
+  },
   "routes/try.admin.home": {
    "en": "Start here",
    "ar": "ابدأ من هنا",
@@ -62599,6 +63033,421 @@
    "kind": "text",
    "hash": "ca029db4e2cf",
    "file": "src/routes/try.pay.tsx"
+  },
+  "routes/try.protection.age.one": {
+   "en": "{0} year old",
+   "ar": "سنة واحدة",
+   "kind": "plural",
+   "hash": "fc343f6253d5",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.age.other": {
+   "en": "{0} years old",
+   "ar": "{0} سنة",
+   "kind": "plural",
+   "hash": "baf8c2e714e2",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.ago.one": {
+   "en": "Arrived {0} hour ago",
+   "ar": "وصل قبل ساعة",
+   "kind": "plural",
+   "hash": "8620b65a8035",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.ago.other": {
+   "en": "Arrived {0} hours ago",
+   "ar": "وصل قبل {0} ساعة",
+   "kind": "plural",
+   "hash": "5b1beb521d1f",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.allDone": {
+   "en": "No report is waiting for a first response.",
+   "ar": "لا بلاغ ينتظر أوّل ردّ.",
+   "kind": "text",
+   "hash": "65691414df4a",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.child": {
+   "en": "The child's basic details",
+   "ar": "بيانات الطفل الأساسية",
+   "kind": "text",
+   "hash": "29dd08ac92c3",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.close": {
+   "en": "Close report",
+   "ar": "أغلق البلاغ",
+   "kind": "text",
+   "hash": "33182541b050",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.closeRule": {
+   "en": "A report never closes before an escalation is recorded.",
+   "ar": "لا يُغلق البلاغ قبل تسجيل التصعيد.",
+   "kind": "text",
+   "hash": "668063cafd49",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.confirmEscalate": {
+   "en": "Record the escalation",
+   "ar": "سجّل التصعيد",
+   "kind": "text",
+   "hash": "e657e8db1ba4",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.confirmFreeze": {
+   "en": "Confirm the freeze",
+   "ar": "أكّد التجميد",
+   "kind": "text",
+   "hash": "6fa0aef2790b",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.escalate": {
+   "en": "Escalate",
+   "ar": "صعّد البلاغ",
+   "kind": "text",
+   "hash": "8794967d1bb7",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.escalateNote": {
+   "en": "What was reported, and when?",
+   "ar": "ما الذي أُبلغ ومتى؟",
+   "kind": "text",
+   "hash": "17631343735d",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.fFrozen": {
+   "en": "Frozen files",
+   "ar": "ملفّات مجمّدة",
+   "kind": "text",
+   "hash": "5ff1c1f114a3",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.fLate": {
+   "en": "Past the response time",
+   "ar": "تجاوزت موعد الردّ",
+   "kind": "text",
+   "hash": "5d1d37618de7",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.fNew": {
+   "en": "Awaiting a first response",
+   "ar": "بلاغات تنتظر أوّل ردّ",
+   "kind": "text",
+   "hash": "2f33d1a39ff3",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.fOpen": {
+   "en": "Being followed up",
+   "ar": "بلاغات قيد المتابعة",
+   "kind": "text",
+   "hash": "8c541faf29d3",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.file": {
+   "en": "File {0}",
+   "ar": "ملفّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "46b57c70d127",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.follow": {
+   "en": "Start follow-up",
+   "ar": "ابدأ المتابعة",
+   "kind": "text",
+   "hash": "589760e99735",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.freeze": {
+   "en": "Freeze the child's file",
+   "ar": "جمّد ملفّ الطفل",
+   "kind": "text",
+   "hash": "9091e0dba3db",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.freezeNote": {
+   "en": "Reason for the freeze",
+   "ar": "سبب التجميد",
+   "kind": "text",
+   "hash": "62008e43910c",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.from": {
+   "en": "Reported by:",
+   "ar": "المُبلِّغ:",
+   "kind": "text",
+   "hash": "d9f3feb30a93",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.frozen": {
+   "en": "File frozen",
+   "ar": "الملفّ مجمّد",
+   "kind": "text",
+   "hash": "d1191d2e510d",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.frozenLead": {
+   "en": "The child leaves the directory and no new sponsorship starts. Nobody but you is told why.",
+   "ar": "الطفل لا يظهر في الدليل، ولا تبدأ له كفالة جديدة. ولا يُقال لأحدٍ غيرك السبب.",
+   "kind": "text",
+   "hash": "0a6b3448a590",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.frozenNone": {
+   "en": "No file is frozen now.",
+   "ar": "لا ملفّ مجمّد الآن.",
+   "kind": "text",
+   "hash": "fd96143db3bf",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.frozenTitle": {
+   "en": "Frozen files",
+   "ar": "الملفّات المجمّدة",
+   "kind": "text",
+   "hash": "8fbd698b7ff9",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.general": {
+   "en": "A general report, not about one child",
+   "ar": "بلاغ عامّ لا يخصّ طفلاً بعينه",
+   "kind": "text",
+   "hash": "3c9e417bab61",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.hide": {
+   "en": "Close view",
+   "ar": "أغلق العرض",
+   "kind": "text",
+   "hash": "2265a11e81be",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.late": {
+   "en": "Overdue",
+   "ar": "متأخّر",
+   "kind": "text",
+   "hash": "6f40e41a3b96",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.lead": {
+   "en": "Reads reports and follows them until they are closed, and freezes a child's file when needed. Never sees money, sponsors' details or other children's files.",
+   "ar": "يقرأ البلاغات ويتابعها حتى تُغلق، ويجمّد ملفّ الطفل حين يلزم. ولا يرى المال ولا بيانات الكافلين ولا ملفّات بقيّة الأطفال.",
+   "kind": "text",
+   "hash": "b5e367ec0a71",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.log": {
+   "en": "Safeguarding log",
+   "ar": "سجلّ الحماية",
+   "kind": "text",
+   "hash": "f35728ae7f23",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.logNone": {
+   "en": "Every step you take is recorded here with your name and the time.",
+   "ar": "كلّ خطوةٍ تتّخذها تُسجَّل هنا باسمك ووقتها.",
+   "kind": "text",
+   "hash": "b12b8bb4df18",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.named": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.noteHint": {
+   "en": "At least ten characters. Kept in the safeguarding log only.",
+   "ar": "عشرة أحرفٍ على الأقل. يُحفظ في سجلّ الحماية وحده.",
+   "kind": "text",
+   "hash": "7742c7708923",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.now": {
+   "en": "Arrived less than an hour ago",
+   "ar": "وصل قبل أقلّ من ساعة",
+   "kind": "text",
+   "hash": "c19dff091188",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.open": {
+   "en": "Open report",
+   "ar": "افتح البلاغ",
+   "kind": "text",
+   "hash": "d50c46c69e4c",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.queue": {
+   "en": "Reports",
+   "ar": "البلاغات",
+   "kind": "text",
+   "hash": "5d0c6f546907",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.queueLead": {
+   "en": "Overdue first. Open a report to read its text.",
+   "ar": "المتأخّر أوّلاً. افتح البلاغ لتقرأ نصّه.",
+   "kind": "text",
+   "hash": "83d5588cbb61",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.real": {
+   "en": "this role is being prepared as an account separate from administration. Today an admin named as safeguarding officer reads the reports",
+   "ar": "الدور قيد الإعداد حساباً مستقلاً عن الإدارة. واليوم يقرأ البلاغات مديرٌ يُسمّى مسؤول حماية",
+   "kind": "text",
+   "hash": "6203d7b0d45f",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.role": {
+   "en": "Safeguarding officer",
+   "ar": "مسؤول الحماية",
+   "kind": "text",
+   "hash": "b5d79aaa73ce",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.sample": {
+   "en": "Reports and names are fictional, and what you do here stays in your browser and reaches nobody.",
+   "ar": "بلاغاتٌ وأسماءٌ مستعارة، وما تفعله هنا يبقى في متصفّحك وحده ولا يصل أحداً.",
+   "kind": "text",
+   "hash": "571a18c16ac1",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.simulated": {
+   "en": "Simulated: nothing reached anyone",
+   "ar": "محاكاة: لم يصل شيءٌ أحداً",
+   "kind": "text",
+   "hash": "4544172247fa",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.stage.closed": {
+   "en": "Closed",
+   "ar": "مغلق",
+   "kind": "text",
+   "hash": "3a761c20c294",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.stage.escalated": {
+   "en": "Escalated",
+   "ar": "صُعِّد",
+   "kind": "text",
+   "hash": "4291e9d45ab0",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.stage.following": {
+   "en": "Being followed up",
+   "ar": "قيد المتابعة",
+   "kind": "text",
+   "hash": "2c8bdd700e2d",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.stage.new": {
+   "en": "New",
+   "ar": "جديد",
+   "kind": "text",
+   "hash": "1efe21ae4a37",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.steps.close": {
+   "en": "Closed",
+   "ar": "أُغلق",
+   "kind": "text",
+   "hash": "73c389b3eb21",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.steps.escalate": {
+   "en": "Escalated",
+   "ar": "صُعِّد",
+   "kind": "text",
+   "hash": "4291e9d45ab0",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.steps.follow": {
+   "en": "Follow-up started",
+   "ar": "بدأت متابعة",
+   "kind": "text",
+   "hash": "94f44efb7713",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.steps.freeze": {
+   "en": "File frozen",
+   "ar": "جُمّد ملفّ",
+   "kind": "text",
+   "hash": "05f483784a4c",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.steps.unfreeze": {
+   "en": "Freeze lifted from file",
+   "ar": "رُفع التجميد عن ملفّ",
+   "kind": "text",
+   "hash": "5ef614ccb695",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.targets.child_services": {
+   "en": "Child services",
+   "ar": "خدمات رعاية الطفل الرسمية",
+   "kind": "text",
+   "hash": "3ad222860adf",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.targets.country_office": {
+   "en": "Country office lead",
+   "ar": "مدير مكتب الدولة",
+   "kind": "text",
+   "hash": "a978039fdd78",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.targets.police": {
+   "en": "Police",
+   "ar": "الشرطة",
+   "kind": "text",
+   "hash": "669377b69924",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.targets.wamy": {
+   "en": "WAMY safeguarding lead",
+   "ar": "مسؤول الحماية في الندوة",
+   "kind": "text",
+   "hash": "409ce7062462",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.title": {
+   "en": "Safeguarding reports",
+   "ar": "بلاغات حماية الطفل",
+   "kind": "text",
+   "hash": "204e11b50922",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.title.head.title": {
+   "en": "Safeguarding officer: interactive demo",
+   "ar": "مسؤول الحماية: عرض تفاعلي",
+   "kind": "text",
+   "hash": "bf86d8a46e37",
+   "file": "src/routes/try.protection.tsx"
+  },
+  "routes/try.protection.to": {
+   "en": "To whom?",
+   "ar": "إلى من؟",
+   "kind": "text",
+   "hash": "e18fc23493b7",
+   "file": "src/routes/try.protection.lazy.tsx"
+  },
+  "routes/try.protection.unfreeze": {
+   "en": "Lift the freeze",
+   "ar": "ارفع التجميد",
+   "kind": "text",
+   "hash": "a0fbe7e3d585",
+   "file": "src/routes/try.protection.lazy.tsx"
   },
   "routes/try.settings.notifications.head.pageTitle": {
    "en": "Notification preferences: interactive demo",

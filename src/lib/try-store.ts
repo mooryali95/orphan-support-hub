@@ -62,6 +62,8 @@ export const LEGACY_TRIAL_KEYS = [
   "try-sponsor-center:v1",
   "try-verification:v1",
   "try-story:v1",
+  "try-protection:v1",
+  "try-accountant:v1",
 ] as const;
 
 let purged = false;

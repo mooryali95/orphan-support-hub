@@ -14,15 +14,6 @@ const TITLE_HEAD = defineCopy("routes/try.supervisor.title.head", {
   },
 });
 
-export const TITLE = defineCopy("routes/try.supervisor.title", {
-  ar: {
-    ...TITLE_HEAD.ar,
-  },
-  en: {
-    ...TITLE_HEAD.en,
-  },
-});
-
 export const Route = createFileRoute("/try/supervisor")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";

@@ -17,15 +17,6 @@ const TITLE_HEAD = defineCopy("routes/try.journey.title.head", {
   },
 });
 
-const TITLE = defineCopy("routes/try.journey.title", {
-  ar: {
-    ...TITLE_HEAD.ar,
-  },
-  en: {
-    ...TITLE_HEAD.en,
-  },
-});
-
 export const Route = createFileRoute("/try/journey")({
   validateSearch: (raw: Record<string, unknown>): Search => {
     const as = raw["as"];
