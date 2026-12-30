@@ -1,9 +1,10 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
-import { ClipboardCheck } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, HeartHandshake } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { TryRoleHeader } from "@/components/try/TryRoleHeader";
 import { Button } from "@/components/ui/button";
 import { countryName } from "@/lib/countries";
@@ -12,6 +13,7 @@ import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { loadGifts, localTryChild, TRY_CHILDREN, type TryChild } from "@/lib/try-demo";
 import { trialChild } from "@/lib/try-cycle";
 import { addVisit, loadVisits, useTrialValue, type Visit } from "@/lib/try-role-state";
+import { jumpTo } from "@/lib/jump-to";
 import { cn } from "@/lib/utils";
 
 export const Route = createLazyFileRoute("/try/supervisor")({ component: TrySupervisor });
@@ -44,6 +46,11 @@ const COPY = defineCopy("routes/try.supervisor", {
     empty: "لا زيارات بعد. سجّل زيارةً لطفلٍ وستظهر هنا بتاريخها.",
     recordNamed: (n: string) => `سجّل زيارة ${n}`,
     progress: (done: number, all: number) => `زرت ${done} من ${all} هذا الشهر`,
+    kidsLead: "ابدأ بمن لم يُزر بعد. الزرّ الممتلئ هو الزيارة التالية.",
+    fWaiting: "ينتظرون زيارة",
+    fDone: "زيروا هذا الشهر",
+    fFollow: "يحتاجون متابعة",
+    fKids: "أطفال تكليفك",
   },
   en: {
     saved: (n: string) => `Visit to ${n} recorded`,
@@ -73,6 +80,11 @@ const COPY = defineCopy("routes/try.supervisor", {
     empty: "No visits yet. Record a visit and it appears here with its date.",
     recordNamed: (n: string) => `Record a visit for ${n}`,
     progress: (done: number, all: number) => `${done} of ${all} visited this month`,
+    kidsLead: "Start with those not visited yet. The filled button is the next visit.",
+    fWaiting: "Waiting for a visit",
+    fDone: "Visited this month",
+    fFollow: "Need follow-up",
+    fKids: "Your assigned children",
   },
 });
 
@@ -132,9 +144,43 @@ function TrySupervisor() {
       staleTime: 3_600_000,
     }).data ?? [];
 
+  const lastOf = (id: string) => visits.find((v) => v.childId === id);
+  const done = kids.filter((k) => lastOf(k.id)).length;
+  const next = kids.find((k) => !lastOf(k.id))?.id;
+  const toKids = () => jumpTo("sup-kids");
+  const figures: BandFigure[] = [
+    {
+      label: t.fWaiting,
+      value: String(kids.length - done),
+      dot: "bg-gold",
+      onClick: toKids,
+    },
+    {
+      label: t.fDone,
+      value: String(done),
+      dot: "bg-shore-thrive",
+      onClick: () => jumpTo("sup-log"),
+    },
+    {
+      label: t.fFollow,
+      value: String(kids.filter((k) => lastOf(k.id)?.state === "follow").length),
+      dot: "bg-gold-soft",
+      onClick: () => jumpTo("sup-log"),
+    },
+    { label: t.fKids, value: String(kids.length), onClick: toKids },
+  ];
+
   return (
     <div>
-      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} sample={t.sample}>
+      <TryRoleHeader
+        role={t.role}
+        title={t.title}
+        lead={t.lead}
+        real={t.real}
+        sample={t.sample}
+        icon={<HeartHandshake />}
+        figures={figures}
+      >
         {focus.length > 0 && (
           <p className="text-muted-foreground mt-2 text-sm leading-7">
             {t.focus(focus.map((c) => countryName(c, locale)).join(locale === "ar" ? "، " : ", "))}
@@ -142,21 +188,24 @@ function TrySupervisor() {
         )}
       </TryRoleHeader>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section aria-labelledby="sup-kids">
           <h2 id="sup-kids" className="text-lg font-bold">
             {t.kids}
           </h2>
+          <p className="mt-1 text-sm leading-7 text-muted-foreground">{t.kidsLead}</p>
           <ul className="mt-4 grid gap-3">
-            {kids.map((k) => {
-              const last = visits.find((v) => v.childId === k.id);
+            {kids.map((k, i) => {
+              const last = lastOf(k.id);
               const editing = open === k.id;
               return (
                 <li
                   key={k.id}
+                  style={{ animationDelay: `${Math.min(i, 5) * 110 + 240}ms` }}
                   className={cn(
-                    "rounded-2xl border p-4 shadow-soft",
+                    "reveal rounded-2xl border p-4 shadow-soft",
                     k.mine ? "border-bridge/60 bg-bridge/8" : "border-border bg-card",
+                    k.id === next && "border-s-4 border-s-primary",
                   )}
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -166,13 +215,20 @@ function TrySupervisor() {
                         {" "}
                         · {t.age(k.age)} · {k.country}
                       </span>
-                      <span className="block text-xs text-muted-foreground">
+                      <span className="mt-0.5 block text-xs leading-6 text-muted-foreground">
                         {k.mine ? t.mine : ""}
+                        {last && (
+                          <CheckCircle2
+                            className="me-1 inline size-3.5 text-shore-thrive"
+                            aria-hidden="true"
+                          />
+                        )}
                         {last ? t.last(when(last.at)) : t.never}
                       </span>
                     </span>
                     {!editing && (
                       <Button
+                        variant={k.id === next ? "default" : "outline"}
                         className="min-h-11 w-full sm:w-auto sm:shrink-0"
                         aria-label={t.recordNamed(k.name)}
                         onClick={() => setOpen(k.id)}
@@ -245,27 +301,22 @@ function TrySupervisor() {
           <h2 id="sup-log" className="text-lg font-bold">
             {t.log}
           </h2>
-          {(() => {
-            const done = kids.filter((k) => visits.some((v) => v.childId === k.id)).length;
-            return (
-              <div className="mt-3">
-                <p className="text-sm font-bold tabular-nums">{t.progress(done, kids.length)}</p>
-                <div
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={kids.length}
-                  aria-valuenow={done}
-                  aria-label={t.progress(done, kids.length)}
-                  className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
-                >
-                  <div
-                    className="h-full rounded-full bg-primary transition-[width]"
-                    style={{ width: `${kids.length ? (done / kids.length) * 100 : 0}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })()}
+          <div className="mt-3">
+            <p className="text-sm font-bold tabular-nums">{t.progress(done, kids.length)}</p>
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={kids.length}
+              aria-valuenow={done}
+              aria-label={t.progress(done, kids.length)}
+              className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-[var(--dur-4)] ease-[var(--ease-enter)] motion-reduce:transition-none"
+                style={{ width: `${kids.length ? (done / kids.length) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
           {visits.length === 0 ? (
             <p className="mt-3 text-sm leading-7 text-muted-foreground">{t.empty}</p>
           ) : (

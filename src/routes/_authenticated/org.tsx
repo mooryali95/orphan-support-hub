@@ -3,13 +3,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
-import { Eye, FileText, GraduationCap, PencilLine, Plus, UserRound } from "lucide-react";
-import { OrgInbox } from "@/components/org/OrgInbox";
+import { Eye, FileText, GraduationCap, HandHeart, PencilLine, Plus, UserRound } from "lucide-react";
+import { OrgInbox, useOrgInbox } from "@/components/org/OrgInbox";
 import { OrgPledges } from "@/components/org/OrgPledges";
 import { OrphanProfilePanel } from "@/components/profile/OrphanProfilePanel";
 import { OrgFileFacts } from "@/components/org/OrgFileFacts";
 import { OrgCompletenessLine, RejectionLine, ReviewNotes } from "@/components/org/OrgFileNotes";
 import { getProfileCompleteness } from "@/lib/profile.functions";
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,9 @@ import { ReportForm } from "@/components/impact/ReportForm";
 import { brandFor, pageTitle } from "@/config/brand";
 import { PanelSkeleton } from "@/components/admin/PanelState";
 import { Failed, Quiet } from "@/components/admin/overview/parts";
+import { jumpTo } from "@/lib/jump-to";
+import { countOrgFiles, orderOrgFiles, orgFileGroup, type OrgFileGroup } from "@/lib/org-files";
+import { cn } from "@/lib/utils";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 
 // تحويلات الكفالات في قطعتها: لا تزيد وزن الصفحة قبل أن تُرسم.
@@ -36,7 +40,7 @@ const ORG_COPY_HEAD = defineCopy("routes/org.head", {
   },
 });
 
-export const ORG_COPY = defineCopy("routes/org", {
+const ORG_COPY = defineCopy("routes/org", {
   ar: {
     ...ORG_COPY_HEAD.ar,
     title: "الجهة الميدانية",
@@ -65,6 +69,20 @@ export const ORG_COPY = defineCopy("routes/org", {
     profile: "تفاصيل الملف",
     building: "بناء الأهلية",
     report: "تقرير دوري",
+    role: "جهة ميدانية",
+    files: "ملفّات الأطفال",
+    fMessages: "رسائل تنتظر مراجعتك",
+    groups: {
+      all: "الكل",
+      needs: "تحتاجك",
+      review: "عند الإدارة",
+      live: "منشورة",
+      other: "مؤرشفة",
+    } as Record<OrgFileGroup | "all", string>,
+    groupsLabel: "ترشيح الملفّات",
+    fNeeds: "ملفّات تحتاجك",
+    fReview: "ملفّات عند الإدارة",
+    fLive: "ملفّات منشورة",
     status: {
       draft: "مسودة",
       submitted: "بانتظار المراجعة",
@@ -103,6 +121,20 @@ export const ORG_COPY = defineCopy("routes/org", {
     profile: "Profile",
     building: "Capability program",
     report: "Periodic report",
+    role: "Field organization",
+    files: "Children's files",
+    fMessages: "Messages awaiting your review",
+    groups: {
+      all: "All",
+      needs: "Need you",
+      review: "With the admin team",
+      live: "Published",
+      other: "Archived",
+    } as Record<OrgFileGroup | "all", string>,
+    groupsLabel: "Filter the files",
+    fNeeds: "Files that need you",
+    fReview: "Files with the admin team",
+    fLive: "Published files",
     status: {
       draft: "Draft",
       submitted: "Awaiting review",
@@ -149,6 +181,7 @@ function OrgPage() {
   const [profiling, setProfiling] = useState<string | null>(null);
   // ملفٌّ قائم مفتوح من القاعدة: مسودّة تُستأنف، أو مرفوضٌ يُصحَّح، أو مُقدَّمٌ يُقرأ.
   const [openFile, setOpenFile] = useState<string | null>(null);
+  const [group, setGroup] = useState<OrgFileGroup | "all">("all");
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["org-workspace"],
@@ -164,6 +197,10 @@ function OrgPage() {
     queryKey: ["org-kyc"],
     queryFn: () => fetchKyc(),
   });
+
+  const active =
+    Boolean(data?.org) && data?.org?.status !== "pending" && data?.org?.status !== "rejected";
+  const inbox = useOrgInbox(active);
 
   function refresh() {
     queryClient.invalidateQueries({ queryKey: ["org-workspace"] });
@@ -211,9 +248,38 @@ function OrgPage() {
   }
 
   const org = data.org;
+  const count = countOrgFiles(data.orphans);
+  // مجموعةٌ فرغت بعد قرارٍ تعود «الكل»: لا شاشة فارغة بسبب مرشّحٍ قديم.
+  const filter = group !== "all" && count[group] === 0 ? "all" : group;
+  // الملفّ الذي فيه نموذجٌ مفتوح يبقى ظاهراً مهما كان المرشّح، فلا يضيع ما كُتب فيه.
+  const busyIds = [openFile, profiling, building, reporting];
+  const files = orderOrgFiles(data.orphans).filter(
+    (o) => filter === "all" || orgFileGroup(o) === filter || busyIds.includes(o.id),
+  );
+  const show = (g: OrgFileGroup) => () => {
+    setGroup(g);
+    jumpTo("org-files");
+  };
+  const messages = inbox.data?.ok ? inbox.data.messages.length : null;
+  const figures: BandFigure[] = [
+    {
+      label: c.fMessages,
+      value: messages === null ? null : String(messages),
+      waiting: inbox.isPending,
+      dot: "bg-gold",
+      ...(messages ? { onClick: () => jumpTo("org-inbox-h") } : {}),
+    },
+    { label: c.fNeeds, value: String(count.needs), dot: "bg-gold-soft", onClick: show("needs") },
+    { label: c.fReview, value: String(count.review), onClick: show("review") },
+    { label: c.fLive, value: String(count.live), dot: "bg-shore-thrive", onClick: show("live") },
+  ];
 
   return (
-    <DashboardShell title={org.name} description={c.lead}>
+    <DashboardShell
+      title={org.name}
+      description={c.lead}
+      band={{ role: c.role, icon: <HandHeart />, figures }}
+    >
       <OrgInbox />
       {org.status === "approved" && (
         <Suspense fallback={<PanelSkeleton shape="block" />}>
@@ -222,6 +288,9 @@ function OrgPage() {
         </Suspense>
       )}
       <div className="flex flex-wrap items-center gap-3">
+        <h2 id="org-files" className="text-h2 font-bold">
+          {c.files}
+        </h2>
         <Badge variant={org.status === "approved" ? "default" : "secondary"}>
           {org.status === "approved"
             ? c.approved
@@ -230,7 +299,7 @@ function OrgPage() {
               : c.inactive}
         </Badge>
         <Button
-          className="min-h-11"
+          className="min-h-11 sm:ms-auto"
           aria-expanded={showForm}
           aria-disabled={org.status !== "approved"}
           aria-describedby={org.status !== "approved" ? "org-newfile-why" : undefined}
@@ -271,15 +340,45 @@ function OrgPage() {
         </div>
       )}
 
-      <div className="mt-8 space-y-3">
+      {data.orphans.length > 1 && (
+        <div role="group" aria-label={c.groupsLabel} className="mt-4 flex flex-wrap gap-2">
+          {(["all", "needs", "review", "live", "other"] as const)
+            .filter((g) => g === "all" || count[g] > 0)
+            .map((g) => (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={filter === g}
+                onClick={() => setGroup(g)}
+                className={cn(
+                  "min-h-11 rounded-full border px-4 text-sm font-semibold transition-[background-color,color,scale] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97]",
+                  filter === g
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card hover:bg-secondary",
+                )}
+              >
+                {c.groups[g]}{" "}
+                <span className="tabular-nums">{g === "all" ? data.orphans.length : count[g]}</span>
+              </button>
+            ))}
+        </div>
+      )}
+
+      <div className="mt-5 space-y-3">
         {data.orphans.length === 0 ? (
           <Quiet title={c.emptyH} text={c.emptyP} />
         ) : (
-          data.orphans.map((o) => (
-            <div key={o.id} className="rounded-2xl border border-border bg-card p-4">
+          files.map((o) => (
+            <div
+              key={o.id}
+              className={cn(
+                "rounded-2xl border border-border bg-card p-4 shadow-soft sm:p-5",
+                orgFileGroup(o) === "needs" && "border-s-4 border-s-bridge",
+              )}
+            >
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
+                <div className="min-w-[min(100%,16rem)] flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold">{o.display_name}</h3>
                     <Badge variant="secondary">{c.status[o.status] ?? o.status}</Badge>
                   </div>

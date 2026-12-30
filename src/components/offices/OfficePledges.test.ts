@@ -6,13 +6,13 @@ import type { OpenPledge } from "@/lib/workspaces.functions";
 
 import { OfficePledges } from "./OfficePledges";
 
-const rows = vi.hoisted(() => ({ list: [] as unknown[] }));
+const rows = vi.hoisted(() => ({ list: [] as unknown[] | undefined, more: {} as object }));
 vi.mock("@tanstack/react-start", async (original) => ({
   ...(await original<typeof import("@tanstack/react-start")>()),
   useServerFn: () => vi.fn(),
 }));
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({ data: rows.list }),
+  useQuery: () => ({ data: rows.list, ...rows.more }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
@@ -54,5 +54,27 @@ describe("the office queue says the level the donor chose", () => {
     expect(office).not.toContain('"دولة"');
     expect(await shown("country")).toContain('"دولة"');
     expect(await shown(null)).toContain('"دولة"');
+  });
+});
+
+describe("a queue that was not read is never shown as empty", () => {
+  async function text(more: object) {
+    rows.list = undefined;
+    rows.more = more;
+    let r: ReactTestRenderer;
+    await act(async () => {
+      r = create(createElement(OfficePledges, { officeId: "o1", canWrite: false }));
+    });
+    const out = JSON.stringify(r!.toJSON());
+    await act(async () => r!.unmount());
+    rows.more = {};
+    return out;
+  }
+
+  it("says the read failed, and shows a skeleton while it loads", async () => {
+    const failed = await text({ isError: true });
+    expect(failed).toContain("تعذّرت قراءة التعهّدات");
+    expect(failed).not.toContain("لا تعهّدات مفتوحة");
+    expect(await text({ isPending: true })).not.toContain("لا تعهّدات مفتوحة");
   });
 });

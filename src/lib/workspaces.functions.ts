@@ -388,7 +388,9 @@ export const getOfficeOpenPledges = createServerFn({ method: "GET" })
     const { data: rows, error } = await rpc(context.supabase).rpc("office_open_pledges", {
       _office: data.officeId,
     });
-    return error ? ([] as OpenPledge[]) : ((rows ?? []) as OpenPledge[]);
+    // التعذّر تعذّر: قائمةٌ فارغة هنا كانت تقول للمكتب «لا تعهّدات مفتوحة» وهي لم تُقرأ.
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as OpenPledge[];
   });
 
 export const recordPledgeDelivery = createServerFn({ method: "POST" })

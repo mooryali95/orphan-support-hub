@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Circle, ShieldAlert } from "lucide-react";
+import { CheckCircle2, ChevronDown, Circle, ShieldAlert } from "lucide-react";
 
 import { formatDate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -27,6 +27,8 @@ const COPY = defineCopy("components/offices/OfficeChecklist", {
     orphans: "ملفّاتٌ معتمدة في الدليل",
     report: "أوّل تقريرٍ للداعمين",
     allDone: "المكتب جاهزٌ للعمل.",
+    progress: (n: number, all: number) => `اكتمل ${n} من ${all}`,
+    finished: (n: number) => `ما تمّ (${n})`,
     admin: "الإدارة",
   },
   en: {
@@ -49,6 +51,8 @@ const COPY = defineCopy("components/offices/OfficeChecklist", {
     orphans: "Approved files in the directory",
     report: "First report for supporters",
     allDone: "The office is ready.",
+    progress: (n: number, all: number) => `${n} of ${all} done`,
+    finished: (n: number) => `Done (${n})`,
     admin: "Administration",
   },
 });
@@ -101,57 +105,78 @@ export function OfficeChecklist({ d, isAdmin }: { d: OfficeDashboard; isAdmin: b
     ];
   const remaining = items.filter((i) => !i.done).length;
   if (remaining === 0) return null;
+  const finished = items.length - remaining;
+
+  const row = (it: (typeof items)[number]) => (
+    <li
+      key={it.key}
+      className={cn(
+        "flex items-start gap-3 rounded-xl px-3 py-2",
+        it.done ? "text-muted-foreground" : "bg-secondary/50",
+      )}
+    >
+      {it.done ? (
+        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+      ) : it.hint && it.key === "sync" && p?.has_error ? (
+        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-shore-need" aria-hidden="true" />
+      ) : (
+        <Circle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      )}
+      <span className="flex-1">
+        <span className={cn("text-sm", !it.done && "font-semibold")}>{it.label}</span>
+        <span className="sr-only">: {it.done ? t.done : t.pending}</span>
+        {it.hint && (
+          <span className="mt-0.5 block text-xs text-muted-foreground" dir="auto">
+            {it.hint}
+          </span>
+        )}
+      </span>
+      <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground">
+        {it.admin ? (
+          isAdmin ? (
+            <Link to="/admin" className="underline">
+              {t.byAdmin}
+            </Link>
+          ) : (
+            t.byAdmin
+          )
+        ) : (
+          t.byOffice
+        )}
+      </span>
+    </li>
+  );
 
   return (
     <section
       aria-labelledby="office-checklist"
-      className="mt-8 rounded-2xl border border-border bg-background p-5"
+      className="rounded-2xl border border-border bg-card p-5 shadow-soft"
     >
       <h2 id="office-checklist" className="text-lg font-bold">
         {t.title}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">{t.text}</p>
-      <ol className="mt-4 space-y-2">
-        {items.map((it) => (
-          <li
-            key={it.key}
-            className={cn(
-              "flex items-start gap-3 rounded-xl px-3 py-2",
-              it.done ? "text-muted-foreground" : "bg-secondary/50",
-            )}
-          >
-            {it.done ? (
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            ) : it.hint && it.key === "sync" && p?.has_error ? (
-              <ShieldAlert className="mt-0.5 size-4 shrink-0 text-shore-need" aria-hidden="true" />
-            ) : (
-              <Circle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            )}
-            <span className="flex-1">
-              <span className={cn("text-sm", it.done && "line-through")}>{it.label}</span>
-              <span className="sr-only">: {it.done ? t.done : t.pending}</span>
-              {it.hint && (
-                <span className="mt-0.5 block text-xs text-muted-foreground" dir="auto">
-                  {it.hint}
-                </span>
-              )}
-            </span>
-            <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground">
-              {it.admin ? (
-                isAdmin ? (
-                  <Link to="/admin" className="underline">
-                    {t.byAdmin}
-                  </Link>
-                ) : (
-                  t.byAdmin
-                )
-              ) : (
-                t.byOffice
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <p className="mt-3 text-sm font-bold tabular-nums">{t.progress(finished, items.length)}</p>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+        <div
+          className="h-full rounded-full bg-primary"
+          style={{ width: `${(finished / items.length) * 100}%` }}
+        />
+      </div>
+      {/* الباقي وحده ظاهر، وما تمّ مطويٌّ يُفتح: القائمة تقول ما يلزم لا ما مضى. */}
+      <ol className="mt-4 space-y-2">{items.filter((i) => !i.done).map(row)}</ol>
+      {finished > 0 && (
+        <details className="group mt-2">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <ChevronDown
+              className="size-4 transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+            {t.finished(finished)}
+          </summary>
+          <ol className="space-y-1">{items.filter((i) => i.done).map(row)}</ol>
+        </details>
+      )}
     </section>
   );
 }

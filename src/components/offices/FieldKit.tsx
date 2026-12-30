@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Camera, CloudOff, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { FilePicker } from "@/components/kit/FilePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -232,9 +233,14 @@ export function FieldKit({ officeId }: { officeId: string }) {
   }
 
   return (
-    <section className="mt-10 rounded-xl border border-border bg-background p-5">
+    <section
+      aria-labelledby="field-kit"
+      className="rounded-2xl border border-border bg-card p-5 shadow-soft"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">{t.title}</h2>
+        <h2 id="field-kit" className="text-lg font-bold">
+          {t.title}
+        </h2>
         <span className="flex items-center gap-2" aria-live="polite">
           {!online && (
             <StateChip tone="warning">
@@ -260,18 +266,19 @@ export function FieldKit({ officeId }: { officeId: string }) {
         </div>
 
         <div className="rounded-lg border border-border p-3">
-          <Label htmlFor="fk-photo" className="flex items-center gap-2">
-            <Camera className="size-4" aria-hidden />
-            {t.photo}
-          </Label>
-          <input
-            id="fk-photo"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="mt-2 block w-full text-sm"
-            onChange={(e) => setShot(e.target.files?.[0] ?? null)}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Camera className="size-5 text-muted-foreground" aria-hidden />
+            {/* المفتاح يعيد الحقل فارغاً بعد إضافة كلّ صورة */}
+            <FilePicker
+              key={photos.length}
+              large
+              label={t.photo}
+              accept="image/*"
+              capture="environment"
+              showName={shot !== null}
+              onPick={setShot}
+            />
+          </div>
           {shot && (
             <fieldset className="mt-3 space-y-2 text-sm">
               <legend className="font-semibold">{t.coach}</legend>
@@ -318,10 +325,21 @@ export function FieldKit({ officeId }: { officeId: string }) {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={enqueue} disabled={title.trim().length < 2}>
+          <Button
+            type="button"
+            className="min-h-11"
+            onClick={enqueue}
+            disabled={title.trim().length < 2}
+          >
             {t.queue}
           </Button>
-          <Button type="button" variant="outline" onClick={sync} disabled={busy || !online}>
+          <Button
+            type="button"
+            className="min-h-11"
+            variant="outline"
+            onClick={sync}
+            disabled={busy || !online}
+          >
             <RefreshCw className="size-4" aria-hidden />
             {busy ? t.syncing : t.sync}
           </Button>

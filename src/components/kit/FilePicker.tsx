@@ -19,7 +19,11 @@ export function FilePicker({
   disabled = false,
   showName = true,
   className,
+  large = false,
+  multiple = false,
+  capture,
   onPick,
+  onPickAll,
 }: {
   /** نصّ الزرّ الظاهر. */
   label: string;
@@ -31,7 +35,14 @@ export function FilePicker({
   /** يُظهر اسم الملفّ المختار بجانب الزرّ. */
   showName?: boolean;
   className?: string;
-  onPick: (file: File | null) => void;
+  /** زرٌّ بارتفاع اللمس (44px) لمن يعمل من هاتفه في الميدان. */
+  large?: boolean;
+  multiple?: boolean;
+  /** يفتح كاميرا الهاتف مباشرةً حيث تُدعم. */
+  capture?: "environment" | undefined;
+  onPick?: (file: File | null) => void;
+  /** كلّ ما اختير، مع `multiple`. */
+  onPickAll?: (files: File[]) => void;
 }) {
   const id = useId();
   const [name, setName] = useState<string | null>(null);
@@ -41,6 +52,7 @@ export function FilePicker({
         htmlFor={id}
         className={cn(
           "border-input inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-semibold",
+          large && "min-h-11 rounded-xl px-4 text-sm",
           "hover:bg-secondary focus-within:ring-ring focus-within:ring-2 focus-within:ring-offset-1",
           (disabled || busy) && "pointer-events-none opacity-60",
         )}
@@ -55,13 +67,17 @@ export function FilePicker({
           id={id}
           type="file"
           className="sr-only"
+          multiple={multiple}
+          capture={capture}
           accept={accept}
           disabled={disabled || busy}
           aria-label={accessibleLabel ?? label}
           onChange={(e) => {
             const f = e.target.files?.[0] ?? null;
             setName(f?.name ?? null);
-            onPick(f);
+            onPick?.(f);
+            // نسخةٌ قبل التفريغ: `FileList` حيّةٌ تفرغ مع الحقل
+            onPickAll?.(Array.from(e.target.files ?? []));
             e.target.value = "";
           }}
         />

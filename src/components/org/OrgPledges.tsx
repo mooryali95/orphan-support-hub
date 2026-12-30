@@ -28,6 +28,15 @@ export const PLEDGES_COPY = defineCopy("components/org/OrgPledges", {
   },
 });
 
+/** القراءة نفسها لمن يعرضها ولمن يعدّها في رأس اللوحة. */
+export function useOrgPledges(orgId: string) {
+  const fetchPledges = useDataFn("org.incomingPledges", getOrgIncomingPledges);
+  return useQuery({
+    queryKey: useDataKey(["org-incoming-pledges", orgId]),
+    queryFn: () => fetchPledges({ data: { orgId } }),
+  });
+}
+
 /**
  * ما وُجّه إلى الجهة من تبرّع التأهيل والتبرّع العيني. للاطّلاع: التجهيز والتسليم يسجّلهما المكتب،
  * والكفالة المادية تظهر في ملفّات الأطفال نفسها.
@@ -36,11 +45,7 @@ export function OrgPledges({ orgId }: { orgId: string }) {
   const c = useCopy(PLEDGES_COPY);
   const locale = useLocale();
   const giving = useGivingCopy();
-  const fetchPledges = useDataFn("org.incomingPledges", getOrgIncomingPledges);
-  const { data } = useQuery({
-    queryKey: useDataKey(["org-incoming-pledges", orgId]),
-    queryFn: () => fetchPledges({ data: { orgId } }),
-  });
+  const { data } = useOrgPledges(orgId);
   const pledges: OrgIncomingPledge[] = data?.pledges ?? [];
   if (pledges.length === 0) return null;
   const stageLabel = (p: OrgIncomingPledge) =>
