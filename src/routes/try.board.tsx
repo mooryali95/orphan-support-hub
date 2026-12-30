@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LayoutDashboard } from "lucide-react";
 
+import { TryRoleHeader } from "@/components/try/TryRoleHeader";
 import { TryWaitingBoard } from "@/components/try/board/TryWaitingBoard";
 import { pageTitle } from "@/config/brand";
 import { parseBoardSearch, type BoardSearch } from "@/lib/board/link-state";
@@ -13,8 +14,18 @@ const COPY_HEAD = defineCopy("routes/try.board.head", {
 });
 
 const COPY = defineCopy("routes/try.board", {
-  ar: { title: "لوحة الانتظار", back: "العودة إلى التجربة" },
-  en: { title: "Waiting board", back: "Back to the trial" },
+  ar: {
+    title: "لوحة الانتظار",
+    back: "العودة إلى التجربة",
+    role: "كلّ داعم",
+    real: "هذه اللوحة معروضةٌ في التجربة وحدها، ولم تُوصَل ببيانات المنصّة بعد",
+  },
+  en: {
+    title: "Waiting board",
+    back: "Back to the trial",
+    role: "Any supporter",
+    real: "this board is shown in the trial only and is not connected to the platform's data yet",
+  },
 });
 
 export const Route = createFileRoute("/try/board")({
@@ -46,8 +57,18 @@ function TryBoard() {
         <ArrowRight aria-hidden="true" className="size-4 ltr:-scale-x-100" />
         {c.back}
       </Link>
-      <h1 className="mt-4 mb-5 text-h1 font-bold">{c.title}</h1>
       <TryWaitingBoard
+        header={({ figures, lead, note }) => (
+          <TryRoleHeader
+            role={c.role}
+            title={c.title}
+            lead={lead}
+            real={c.real}
+            sample={note}
+            icon={<LayoutDashboard />}
+            figures={figures}
+          />
+        )}
         search={search}
         onSearch={(next) => void navigate({ search: next, replace: true, resetScroll: false })}
       />

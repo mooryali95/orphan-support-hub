@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Languages } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { DashboardShell } from "@/components/DashboardShell";
@@ -53,8 +54,12 @@ function ReviewPage() {
       isAdmin={isAdmin}
       needsStepUp={needsStepUp}
       links={{ admin: "/admin", workspaces: "/workspaces" }}
-      shell={({ title, description, children }) => (
-        <DashboardShell title={title} description={description}>
+      shell={({ title, description, role, figures, children }) => (
+        <DashboardShell
+          title={title}
+          description={description}
+          band={{ role, icon: <Languages />, figures }}
+        >
           {children}
         </DashboardShell>
       )}

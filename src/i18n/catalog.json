@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9494,
+ "count": 9529,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -20039,13 +20039,6 @@
    "hash": "e0b22d37beb8",
    "file": "src/components/admin/today/CountryTodayStrip.tsx"
   },
-  "components/admin/today/CountryTodayStrip.label": {
-   "en": "Your day at a glance",
-   "ar": "ملخّص يومك",
-   "kind": "text",
-   "hash": "426b1e6419e5",
-   "file": "src/components/admin/today/CountryTodayStrip.tsx"
-  },
   "components/admin/today/CountryTodayStrip.last": {
    "en": "Latest upload",
    "ar": "آخر رفع",
@@ -20060,18 +20053,18 @@
    "hash": "f0f7ada81e95",
    "file": "src/components/admin/today/CountryTodayStrip.tsx"
   },
+  "components/admin/today/CountryTodayStrip.open": {
+   "en": "Open items",
+   "ar": "بنود مفتوحة",
+   "kind": "text",
+   "hash": "829473737abd",
+   "file": "src/components/admin/today/CountryTodayStrip.tsx"
+  },
   "components/admin/today/CountryTodayStrip.overdue": {
    "en": "Overdue",
    "ar": "متأخرة",
    "kind": "text",
    "hash": "e9297fc1c27d",
-   "file": "src/components/admin/today/CountryTodayStrip.tsx"
-  },
-  "components/admin/today/CountryTodayStrip.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
-   "kind": "text",
-   "hash": "2d11ccdc687f",
    "file": "src/components/admin/today/CountryTodayStrip.tsx"
   },
   "components/admin/today/inbox-line.approvals": {
@@ -26568,6 +26561,13 @@
    "hash": "3bf4d58e3abf",
    "file": "src/components/board/board.copy.ts"
   },
+  "components/board/WaitingBoard.waitingIn": {
+   "en": "countries with something waiting",
+   "ar": "دولة فيها ما ينتظر",
+   "kind": "text",
+   "hash": "1a68be36761a",
+   "file": "src/components/board/board.copy.ts"
+  },
   "components/board/WaitingBoard.zoomIn": {
    "en": "Zoom in",
    "ar": "قرّب",
@@ -27075,6 +27075,13 @@
    "hash": "9921cf18730b",
    "file": "src/components/donor/DonorBoard.tsx"
   },
+  "components/donor/DonorBoard.byCountry": {
+   "en": "Support by country",
+   "ar": "توزيع الدعم حسب الدولة",
+   "kind": "text",
+   "hash": "6156f1fde1f9",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
   "components/donor/DonorBoard.byTarget": {
    "en": "Support by target",
    "ar": "توزيع الدعم حسب الهدف",
@@ -27117,6 +27124,55 @@
    "ar": "تمّ",
    "kind": "text",
    "hash": "9adf50d91655",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
+  "components/donor/DonorBoard.failed": {
+   "en": "The entity could not be read",
+   "ar": "تعذّرت قراءة بيانات الجهة",
+   "kind": "text",
+   "hash": "97241e53a405",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
+  "components/donor/DonorBoard.failedPledges": {
+   "en": "The pledges could not be read",
+   "ar": "تعذّرت قراءة التعهّدات",
+   "kind": "text",
+   "hash": "546cf47a20e4",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
+  "components/donor/DonorBoard.failedText": {
+   "en": "The data is missing right now, not empty.",
+   "ar": "البيانات غائبة الآن، وليست فارغة.",
+   "kind": "text",
+   "hash": "a7dfa493c957",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
+  "components/donor/DonorBoard.figures.active": {
+   "en": "Active pledges",
+   "ar": "تعهّدات نشطة",
+   "kind": "text",
+   "hash": "44c51eeaafd1",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
+  "components/donor/DonorBoard.figures.countries": {
+   "en": "Countries you support",
+   "ar": "دول يصلها دعمكم",
+   "kind": "text",
+   "hash": "f093389d409c",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
+  "components/donor/DonorBoard.figures.delivered": {
+   "en": "Pledges delivered",
+   "ar": "تعهّدات سُلّمت",
+   "kind": "text",
+   "hash": "5700a91d8fc6",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
+  "components/donor/DonorBoard.figures.pending": {
+   "en": "Awaiting collection",
+   "ar": "بانتظار فتح التحصيل",
+   "kind": "text",
+   "hash": "0bac74065881",
    "file": "src/components/donor/DonorBoard.tsx"
   },
   "components/donor/DonorBoard.invite": {
@@ -27231,6 +27287,13 @@
    "ar": "تقرير الأثر للطباعة أو PDF",
    "kind": "text",
    "hash": "7c3add11f855",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
+  "components/donor/DonorBoard.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
    "file": "src/components/donor/DonorBoard.tsx"
   },
   "components/donor/DonorBoard.role.finance": {
@@ -27481,6 +27544,14 @@
    "hash": "9caa8ac85c18",
    "file": "src/components/donor/DonorReport.copy.ts"
   },
+  "components/donor/target-name.regionIn": {
+   "en": "A region in {0}",
+   "ar": "منطقة في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "87ed67a8d859",
+   "file": "src/components/donor/target-name.ts"
+  },
   "components/geo/CountryPicker.country": {
    "en": "Country",
    "ar": "البلد",
@@ -27552,6 +27623,34 @@
    "hash": "810381827868",
    "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
+  "components/guardian/GuardianBoard.figures.enrolled": {
+   "en": "In a program",
+   "ar": "في برنامج التأهيل",
+   "kind": "text",
+   "hash": "4d4d41b74103",
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
+  },
+  "components/guardian/GuardianBoard.figures.kids": {
+   "en": "Children in your care",
+   "ar": "من ترعاهم",
+   "kind": "text",
+   "hash": "fbdc7666ef4a",
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
+  },
+  "components/guardian/GuardianBoard.figures.sessions": {
+   "en": "Sessions accepted",
+   "ar": "جلسات مقبولة",
+   "kind": "text",
+   "hash": "851de8455a4b",
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
+  },
+  "components/guardian/GuardianBoard.figures.waiting": {
+   "en": "Awaiting your consent",
+   "ar": "ينتظر موافقتك",
+   "kind": "text",
+   "hash": "743f33c906da",
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
+  },
   "components/guardian/GuardianBoard.filesH": {
    "en": "Files and their coverage",
    "ar": "الملفّات وتغطيتها",
@@ -27586,6 +27685,13 @@
    "ar": "أعد المحاولة",
    "kind": "text",
    "hash": "b90b7e9eede9",
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
+  },
+  "components/guardian/GuardianBoard.role": {
+   "en": "Guardian",
+   "ar": "ولي أمر",
+   "kind": "text",
+   "hash": "07bf806bdcd6",
    "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.approved": {
@@ -55013,6 +55119,13 @@
    "hash": "94369b6d210e",
    "file": "src/routes/_authenticated/country-data.tsx"
   },
+  "routes/country-data.role": {
+   "en": "Country team",
+   "ar": "فريق الدولة",
+   "kind": "text",
+   "hash": "2023396c61b9",
+   "file": "src/routes/_authenticated/country-data.tsx"
+  },
   "routes/country-data.roles.0.0": {
    "en": "Supervisor",
    "ar": "المشرف",
@@ -55307,6 +55420,13 @@
    "ar": "الجهة المانحة",
    "kind": "text",
    "hash": "1d8d17417fa4",
+   "file": "src/routes/_authenticated/donor.$entityId.index.tsx"
+  },
+  "routes/donor.role": {
+   "en": "Donor entity",
+   "ar": "جهة مانحة",
+   "kind": "text",
+   "hash": "d93a396c6643",
    "file": "src/routes/_authenticated/donor.$entityId.index.tsx"
   },
   "routes/hall.head.description": {
@@ -59999,11 +60119,53 @@
    "hash": "830be0bc0c22",
    "file": "src/routes/_authenticated/today.tsx"
   },
+  "routes/today.role.admin": {
+   "en": "Admin team",
+   "ar": "الإدارة",
+   "kind": "text",
+   "hash": "9ee173ff263a",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.role.data_entry": {
+   "en": "Data entry",
+   "ar": "مدخل بيانات",
+   "kind": "text",
+   "hash": "7bd738023f51",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.role.sponsor": {
+   "en": "Sponsor",
+   "ar": "كافل",
+   "kind": "text",
+   "hash": "44c272ecf017",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.role.supervisor": {
+   "en": "Country supervisor",
+   "ar": "مشرف الدولة",
+   "kind": "text",
+   "hash": "43aa65c2a8ed",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.running": {
+   "en": "Running sponsorships",
+   "ar": "كفالات قائمة",
+   "kind": "text",
+   "hash": "44813cca7a46",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
   "routes/today.title": {
    "en": "Today",
    "ar": "اليوم",
    "kind": "text",
    "hash": "565dc525e754",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.unpaid": {
+   "en": "Awaiting payment",
+   "ar": "بانتظار الدفع",
+   "kind": "text",
+   "hash": "670b461263f2",
    "file": "src/routes/_authenticated/today.tsx"
   },
   "routes/traits.cta": {
@@ -60105,6 +60267,34 @@
    "hash": "b72f0b048de0",
    "file": "src/components/translate/TranslateBoard.tsx"
   },
+  "routes/translate.figures.ready": {
+   "en": "Ready to publish",
+   "ar": "جاهزة للنشر",
+   "kind": "text",
+   "hash": "602102b3aed5",
+   "file": "src/components/translate/TranslateBoard.tsx"
+  },
+  "routes/translate.figures.review": {
+   "en": "Drafts awaiting your review",
+   "ar": "مسودّات تنتظر مراجعتك",
+   "kind": "text",
+   "hash": "03c8ccdb9bd1",
+   "file": "src/components/translate/TranslateBoard.tsx"
+  },
+  "routes/translate.figures.stale": {
+   "en": "Source changed",
+   "ar": "تغيّر أصلها",
+   "kind": "text",
+   "hash": "0772a91b09a5",
+   "file": "src/components/translate/TranslateBoard.tsx"
+  },
+  "routes/translate.figures.todo": {
+   "en": "Strings needing work",
+   "ar": "نصوص تحتاج عملاً",
+   "kind": "text",
+   "hash": "9fb3bb8d4e49",
+   "file": "src/components/translate/TranslateBoard.tsx"
+  },
   "routes/translate.filterGroup": {
    "en": "Filter",
    "ar": "تصفية",
@@ -60138,6 +60328,13 @@
    "ar": "منشور",
    "kind": "text",
    "hash": "ca034888bbd4",
+   "file": "src/components/translate/TranslateBoard.tsx"
+  },
+  "routes/translate.filters.review": {
+   "en": "Awaiting your review",
+   "ar": "ينتظر مراجعتك",
+   "kind": "text",
+   "hash": "f11fcfa04ace",
    "file": "src/components/translate/TranslateBoard.tsx"
   },
   "routes/translate.filters.reviewed": {
@@ -60326,6 +60523,13 @@
    "hash": "4cfed9207f01",
    "file": "src/components/translate/TranslateBoard.tsx"
   },
+  "routes/translate.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/translate/TranslateBoard.tsx"
+  },
   "routes/translate.reviewPicked": {
    "en": "Review selected",
    "ar": "راجِع المحدّد",
@@ -60339,6 +60543,13 @@
    "kind": "template",
    "params": 1,
    "hash": "ee25dfdc4a5b",
+   "file": "src/components/translate/TranslateBoard.tsx"
+  },
+  "routes/translate.role": {
+   "en": "Language reviewer",
+   "ar": "مراجع لغة",
+   "kind": "text",
+   "hash": "8e6adfc8f761",
    "file": "src/components/translate/TranslateBoard.tsx"
   },
   "routes/translate.save": {
@@ -61085,6 +61296,20 @@
    "hash": "dac654573269",
    "file": "src/routes/try.board.tsx"
   },
+  "routes/try.board.real": {
+   "en": "this board is shown in the trial only and is not connected to the platform's data yet",
+   "ar": "هذه اللوحة معروضةٌ في التجربة وحدها، ولم تُوصَل ببيانات المنصّة بعد",
+   "kind": "text",
+   "hash": "89a44a319fcf",
+   "file": "src/routes/try.board.tsx"
+  },
+  "routes/try.board.role": {
+   "en": "Any supporter",
+   "ar": "كلّ داعم",
+   "kind": "text",
+   "hash": "d21ac0328c77",
+   "file": "src/routes/try.board.tsx"
+  },
   "routes/try.board.title": {
    "en": "Waiting board",
    "ar": "لوحة الانتظار",
@@ -61773,18 +61998,32 @@
    "hash": "17952d24b231",
    "file": "src/routes/try.decider.lazy.tsx"
   },
-  "routes/try.decider.countries": {
-   "en": "Coverage in the largest countries",
-   "ar": "التغطية في أكبر الدول",
+  "routes/try.decider.byGap": {
+   "en": "Widest gap",
+   "ar": "الأوسع فجوة",
    "kind": "text",
-   "hash": "b4ca7266d6b0",
+   "hash": "5bc6718057d9",
+   "file": "src/routes/try.decider.lazy.tsx"
+  },
+  "routes/try.decider.byKids": {
+   "en": "Most children",
+   "ar": "الأكثر أطفالاً",
+   "kind": "text",
+   "hash": "a8973fe04a01",
+   "file": "src/routes/try.decider.lazy.tsx"
+  },
+  "routes/try.decider.countries": {
+   "en": "Coverage by country",
+   "ar": "التغطية في الدول",
+   "kind": "text",
+   "hash": "36d6d868e4fe",
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.coverage": {
    "en": "of monthly need covered",
-   "ar": "تغطية الحاجة الشهرية",
+   "ar": "من الحاجة الشهرية مغطّاة",
    "kind": "text",
-   "hash": "c17181681940",
+   "hash": "f21ad6b66f4e",
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.empty": {
@@ -61794,27 +62033,19 @@
    "hash": "9508d2ff6be8",
    "file": "src/routes/try.decider.lazy.tsx"
   },
-  "routes/try.decider.gap": {
-   "en": "a gap of €{0} a month",
-   "ar": "الفجوة {0} يورو شهرياً",
-   "kind": "template",
-   "params": 1,
-   "hash": "6d3935f67613",
-   "file": "src/routes/try.decider.lazy.tsx"
-  },
-  "routes/try.decider.inCountries": {
-   "en": "in {0} countries",
-   "ar": "في {0} دولة",
-   "kind": "template",
-   "params": 1,
-   "hash": "c6c2babde4e4",
+  "routes/try.decider.gapOf": {
+   "en": "Monthly gap",
+   "ar": "فجوة شهرية",
+   "kind": "text",
+   "hash": "3db65a59e992",
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.kids": {
-   "en": "children in the network",
-   "ar": "طفلاً في الشبكة",
-   "kind": "text",
-   "hash": "e9d84eea910d",
+   "en": "children in {0} countries",
+   "ar": "طفلاً في {0} دولة",
+   "kind": "template",
+   "params": 1,
+   "hash": "7712f3e0e8ea",
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.lead": {
@@ -61822,6 +62053,28 @@
    "ar": "القرار أمامك: أين يذهب الدعم القادم؟ ابدأ بالدولة ذات الفجوة الأكبر. أرقامٌ قليلة تقول أين الشبكة اليوم وأين الفجوة. وكلّ ما فعلته بالأدوار الأخرى في هذه الجلسة، كفالةٌ أو تعهّدٌ أو اعتمادٌ أو زيارة، يحرّك الأرقام ويظهر في سجلّ النشاط.",
    "kind": "text",
    "hash": "fa86d5896e1d",
+   "file": "src/routes/try.decider.lazy.tsx"
+  },
+  "routes/try.decider.next": {
+   "en": "The next decision",
+   "ar": "القرار القادم",
+   "kind": "text",
+   "hash": "614b28b257b8",
+   "file": "src/routes/try.decider.lazy.tsx"
+  },
+  "routes/try.decider.nextLead": {
+   "en": "Where does the next support go? These countries have the widest monthly gap.",
+   "ar": "أين يذهب الدعم القادم؟ هذه الدول الأوسع فجوةً شهرياً.",
+   "kind": "text",
+   "hash": "0852fa5abdaf",
+   "file": "src/routes/try.decider.lazy.tsx"
+  },
+  "routes/try.decider.open": {
+   "en": "Open {0} on the waiting board",
+   "ar": "افتح {0} على لوحة الانتظار",
+   "kind": "template",
+   "params": 1,
+   "hash": "b347fc3ad03d",
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.pledgedInKind": {
@@ -61861,6 +62114,13 @@
    "hash": "c982d79f1fad",
    "file": "src/routes/try.decider.lazy.tsx"
   },
+  "routes/try.decider.sort": {
+   "en": "Order of countries",
+   "ar": "ترتيب الدول",
+   "kind": "text",
+   "hash": "1565320ed55a",
+   "file": "src/routes/try.decider.lazy.tsx"
+  },
   "routes/try.decider.sponsoredMonthly": {
    "en": "sponsored {0} with {1} a month",
    "ar": "كفل {0} بـ {1} شهرياً",
@@ -61891,18 +62151,19 @@
    "hash": "d4e9d3aa15f4",
    "file": "src/routes/try.decider.tsx"
   },
-  "routes/try.decider.verified": {
-   "en": "of sample files through all simulated checks",
-   "ar": "ملفّات نموذجية اكتملت فحوصها المحاكاة",
-   "kind": "text",
-   "hash": "4bd34e601c85",
+  "routes/try.decider.totalGap": {
+   "en": "The gap across the network is {0} a month.",
+   "ar": "الفجوة في الشبكة كلّها {0} شهرياً.",
+   "kind": "template",
+   "params": 1,
+   "hash": "e7545536c2d7",
    "file": "src/routes/try.decider.lazy.tsx"
   },
-  "routes/try.decider.verifiedHint": {
-   "en": "five checks per file",
-   "ar": "خمس فحوص لكلّ ملفّ",
+  "routes/try.decider.verified": {
+   "en": "of files through five simulated checks",
+   "ar": "ملفّات أتمّت خمسة فحوصٍ محاكاة",
    "kind": "text",
-   "hash": "5d4c6e52ae66",
+   "hash": "39437c55c41f",
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.visitedFollow": {
@@ -61929,10 +62190,18 @@
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.waitingHint": {
-   "en": "the longest-waiting first in the directory",
-   "ar": "أطولهم انتظاراً أوّلاً في الدليل",
+   "en": "The longest-waiting children come first in the directory.",
+   "ar": "أطول الأطفال انتظاراً أوّلاً في الدليل.",
    "kind": "text",
-   "hash": "1c18ede685e6",
+   "hash": "f232a1588a86",
+   "file": "src/routes/try.decider.lazy.tsx"
+  },
+  "routes/try.decider.waitingIn": {
+   "en": "No sponsor yet: {0}. Covered: {1}%",
+   "ar": "بلا كافل: {0}، والتغطية ⁨{1}%⁩",
+   "kind": "template",
+   "params": 2,
+   "hash": "c3f9701b116c",
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.who.donor": {
@@ -62006,13 +62275,6 @@
    "file": "src/routes/try.donor.$entityId.tsx"
   },
   "routes/try.donor.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
-   "kind": "text",
-   "hash": "2d11ccdc687f",
-   "file": "src/routes/try.donor.$entityId.tsx"
-  },
-  "routes/try.donor.simulated": {
    "en": "The figures here are simulated, not a real entity's results.",
    "ar": "الأرقام هنا محاكاة، وليست نتائج جهةٍ حقيقية.",
    "kind": "text",
@@ -62041,13 +62303,6 @@
    "file": "src/routes/try.guardian.tsx"
   },
   "routes/try.guardian.sample": {
-   "en": "Fictional cards",
-   "ar": "بطاقات خيالية",
-   "kind": "text",
-   "hash": "10337c8a6c23",
-   "file": "src/routes/try.guardian.tsx"
-  },
-  "routes/try.guardian.simulated": {
    "en": "The children here are fictional, and consents are kept on this page only and reach no one.",
    "ar": "الأطفال هنا خياليون، والموافقات تُحفظ في هذه الصفحة وحدها ولا تصل إلى أحد.",
    "kind": "text",
@@ -63820,13 +64075,6 @@
    "file": "src/routes/try.translate.$locale.tsx"
   },
   "routes/try.translate.sample": {
-   "en": "Sample strings",
-   "ar": "نصوص نموذجية",
-   "kind": "text",
-   "hash": "cfdd11a8382f",
-   "file": "src/routes/try.translate.$locale.tsx"
-  },
-  "routes/try.translate.simulated": {
    "en": "This is a sample of interface strings. Saving, reviewing and publishing stay on this page and do not change the site. You cannot review strings you edited yourself: try it to see.",
    "ar": "هذه عيّنةٌ من نصوص الواجهة. الحفظ والمراجعة والنشر تبقى في هذه الصفحة ولا تغيّر الموقع. النصوص التي حرّرتها أنت لا تستطيع مراجعتها: جرّب لترى.",
    "kind": "text",

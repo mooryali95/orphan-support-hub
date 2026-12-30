@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { Landmark } from "lucide-react";
 import { useState } from "react";
 
 import { DonorBoard } from "@/components/donor/DonorBoard";
@@ -25,16 +26,14 @@ const COPY = defineCopy("routes/try.donor", {
     role: "جهة مانحة",
     lead: "جهةٌ نموذجية تدعم باسمها: مجاميع تعهّداتها بعملاتها، وتوزيعها على الأهداف، وما سُلّم منها بمستندٍ نموذجي.",
     real: "يطّلع على الجهة أعضاؤها الذين قبلوا دعوة مالكها، وتُعتمد الجهة قبل أن تدعم",
-    sample: "بيانات نموذجية",
-    simulated: "الأرقام هنا محاكاة، وليست نتائج جهةٍ حقيقية.",
+    sample: "الأرقام هنا محاكاة، وليست نتائج جهةٍ حقيقية.",
   },
   en: {
     ...COPY_HEAD.en,
     role: "Donor entity",
     lead: "A sample entity giving in its own name: its pledge totals by currency, how they spread across targets, and what was delivered, with sample documents.",
     real: "only members who accepted the owner's invitation see the entity, and it is approved before it gives",
-    sample: "Sample data",
-    simulated: "The figures here are simulated, not a real entity's results.",
+    sample: "The figures here are simulated, not a real entity's results.",
   },
 });
 
@@ -70,14 +69,17 @@ function TryDonor() {
     <DonorBoard
       entityId={entityId}
       reportHref={`/try/donor/${entityId}/report`}
-      shell={({ title, description, children }) => (
+      shell={({ title, description, figures, children }) => (
         <div>
-          <TryRoleHeader role={t.role} title={title} lead={description ?? t.lead} real={t.real}>
-            <span className="inline-flex items-center rounded-full bg-bridge-bright/15 px-3 py-1 text-xs font-semibold text-bridge-ink">
-              {t.sample}
-            </span>
-          </TryRoleHeader>
-          <p className="mt-4 text-sm text-muted-foreground">{t.simulated}</p>
+          <TryRoleHeader
+            role={t.role}
+            title={title}
+            lead={description ?? t.lead}
+            real={t.real}
+            sample={t.sample}
+            icon={<Landmark />}
+            figures={figures}
+          />
           <div className="mt-6">{children}</div>
         </div>
       )}

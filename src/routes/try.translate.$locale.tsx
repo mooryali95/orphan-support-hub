@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Languages } from "lucide-react";
 import { useState } from "react";
 
 import { TranslateBoard } from "@/components/translate/TranslateBoard";
@@ -23,16 +24,14 @@ const COPY = defineCopy("routes/try.translate", {
     ...COPY_HEAD.ar,
     role: "مراجع لغة",
     real: "يعيّن مكتبُ الدولة مراجعَ كل لغة، ولا يُنشر نصٌّ إلا بعد أن يراجعه شخصٌ غير من حرّره",
-    sample: "نصوص نموذجية",
-    simulated:
+    sample:
       "هذه عيّنةٌ من نصوص الواجهة. الحفظ والمراجعة والنشر تبقى في هذه الصفحة ولا تغيّر الموقع. النصوص التي حرّرتها أنت لا تستطيع مراجعتها: جرّب لترى.",
   },
   en: {
     ...COPY_HEAD.en,
     role: "Language reviewer",
     real: "the country office assigns each language's reviewer, and no string is published until someone other than its editor reviews it",
-    sample: "Sample strings",
-    simulated:
+    sample:
       "This is a sample of interface strings. Saving, reviewing and publishing stay on this page and do not change the site. You cannot review strings you edited yourself: try it to see.",
   },
 });
@@ -65,14 +64,17 @@ function TryTranslate() {
       needsStepUp={false}
       canPreview={false}
       links={{ admin: "/try/admin", workspaces: "/try/workspaces" }}
-      shell={({ title, description, children }) => (
+      shell={({ title, description, figures, children }) => (
         <div>
-          <TryRoleHeader role={t.role} title={title} lead={description} real={t.real}>
-            <span className="inline-flex items-center rounded-full bg-bridge-bright/15 px-3 py-1 text-xs font-semibold text-bridge-ink">
-              {t.sample}
-            </span>
-          </TryRoleHeader>
-          <p className="mt-4 text-sm text-muted-foreground">{t.simulated}</p>
+          <TryRoleHeader
+            role={t.role}
+            title={title}
+            lead={description}
+            real={t.real}
+            sample={t.sample}
+            icon={<Languages />}
+            figures={figures}
+          />
           <div className="mt-6">{children}</div>
         </div>
       )}

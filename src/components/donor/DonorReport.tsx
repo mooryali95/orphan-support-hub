@@ -7,6 +7,7 @@ import { Printer } from "lucide-react";
 import { PanelSkeleton } from "@/components/admin/PanelState";
 import { Failed } from "@/components/admin/overview/parts";
 import { KahataynMark } from "@/components/brand/KahataynMark";
+import { useTargetName } from "@/components/donor/target-name";
 import { Name } from "@/components/kit/Name";
 import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
@@ -37,6 +38,7 @@ export function DonorReport({
   const brand = brandFor(locale);
   const labels = useWorkspaceLabels();
   const demo = useDemo();
+  const targetName = useTargetName();
   const fetchDash = useDataFn("donor.dashboard", getDonorDashboard);
   const fetchPledges = useDataFn("donor.pledges", getDonorPledges);
   const dashQ = useQuery({
@@ -135,7 +137,7 @@ export function DonorReport({
                 {pledges.map((p) => (
                   <tr key={p.id} className="border-b border-border/60">
                     <td className="py-2">
-                      {p.target ?? c.noTarget}{" "}
+                      {targetName(p) ?? c.noTarget}{" "}
                       <span className="text-xs text-muted-foreground">
                         ({labels.target[p.target_type] ?? p.target_type})
                       </span>

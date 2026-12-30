@@ -8,6 +8,7 @@ export const BOARD_COPY = defineCopy("components/board/WaitingBoard", {
   ar: {
     note: "أطفالٌ ومجموعاتٌ وحاجاتٌ نموذجية متخيَّلة، لا أرقام حقيقية.",
     heroTitle: "ما ينتظر الدعم الآن",
+    waitingIn: "دولة فيها ما ينتظر",
     legend: (lens: string) =>
       `كلّ مربّع طفلٌ أو مجموعةٌ أو حاجة. الحجم عددٌ لا مال، ولا يُقارَن بين الأبواب. الألوان حسب: ${lens}`,
     waitingAny: "لم يُموَّل بعد",
@@ -133,6 +134,7 @@ export const BOARD_COPY = defineCopy("components/board/WaitingBoard", {
   en: {
     note: "Imagined sample children, groups and needs: not real figures.",
     heroTitle: "What is waiting for support now",
+    waitingIn: "countries with something waiting",
     legend: (lens: string) =>
       `Each tile is a child, a group or a need. Size is a count, not money, and is never compared across doors. Colours by: ${lens}`,
     waitingAny: "Nothing funded yet",

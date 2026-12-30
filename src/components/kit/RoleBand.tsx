@@ -129,6 +129,7 @@ const LIVE =
   "bg-ivory/[0.07] ring-ivory/15 hover:bg-ivory/[0.13] focus-visible:outline-gold-soft ring-1 transition-[background-color,scale] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]";
 
 function Figure({ f }: { f: BandFigure }) {
+  const text = f.value !== null && /\p{L}/u.test(f.value);
   const body = (
     <>
       {/* سطر الرقم بارتفاعٍ ثابت: الهيكل والرقم والشرطة في المكان نفسه، فلا يتحرّك ما تحت الرأس حين
@@ -152,14 +153,27 @@ function Figure({ f }: { f: BandFigure }) {
             {PLAIN_INTEGER.test(f.value) ? (
               <CountUp value={Number(f.value)} fromStart />
             ) : (
-              <bdi dir="ltr">{f.value}</bdi>
+              // نصٌّ لا رقم («29 ديسمبر»): سطرٌ واحد بحجمٍ أصغر على الهاتف، فلا يلتفّ فوق تسميته.
+              // ومع شارة «محاكاة» أصغر درجةً: يسعهما السطر على 360 أيّاً كان التاريخ، فلا يتغيّر
+              // ارتفاع الرأس من يومٍ إلى يوم.
+              <bdi
+                className={cn(
+                  text && "whitespace-nowrap sm:text-h2",
+                  text && (f.sample ? "text-small" : "text-body"),
+                )}
+              >
+                {f.value}
+              </bdi>
             )}
           </span>
         )}
         {f.sample && (
           <span
             data-figure-sample
-            className="bg-gold-soft/15 text-gold-soft inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-caption font-bold sm:px-2"
+            className={cn(
+              "bg-gold-soft/15 text-gold-soft inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 text-caption font-bold sm:px-2",
+              text ? "px-1" : "px-1.5",
+            )}
           >
             <FlaskConical className="hidden size-3 sm:block" aria-hidden="true" />
             {f.sample}

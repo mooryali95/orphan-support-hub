@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Sun } from "lucide-react";
+import type { ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 
 import { DashboardShell } from "@/components/DashboardShell";
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { SponsorToday } from "@/components/sponsorship/SponsorToday";
 import { Button } from "@/components/ui/button";
 import { DirIcon } from "@/components/ui/dir-icon";
@@ -14,11 +17,27 @@ import { QUEUE_PAGE } from "@/lib/golden-record";
 import { getMyCountryAccess } from "@/lib/country-access.functions";
 import { listAlerts, listConflicts } from "@/lib/golden-record.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
-import { countriesFor, pageCount, TODAY_ACTION, todayRoleFor, type TodayRole } from "@/lib/today";
+import { listMySponsorships } from "@/lib/sponsorships.functions";
+import {
+  countriesFor,
+  pageCount,
+  sponsorToday,
+  TODAY_ACTION,
+  todayRoleFor,
+  type TodayRole,
+} from "@/lib/today";
 
 const COPY = defineCopy("routes/today", {
   ar: {
     title: "اليوم",
+    role: {
+      sponsor: "كافل",
+      data_entry: "مدخل بيانات",
+      supervisor: "مشرف الدولة",
+      admin: "الإدارة",
+    },
+    running: "كفالات قائمة",
+    unpaid: "بانتظار الدفع",
     lead: {
       sponsor: "كيف طفلي؟ ما ينتظرك أوّلاً، ثم كفالاتك.",
       data_entry: "ما الذي ينتظرني؟ عملك في دول فريقك.",
@@ -41,6 +60,14 @@ const COPY = defineCopy("routes/today", {
   },
   en: {
     title: "Today",
+    role: {
+      sponsor: "Sponsor",
+      data_entry: "Data entry",
+      supervisor: "Country supervisor",
+      admin: "Admin team",
+    },
+    running: "Running sponsorships",
+    unpaid: "Awaiting payment",
     lead: {
       sponsor: "How is my child? What waits for you first, then your sponsorships.",
       data_entry: "What is waiting for me? Your work in your team's countries.",
@@ -70,22 +97,31 @@ export const Route = createFileRoute("/_authenticated/today")({
   component: TodayPage,
 });
 
-type Tile = { label: string; n: number; more?: boolean };
-
-function Tiles({ tiles }: { tiles: Tile[] }) {
+/** الصفحة برأسها الموحّد: أرقام الدور في الرأس، وما تحته هو العمل نفسه. */
+function Frame({
+  role,
+  figures,
+  children,
+}: {
+  role: TodayRole;
+  figures?: BandFigure[] | undefined;
+  children: ReactNode;
+}) {
   const c = useCopy(COPY);
   return (
-    <dl className="grid gap-3 sm:grid-cols-3">
-      {tiles.map((t) => (
-        <div key={t.label} className="rounded-2xl border border-border bg-card p-4">
-          <dt className="text-sm text-muted-foreground">{t.label}</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums">
-            {t.n}
-            {t.more && <span className="ms-2 text-xs font-normal">{c.atLeast}</span>}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <DashboardShell
+      title={c.title}
+      description={c.lead[role]}
+      band={{ role: c.role[role], icon: <Sun />, figures }}
+    >
+      <div
+        data-density={role === "sponsor" ? undefined : "compact"}
+        data-today-role={role}
+        className="space-y-5"
+      >
+        {children}
+      </div>
+    </DashboardShell>
   );
 }
 
@@ -107,34 +143,55 @@ function TodayPage() {
   const access = useQuery({ queryKey: ["my-country-access"], queryFn: () => fetchAccess() });
   const acc = access.data?.ok ? access.data.data : null;
   const role = todayRoleFor(roles, acc);
-  const staff = role !== "sponsor";
 
-  return (
-    <DashboardShell title={c.title} description={c.lead[role]}>
-      <div
-        data-density={staff ? "compact" : undefined}
-        data-today-role={role}
-        className="space-y-5"
-      >
-        <PanelState pending={access.isPending} shape="cards">
-          {role === "sponsor" && <SponsorToday />}
-          {role === "data_entry" && <EntryToday countries={countriesFor(acc, role).length} />}
-          {role === "supervisor" && <SupervisorToday countries={countriesFor(acc, role)} />}
-          {role === "admin" && <AdminToday />}
+  if (access.isPending)
+    return (
+      <Frame role={role}>
+        <PanelState pending shape="cards">
+          {null}
         </PanelState>
-      </div>
-    </DashboardShell>
+      </Frame>
+    );
+  if (role === "data_entry") return <EntryToday countries={countriesFor(acc, role).length} />;
+  if (role === "supervisor") return <SupervisorToday countries={countriesFor(acc, role)} />;
+  if (role === "admin") return <AdminToday />;
+  return <SponsorTodayPage />;
+}
+
+/** القراءة نفسها التي يقرؤها `SponsorToday` (المفتاح نفسه)، فلا نداء ثانٍ. */
+function SponsorTodayPage() {
+  const c = useCopy(COPY);
+  const fetchList = useServerFn(listMySponsorships);
+  const q = useQuery({ queryKey: ["my-sponsorships"], queryFn: () => fetchList() });
+  const known = q.isSuccess && !q.data.error;
+  const { running, pending } = sponsorToday(known ? q.data.sponsorships : []);
+  // بلا كفالةٍ ولا دفعٍ معلّق لا أرقام: الشاشة تدعوه أن يبدأ، لا تعرض له صفرين.
+  const none = known && running.length + pending === 0;
+  const figure = (label: string, n: number, dot?: string): BandFigure => ({
+    label,
+    value: known ? String(n) : null,
+    waiting: q.isPending,
+    dot,
+  });
+  return (
+    <Frame
+      role="sponsor"
+      figures={
+        none ? undefined : [figure(c.running, running.length), figure(c.unpaid, pending, "bg-gold")]
+      }
+    >
+      <SponsorToday />
+    </Frame>
   );
 }
 
 function EntryToday({ countries }: { countries: number }) {
   const c = useCopy(COPY);
   return (
-    <>
-      <Tiles tiles={[{ label: c.countries, n: countries }]} />
+    <Frame role="data_entry" figures={[{ label: c.countries, value: String(countries) }]}>
       <Primary to={TODAY_ACTION.data_entry} label={c.action.data_entry} />
       <p className="text-sm text-muted-foreground">{c.fourEyesEntry}</p>
-    </>
+    </Frame>
   );
 }
 
@@ -170,24 +227,32 @@ function SupervisorToday({ countries }: { countries: string[] }) {
     },
   });
   const d = q.data;
+  // عددٌ بلغ حدّ الصفحة هو «على الأقل»: يُكتب بعلامة + وتقول التسمية ذلك.
+  const figure = (label: string, n: number | undefined): BandFigure => ({
+    label: d?.more ? `${label} (${c.atLeast})` : label,
+    value: n === undefined ? null : `${n}${d?.more ? "+" : ""}`,
+    waiting: q.isPending,
+  });
   return (
-    <PanelState
-      pending={q.isPending}
-      failed={q.isError || d === null}
-      onRetry={() => void q.refetch()}
-      shape="cards"
+    <Frame
+      role="supervisor"
+      figures={[
+        figure(c.conflicts, d?.conflicts),
+        figure(c.alerts, d?.alerts),
+        { label: c.countries, value: String(countries.length) },
+      ]}
     >
-      <Tiles
-        tiles={[
-          { label: c.countries, n: countries.length },
-          { label: c.conflicts, n: d?.conflicts ?? 0, more: d?.more ?? false },
-          { label: c.alerts, n: d?.alerts ?? 0, more: d?.more ?? false },
-        ]}
-      />
-      {d && d.conflicts + d.alerts === 0 && <StateChip tone="success">{c.empty}</StateChip>}
-      <Primary to={TODAY_ACTION.supervisor} label={c.action.supervisor} />
-      <p className="text-sm text-muted-foreground">{c.fourEyes}</p>
-    </PanelState>
+      <PanelState
+        pending={q.isPending}
+        failed={q.isError || d === null}
+        onRetry={() => void q.refetch()}
+        shape="cards"
+      >
+        {d && d.conflicts + d.alerts === 0 && <StateChip tone="success">{c.empty}</StateChip>}
+        <Primary to={TODAY_ACTION.supervisor} label={c.action.supervisor} />
+        <p className="text-sm text-muted-foreground">{c.fourEyes}</p>
+      </PanelState>
+    </Frame>
   );
 }
 
@@ -197,16 +262,27 @@ function AdminToday() {
   const q = useQuery({ queryKey: ["today-admin-inbox"], queryFn: () => fetchInbox() });
   const items = q.data?.ok ? q.data.items : [];
   return (
-    <PanelState
-      pending={q.isPending}
-      failed={q.isError || q.data?.ok === false}
-      onRetry={() => void q.refetch()}
-      shape="cards"
+    <Frame
+      role="admin"
+      figures={[
+        {
+          label: c.inbox,
+          value: q.data?.ok ? String(items.length) : null,
+          waiting: q.isPending,
+          dot: "bg-gold",
+        },
+      ]}
     >
-      <Tiles tiles={[{ label: c.inbox, n: items.length }]} />
-      {items.length === 0 && <StateChip tone="success">{c.empty}</StateChip>}
-      <Primary to={TODAY_ACTION.admin} label={c.action.admin} />
-      <p className="text-sm text-muted-foreground">{c.fourEyes}</p>
-    </PanelState>
+      <PanelState
+        pending={q.isPending}
+        failed={q.isError || q.data?.ok === false}
+        onRetry={() => void q.refetch()}
+        shape="cards"
+      >
+        {items.length === 0 && <StateChip tone="success">{c.empty}</StateChip>}
+        <Primary to={TODAY_ACTION.admin} label={c.action.admin} />
+        <p className="text-sm text-muted-foreground">{c.fourEyes}</p>
+      </PanelState>
+    </Frame>
   );
 }

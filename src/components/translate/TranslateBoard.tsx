@@ -12,11 +12,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Check, Eye, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 
-import { EmptyState } from "@/components/kit/EmptyState";
+import { Failed } from "@/components/admin/overview/parts";
+import type { BandFigure } from "@/components/kit/RoleBand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { jumpTo } from "@/lib/jump-to";
 import { defineCopy, dirOf, LOCALE_COOKIE, nativeName, useCopy } from "@/lib/locale";
 import {
   getLocaleWork,
@@ -27,14 +29,35 @@ import {
 } from "@/lib/ui-i18n-admin.functions";
 import { cn } from "@/lib/utils";
 
-type Filter = "todo" | "missing" | "draft" | "reviewed" | "published" | "stale" | "all";
-const FILTER_KEYS: Filter[] = ["todo", "draft", "stale", "missing", "reviewed", "published", "all"];
+type Filter = "todo" | "review" | "missing" | "draft" | "reviewed" | "published" | "stale" | "all";
+const FILTER_KEYS: Filter[] = [
+  "todo",
+  "review",
+  "draft",
+  "stale",
+  "missing",
+  "reviewed",
+  "published",
+  "all",
+];
 const PAGE = 50;
+
+/** مسودّةٌ حرّرها غيري وأصلها لم يتغيّر: هي ما أستطيع مراجعته الآن (العينان). */
+const awaitsMe = (r: WorkRow) => r.status === "draft" && !r.mine && !r.stale;
+const needsWork = (r: WorkRow) => r.status === "missing" || r.status === "draft" || r.stale;
 
 export const TRANSLATE_COPY = defineCopy("routes/translate", {
   ar: {
     pageTitle: "مراجعة الترجمة",
     title: (name: string) => `مراجعة الترجمة: ${name}`,
+    role: "مراجع لغة",
+    figures: {
+      todo: "نصوص تحتاج عملاً",
+      review: "مسودّات تنتظر مراجعتك",
+      ready: "جاهزة للنشر",
+      stale: "تغيّر أصلها",
+    },
+    retry: "أعد المحاولة",
     description: "صحّح، وراجِع، ثم تنشر الإدارة.",
     backAdmin: "اللوحة",
     backWorkspaces: "بواباتي",
@@ -44,6 +67,7 @@ export const TRANSLATE_COPY = defineCopy("routes/translate", {
     filterGroup: "تصفية",
     filters: {
       todo: "يحتاج عملاً",
+      review: "ينتظر مراجعتك",
       draft: "مسودّة",
       stale: "تغيّر أصله",
       missing: "ناقص",
@@ -88,6 +112,14 @@ export const TRANSLATE_COPY = defineCopy("routes/translate", {
   en: {
     pageTitle: "Translation review",
     title: (name: string) => `Translation review: ${name}`,
+    role: "Language reviewer",
+    figures: {
+      todo: "Strings needing work",
+      review: "Drafts awaiting your review",
+      ready: "Ready to publish",
+      stale: "Source changed",
+    },
+    retry: "Try again",
     description: "Correct, review, then the admin team publishes.",
     backAdmin: "Dashboard",
     backWorkspaces: "My workspaces",
@@ -97,6 +129,7 @@ export const TRANSLATE_COPY = defineCopy("routes/translate", {
     filterGroup: "Filter",
     filters: {
       todo: "Needs work",
+      review: "Awaiting your review",
       draft: "Draft",
       stale: "Source changed",
       missing: "Missing",
@@ -195,7 +228,14 @@ export type TranslateBoardProps = {
   /** المدير بجلسة aal1 وله عاملٌ ثانٍ: النشر معطّلٌ بسببٍ مقروء. */
   needsStepUp: boolean;
   /** يلفّ الشاشة: لوحة المنصّة في الحقيقي، ورأس الدور في التجربة. */
-  shell: (p: { title: string; description: string; children: ReactNode }) => ReactNode;
+  shell: (p: {
+    title: string;
+    description: string;
+    role: string;
+    /** أرقام الرأس، والضغط على كلٍّ منها يصفّي القائمة به */
+    figures: BandFigure[];
+    children: ReactNode;
+  }) => ReactNode;
   /** رابط الرجوع ورابط التحقّق: صفحاتٌ حقيقية أو نظائرها في التجربة. */
   links: { admin: string; workspaces: string };
   /** المعاينة تضع كعكة اللغة وتفتح الموقع؛ في التجربة تُخفى (لا مسودّات تُجلب). */
@@ -216,7 +256,7 @@ export function TranslateBoard({
   const review = useDataFn("translate.review", reviewTranslations);
   const publish = useDataFn("translate.publish", publishTranslations);
   const workKey = useDataKey(["locale-work", locale]);
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: workKey,
     queryFn: () => fetchWork({ data: { locale } }),
   });
@@ -239,9 +279,14 @@ export function TranslateBoard({
     return rows.filter((r) => {
       const f =
         filter === "all" ||
-        (filter === "todo" && (r.status === "missing" || r.status === "draft" || r.stale)) ||
+        (filter === "todo" && needsWork(r)) ||
         (filter === "stale" && r.stale) ||
-        (filter !== "todo" && filter !== "stale" && r.status === filter && !r.stale);
+        (filter === "review" && awaitsMe(r)) ||
+        (filter !== "todo" &&
+          filter !== "stale" &&
+          filter !== "review" &&
+          r.status === filter &&
+          !r.stale);
       return (
         f &&
         (!ns || r.ns === ns) &&
@@ -252,11 +297,12 @@ export function TranslateBoard({
   const pageRows = shown.slice(page * PAGE, page * PAGE + PAGE);
   const counts = useMemo(() => {
     // أعداد المرشّحات بنطاق الصفحة المختارة: «ناقص» يقول كم بقي فيها هي، لا في الموقع كلّه.
-    const k = { missing: 0, draft: 0, reviewed: 0, published: 0, stale: 0 };
+    const k = { missing: 0, draft: 0, reviewed: 0, published: 0, stale: 0, review: 0 };
     for (const r of rows) {
       if (ns && r.ns !== ns) continue;
       k[r.status]++;
       if (r.stale) k.stale++;
+      if (awaitsMe(r)) k.review++;
     }
     return k;
   }, [rows, ns]);
@@ -295,9 +341,39 @@ export function TranslateBoard({
     window.open("/", "_blank", "noopener");
   }
 
+  const known = data?.ok === true;
+  // رقم الرأس للغة كلّها، فالضغط عليه يفرغ الصفحة المختارة والبحث أيضاً فيطابق القائمة.
+  const figure = (key: Filter, label: string, n: number, dot?: string): BandFigure => ({
+    label,
+    value: known ? String(n) : null,
+    waiting: isPending,
+    dot,
+    onClick: known
+      ? () => {
+          setFilter(key);
+          setNs("");
+          setQ("");
+          setPage(0);
+          jumpTo("translate-list");
+        }
+      : undefined,
+  });
+
   return shell({
     title: c.title(nativeName(locale)),
     description: c.description,
+    role: c.role,
+    figures: [
+      figure("review", c.figures.review, rows.filter(awaitsMe).length, "bg-gold"),
+      figure("todo", c.figures.todo, rows.filter(needsWork).length),
+      figure(
+        "reviewed",
+        c.figures.ready,
+        rows.filter((r) => r.status === "reviewed" && !r.stale).length,
+        "bg-shore-thrive",
+      ),
+      figure("stale", c.figures.stale, rows.filter((r) => r.stale).length),
+    ],
     children: (
       <>
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
@@ -321,11 +397,19 @@ export function TranslateBoard({
             <span className="sr-only">{c.loading}</span>
           </p>
         ) : !data?.ok ? (
-          <EmptyState className="mt-6" title={c.failed} text={data?.error ?? ""} />
+          <div className="mt-6">
+            <Failed
+              title={c.failed}
+              text={isError ? "" : (data?.error ?? "")}
+              retry={c.retry}
+              onRetry={() => void refetch()}
+            />
+          </div>
         ) : (
           <>
             <div
-              className="flex flex-wrap items-center gap-2"
+              id="translate-list"
+              className="flex scroll-mt-32 flex-wrap items-center gap-2"
               role="group"
               aria-label={c.filterGroup}
             >
@@ -402,7 +486,7 @@ export function TranslateBoard({
               </select>
             </div>
 
-            <div className="sticky top-0 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-background/90 py-2 backdrop-blur">
+            <div className="sticky top-[var(--header-h,0px)] z-10 mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-background/90 py-2 backdrop-blur">
               <label className="flex min-h-11 items-center gap-2 px-1 text-xs">
                 <input
                   type="checkbox"
@@ -555,7 +639,7 @@ function ReviewRow({
         <p className="text-sm leading-7" dir="rtl" lang="ar">
           {row.ar || <span className="text-muted-foreground">{c.noArabic}</span>}
         </p>
-        <p className="mt-1 break-all font-mono text-xs text-muted-foreground" dir="ltr">
+        <p className="mt-1 break-all text-xs text-muted-foreground" dir="ltr">
           {row.key}
         </p>
       </div>

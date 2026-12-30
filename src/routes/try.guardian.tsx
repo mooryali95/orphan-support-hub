@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Users } from "lucide-react";
 import { useState } from "react";
 
 import { GuardianBoard } from "@/components/guardian/GuardianBoard";
@@ -23,15 +24,13 @@ const COPY = defineCopy("routes/try.guardian", {
     ...COPY_HEAD.ar,
     role: "ولي أمر",
     real: "يرى الوليّ من ربطته الإدارة بحسابه بعد التحقّق من الوصاية، ولا يرى من يكفلهم",
-    sample: "بطاقات خيالية",
-    simulated: "الأطفال هنا خياليون، والموافقات تُحفظ في هذه الصفحة وحدها ولا تصل إلى أحد.",
+    sample: "الأطفال هنا خياليون، والموافقات تُحفظ في هذه الصفحة وحدها ولا تصل إلى أحد.",
   },
   en: {
     ...COPY_HEAD.en,
     role: "Guardian",
     real: "a guardian sees only children the admin team linked after verifying guardianship, and never who sponsors them",
-    sample: "Fictional cards",
-    simulated:
+    sample:
       "The children here are fictional, and consents are kept on this page only and reach no one.",
   },
 });
@@ -59,14 +58,17 @@ function TryGuardian() {
     return <div aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-secondary" />;
   return (
     <GuardianBoard
-      shell={({ title, description, children }) => (
+      shell={({ title, description, figures, children }) => (
         <div>
-          <TryRoleHeader role={t.role} title={title} lead={description} real={t.real}>
-            <span className="inline-flex items-center rounded-full bg-bridge-bright/15 px-3 py-1 text-xs font-semibold text-bridge-ink">
-              {t.sample}
-            </span>
-          </TryRoleHeader>
-          <p className="mt-4 text-sm text-muted-foreground">{t.simulated}</p>
+          <TryRoleHeader
+            role={t.role}
+            title={title}
+            lead={description}
+            real={t.real}
+            sample={t.sample}
+            icon={<Users />}
+            figures={figures}
+          />
           <div className="mt-6">{children}</div>
         </div>
       )}
