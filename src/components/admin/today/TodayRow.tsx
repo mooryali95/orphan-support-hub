@@ -97,7 +97,8 @@ export function Row({
       className={cn(
         "border-border bg-card hover:bg-secondary/30 cursor-pointer rounded-2xl border p-4 transition-colors",
         ROW_FOCUS,
-        it.severity === "critical" && "ring-destructive/40 ring-1",
+        // الحرج خيطٌ على حافّة الصفّ لا إطارٌ أحمر حوله: حين تكثر الحرجة لا تصير القائمة كلّها حمراء
+        it.severity === "critical" && "border-s-destructive/70 border-s-4",
       )}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

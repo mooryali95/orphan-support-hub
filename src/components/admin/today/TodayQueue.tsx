@@ -1,7 +1,7 @@
 import { PanelSkeleton } from "@/components/admin/PanelState";
 // the panel states themselves, not the overview's wrappers, so «اليوم» skips the overview parts
 import { PanelEmpty as Quiet, PanelFailed as Failed } from "@/components/ui/panel-state";
-import { Clock, Keyboard, Users } from "lucide-react";
+import { Clock, Keyboard, SlidersHorizontal, Users } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -91,6 +91,7 @@ export function TodayQueue({
   onOpenFull,
   onOpenTrust,
   queueFirstOnPhone = false,
+  tilesInHeader = false,
   aboveWaiting = false,
   onSettled,
 }: {
@@ -104,6 +105,8 @@ export function TodayQueue({
   onOpenTrust?: () => void;
   /** على الهاتف يأتي طابور القرار قبل المؤشّرات (العرض التفاعلي يطلبه). */
   queueFirstOnPhone?: boolean;
+  /** المؤشّرات الأربعة في رأس اللوحة (`todayBandFigures`): لا تُكرَّر فوق الطابور. */
+  tilesInHeader?: boolean;
   /** ما فوق الطابور في صفحته لم يُعرف بعد (باب التحويلات): تُمسك الصفوف كي لا يهبط عليها. */
   aboveWaiting?: boolean;
   /** يُنادى مرّةً حين تصل الطوابير أو يتعذّر طلبها، فيعرف المضيف أنّ ما تحتها أُزيح. */
@@ -156,6 +159,7 @@ export function TodayQueue({
   const [fileEver, setFileEver] = useState(false);
   if (fileId !== null && !fileEver) setFileEver(true);
   const [help, setHelp] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [live, setLive] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -284,6 +288,10 @@ export function TodayQueue({
   );
   const kinds = useMemo(() => [...new Set(items.map((i) => i.kind))], [items]);
   const filtered = FILTER_KEYS.some((k) => filters[k] !== NO_FILTERS[k]);
+  // a fine filter is on: anything but the search box and a queue chip
+  const fine =
+    Boolean(filters.country || filters.sev || filters.age || filters.settle) ||
+    (filters.kind !== "" && !(filters.kind in KIND_GROUPS));
   let idx = 0;
 
   return (
@@ -293,7 +301,7 @@ export function TodayQueue({
       data-queue-first={queueFirstOnPhone || undefined}
       className={cn(queueFirstOnPhone && "flex flex-col sm:block")}
     >
-      {scope === "admin" && onOpenTrust && (
+      {scope === "admin" && onOpenTrust && !tilesInHeader && (
         <div className={cn(queueFirstOnPhone && "order-last mt-8 sm:order-none sm:mt-0")}>
           <TodayTiles
             items={items}
@@ -306,9 +314,9 @@ export function TodayQueue({
       {scope === "country" && (
         <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
       )}
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="min-w-0">
-          {/* بوّابة الدولة لا عنوانَ ثانياً فوقها، فاليوم فيها h2 (ترتيب العناوين) */}
+      <div>
+        {/* العنوان وزرّ الاختصارات في سطرٍ واحد: على الهاتف الزرّ أيقونةٌ باسمها، فلا يأخذ سطراً فوق الصفوف */}
+        <div className="flex items-center justify-between gap-2">
           <Heading
             id="today-title"
             ref={titleRef}
@@ -323,21 +331,22 @@ export function TodayQueue({
               </span>
             )}
           </Heading>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-7 text-pretty">
-            {scope === "admin" ? t.lead : t.leadCountry}
-          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 min-w-11 shrink-0"
+            aria-expanded={help}
+            title={t.help}
+            onClick={() => setHelp((h) => !h)}
+          >
+            <Keyboard className="size-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{t.help}</span>
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="min-h-11"
-          aria-expanded={help}
-          onClick={() => setHelp((h) => !h)}
-        >
-          <Keyboard className="size-4" aria-hidden="true" />
-          {t.help}
-        </Button>
+        <p className="text-muted-foreground max-w-2xl text-sm leading-7 text-pretty">
+          {scope === "admin" ? t.lead : t.leadCountry}
+        </p>
       </div>
       {help && (
         <ul className="bg-secondary/60 mt-3 grid gap-1 rounded-xl p-3 text-xs sm:grid-cols-2">
@@ -349,12 +358,65 @@ export function TodayQueue({
         </ul>
       )}
 
+      {/* الطوابير: القائمة الواحدة مقسومةً بما تعالجه (مال، تحقق، سلامة، تحديثات)، بضغطةٍ واحدة.
+          سطرٌ واحد يُمرَّر أفقياً ومكانه محجوزٌ قبل وصول البنود: طابورٌ يصل متأخراً يُضاف إلى السطر
+          ولا يزيح الصفوف. */}
+      <div
+        role="group"
+        aria-label={t.queues}
+        className="-mx-1 mt-4 flex h-13 [scrollbar-width:none] items-center gap-2 overflow-x-auto px-1 [&::-webkit-scrollbar]:hidden"
+      >
+        {!pending &&
+          items.length > 0 &&
+          [
+            { key: "", label: t.allQueue, n: null as number | null },
+            ...Object.keys(KIND_GROUPS).map((g) => ({
+              key: g,
+              label: t.kindGroups[g as keyof typeof t.kindGroups],
+              n: items.filter((i) => KIND_GROUPS[g]!.includes(i.kind)).length,
+            })),
+          ]
+            .filter((q) => q.n === null || q.n > 0 || filters.kind === q.key)
+            .map((q) => {
+              const on = filters.kind === q.key;
+              return (
+                <button
+                  key={q.key || "all"}
+                  type="button"
+                  data-queue-chip={q.key || "all"}
+                  aria-pressed={on}
+                  onClick={() => setFilters({ kind: q.key })}
+                  className={cn(
+                    "focus-visible:ring-ring inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-[background-color,border-color,scale] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]",
+                    on
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:border-primary/50",
+                  )}
+                >
+                  {q.label}
+                  {q.n !== null && (
+                    <bdi
+                      dir="ltr"
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-caption font-bold tabular-nums",
+                        on ? "bg-primary-foreground/20" : "bg-secondary",
+                      )}
+                    >
+                      {q.n}
+                      {serverMore ? "+" : ""}
+                    </bdi>
+                  )}
+                </button>
+              );
+            })}
+      </div>
+
       <div
         role="group"
         aria-label={t.filters}
-        className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-2"
+        className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2"
       >
-        <label className="min-w-0 flex-1 basis-56">
+        <label className="min-w-0 flex-1 basis-40 sm:basis-56">
           <span className="sr-only">{t.search}</span>
           <input
             ref={searchRef}
@@ -371,57 +433,70 @@ export function TodayQueue({
             className="border-border bg-background focus-visible:ring-ring min-h-11 w-full rounded-xl border px-3 text-base focus-visible:ring-2 focus-visible:outline-none md:text-sm"
           />
         </label>
-        <Select
-          label={t.kind}
-          value={filters.kind}
-          onChange={(v) => setFilters({ kind: v })}
-          all={t.allKinds}
-          options={[
-            ...kinds.map((k) => ({ value: k, label: t.kinds[k] })),
-            ...Object.keys(KIND_GROUPS)
-              .filter((g) => KIND_GROUPS[g]!.some((k) => kinds.includes(k)) || filters.kind === g)
-              .map((g) => ({ value: g, label: t.kindGroups[g as keyof typeof t.kindGroups] })),
-          ]}
-        />
-        {countries.length > 1 && (
+        {/* على الهاتف تُطوى المرشّحات الدقيقة خلف زرٍّ واحد، وتبقى مفتوحةً ما دام أحدها مفعَّلاً */}
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 sm:hidden"
+          aria-expanded={filtersOpen || fine}
+          onClick={() => setFiltersOpen((o) => !o)}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          {t.filters}
+        </Button>
+        <div className={filtersOpen || fine ? "contents" : "hidden sm:contents"}>
           <Select
-            label={t.country}
-            value={filters.country}
-            onChange={(v) => setFilters({ country: v })}
-            all={t.allCountries}
-            options={countries.map((c) => ({ value: c, label: countryName(c, locale) }))}
+            label={t.kind}
+            value={filters.kind}
+            onChange={(v) => setFilters({ kind: v })}
+            all={t.allKinds}
+            options={[
+              ...kinds.map((k) => ({ value: k, label: t.kinds[k] })),
+              ...Object.keys(KIND_GROUPS)
+                .filter((g) => KIND_GROUPS[g]!.some((k) => kinds.includes(k)) || filters.kind === g)
+                .map((g) => ({ value: g, label: t.kindGroups[g as keyof typeof t.kindGroups] })),
+            ]}
           />
-        )}
-        <Select
-          label={t.severity}
-          value={filters.sev}
-          onChange={(v) => setFilters({ sev: v })}
-          all={t.allSeverities}
-          options={[
-            { value: "critical", label: t.critical },
-            { value: "normal", label: t.normal },
-          ]}
-        />
-        <Select
-          label={t.age}
-          value={filters.age}
-          onChange={(v) => setFilters({ age: v })}
-          all={t.allAges}
-          options={(["overdue", "lt1", "d1_3", "d3_7", "gt7"] as const).map((a) => ({
-            value: a,
-            label: t.ages[a],
-          }))}
-        />
-        <label className="border-border bg-background inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm">
-          <input
-            type="checkbox"
-            checked={filters.settle}
-            onChange={(e) => setFilters({ settle: e.target.checked })}
-            className="size-4"
-            style={{ accentColor: "var(--primary)" }}
+          {countries.length > 1 && (
+            <Select
+              label={t.country}
+              value={filters.country}
+              onChange={(v) => setFilters({ country: v })}
+              all={t.allCountries}
+              options={countries.map((c) => ({ value: c, label: countryName(c, locale) }))}
+            />
+          )}
+          <Select
+            label={t.severity}
+            value={filters.sev}
+            onChange={(v) => setFilters({ sev: v })}
+            all={t.allSeverities}
+            options={[
+              { value: "critical", label: t.critical },
+              { value: "normal", label: t.normal },
+            ]}
           />
-          {t.settleable}
-        </label>
+          <Select
+            label={t.age}
+            value={filters.age}
+            onChange={(v) => setFilters({ age: v })}
+            all={t.allAges}
+            options={(["overdue", "lt1", "d1_3", "d3_7", "gt7"] as const).map((a) => ({
+              value: a,
+              label: t.ages[a],
+            }))}
+          />
+          <label className="border-border bg-background inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm">
+            <input
+              type="checkbox"
+              checked={filters.settle}
+              onChange={(e) => setFilters({ settle: e.target.checked })}
+              className="size-4"
+              style={{ accentColor: "var(--primary)" }}
+            />
+            {t.settleable}
+          </label>
+        </div>
         {filtered && (
           <Button
             type="button"

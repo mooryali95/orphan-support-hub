@@ -38,6 +38,8 @@ const workspacesFor = (locale: string): Workspaces => ({
   translator_locales: [{ code: "fr", name: "Français" }],
   pledges: 2,
   sponsorships: 1,
+  // أعدادٌ نموذجية لما ينتظر داخل الأبواب، كما تبدأ بها شاشات العرض.
+  waiting: { org: 2, supervisor: 5 },
 });
 
 const donorFor = (locale: string): DonorDashboard => ({

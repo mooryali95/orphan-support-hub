@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { DoorOpen } from "lucide-react";
 import { useState } from "react";
 
 import { TryRoleHeader } from "@/components/try/TryRoleHeader";
-import { WorkspacesBoard } from "@/components/workspaces/WorkspacesBoard";
+import { useWorkspaceFigures, WorkspacesBoard } from "@/components/workspaces/WorkspacesBoard";
 import { pageTitle } from "@/config/brand";
 import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -62,9 +63,23 @@ function TryWorkspaces() {
   const demo = useDemo();
   if (!demo)
     return <div aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-secondary" />;
+  return <TryWorkspacesBody />;
+}
+
+/** Mounted only inside the trial session, so its figures never ask the real server. */
+function TryWorkspacesBody() {
+  const t = useCopy(COPY);
+  const figures = useWorkspaceFigures();
   return (
     <div>
-      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} />
+      <TryRoleHeader
+        role={t.role}
+        title={t.title}
+        lead={t.lead}
+        real={t.real}
+        icon={<DoorOpen />}
+        figures={figures}
+      />
       <nav className="mt-4 flex flex-wrap gap-4 text-sm" aria-label={t.account}>
         <Link
           to="/try/account"

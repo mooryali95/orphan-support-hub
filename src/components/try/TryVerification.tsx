@@ -8,6 +8,12 @@ import type { SearchHit } from "@/lib/admin-tools";
 import type { Tab as WorkTab } from "@/components/admin/data/sources/shared";
 import { TodayQueue, type WorkTab as TodayTab } from "@/components/admin/today/TodayQueue";
 import { useUrlFilters } from "@/components/admin/today/useUrlFilters";
+import { TODAY_COPY } from "@/components/admin/today/copy";
+import { NO_FILTERS } from "@/components/admin/today/queue";
+import { todayBandFigures, useTodayTiles } from "@/components/admin/today/TodayTiles";
+import { useToday } from "@/components/admin/today/useToday";
+import type { BandFigure } from "@/components/kit/RoleBand";
+import { useCopy } from "@/lib/locale";
 import { useDemo } from "@/lib/demo-mode";
 import { setVerificationActor } from "@/lib/try-verification";
 import { registerTodayDemos } from "@/lib/try-today";
@@ -46,6 +52,30 @@ export function DemoOnly({ children }: { children: ReactNode }) {
   return hydrated && demo ? <>{children}</> : <Busy />;
 }
 
+/**
+ * أرقام رأس لوحة الإدارة في العرض: مؤشّرات «اليوم» نفسها، ولا يُطلب شيء قبل أن تدخل الجلسة
+ * وضع التجربة. الضغط على رقمٍ يفتح «اليوم» مرشَّحاً به.
+ */
+export function useTryAdminFigures(openToday: () => void, openTrust: () => void): BandFigure[] {
+  const t = useCopy(TODAY_COPY);
+  const hydrated = useHydrated();
+  const demo = useDemo();
+  const on = hydrated && demo;
+  const [, setFilters] = useUrlFilters();
+  const today = useToday(setVerificationActor(null), on);
+  const tiles = useTodayTiles({
+    items: today.items,
+    unread: !on || today.pending ? "pending" : today.failed ? "failed" : null,
+    onFilter: (patch) => {
+      openToday();
+      setFilters({ ...NO_FILTERS, ...patch });
+    },
+    onOpenTrust: openTrust,
+    enabled: on,
+  });
+  return todayBandFigures(tiles, t.tiles.sample);
+}
+
 /** «اليوم» بعين الإدارة: الصندوق وطوابير الدول الخمس، وما رفعه الزائر ينتظر غيره. */
 export function TryAdminToday({
   openCountry,
@@ -62,6 +92,7 @@ export function TryAdminToday({
         access={access}
         scope="admin"
         queueFirstOnPhone
+        tilesInHeader
         filters={filters}
         setFilters={setFilters}
         onOpenCountry={openCountry}

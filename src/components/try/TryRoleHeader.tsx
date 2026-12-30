@@ -1,6 +1,7 @@
 import { ChevronDown, FlaskConical } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { RoleBand, type BandFigure } from "@/components/kit/RoleBand";
 import { defineCopy, useCopy } from "@/lib/locale";
 
 const COPY = defineCopy("components/try/TryRoleHeader", {
@@ -8,11 +9,15 @@ const COPY = defineCopy("components/try/TryRoleHeader", {
     eyebrow: "العرض التفاعلي",
     sampleLead: "بياناتٌ نموذجية بأسماءٍ مستعارة، ولا يُخصم شيء.",
     real: "في الحقيقة:",
+    about: "عن هذه اللوحة",
+    figures: "ملخّص اللوحة",
   },
   en: {
     eyebrow: "Interactive demo",
     sampleLead: "Sample data with fictional names, and nothing is charged.",
     real: "On the live platform:",
+    about: "About this screen",
+    figures: "Summary",
   },
 });
 
@@ -50,8 +55,9 @@ export function TrySampleNotice({ lead, real }: { lead: string; real: string }) 
 }
 
 /**
- * رأس واجهات الأدوار في العرض التفاعلي، بطرازٍ واحد: الدور، والعنوان، وما يجرّبه الحاضر،
- * وتنبيهٌ واحد للبيانات النموذجية (يُخصَّص بـ `sample`)، فلا يُظنّ العرض هو المنصّة.
+ * رأس واجهات الأدوار في العرض التفاعلي، بطرازٍ واحد: الشريط الموحّد (`RoleBand`) بالدور والعنوان
+ * وأرقام الملخّص إن وُجدت، ثم تنبيهٌ واحد للبيانات النموذجية (يُخصَّص بـ `sample`)، فلا يُظنّ
+ * العرض هو المنصّة.
  */
 export function TryRoleHeader({
   role,
@@ -59,6 +65,8 @@ export function TryRoleHeader({
   lead,
   real,
   sample,
+  icon,
+  figures,
   children,
 }: {
   role: string;
@@ -66,22 +74,24 @@ export function TryRoleHeader({
   lead: string;
   real: string;
   sample?: string;
+  icon?: ReactNode | undefined;
+  figures?: readonly BandFigure[] | undefined;
   children?: ReactNode;
 }) {
   const t = useCopy(COPY);
   return (
-    <header className="try-rise flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0 flex-1">
-        <p className="eyebrow">
-          {t.eyebrow} · {role}
-        </p>
-        <h1 className="text-h1 mt-2 font-bold sm:mt-3">{title}</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-7 text-muted-foreground sm:mt-2 sm:text-base sm:leading-8">
-          {lead}
-        </p>
-        {children}
-        <TrySampleNotice lead={sample ?? t.sampleLead} real={real} />
-      </div>
+    <header className="try-rise">
+      <RoleBand
+        eyebrow={`${t.eyebrow} · ${role}`}
+        title={title}
+        lead={lead}
+        aboutLabel={t.about}
+        icon={icon}
+        figures={figures}
+        figuresLabel={t.figures}
+      />
+      {children && <div className="mt-3">{children}</div>}
+      <TrySampleNotice lead={sample ?? t.sampleLead} real={real} />
     </header>
   );
 }
