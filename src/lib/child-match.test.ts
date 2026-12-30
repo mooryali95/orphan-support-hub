@@ -25,7 +25,6 @@ const row = (id: string): OrphanCardRow => ({
   funded_monthly: 0,
   currency: "EUR",
   status: "approved",
-  org_id: null,
   created_at: "2026-01-01",
   gap: 100,
   building: false,

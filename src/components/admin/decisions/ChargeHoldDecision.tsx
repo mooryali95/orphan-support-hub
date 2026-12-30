@@ -54,7 +54,7 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     loadFailed: "تعذّر تحميل البند.",
     errors: {
       officer_decides:
-        "ملفّ هذا الطفل قيد المراجعة، فرد المبلغ وإنهاء الكفالة لمسؤول الحماية. ولك أن تنتظر.",
+        "هذه الكفالة قيد المراجعة، فرد المبلغ وإنهاء الكفالة لمسؤول الحماية. ولك أن تنتظر.",
       in_open_batch: "بعض هذا المبلغ في تحويل مفتوح. ألغِ التحويل أو أعده أولًا.",
       moved_undecided:
         "لا رد قبل أن يُقال عمّا دُفع قبل انتقال الطفل: أسُوّي باليد أم لا. قل ذلك في قسم «المحجوز» من صفحة التحويلات ثم عد.",
@@ -116,7 +116,7 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     loadFailed: "The item could not load.",
     errors: {
       officer_decides:
-        "This child's file is under review, so refunding and ending the sponsorship is for a safeguarding officer. You can choose to wait.",
+        "This sponsorship is under review, so refunding and ending the sponsorship is for a safeguarding officer. You can choose to wait.",
       in_open_batch: "Part of this amount is in an open transfer. Cancel or return it first.",
       moved_undecided:
         "No refund before someone says whether the months paid before the child moved were settled by other means. Say it in the Held section of the transfers page, then come back.",

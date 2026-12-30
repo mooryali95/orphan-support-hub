@@ -938,7 +938,6 @@ export type OrphanCardRow = {
   funded_monthly: number;
   currency: string;
   status: string;
-  org_id: string | null;
   created_at: string;
   gap: number;
   building: boolean;
@@ -961,6 +960,8 @@ export type MyAccess = {
 
 /** الملفّ: بطاقةٌ دائماً، وتفاصيلُ عند الإذن وحده. */
 export type OrphanView = OrphanCardRow & {
+  /** لمن بينه وبين الطفل صلة وحده؛ والدليل لا يرسله. */
+  org_id: string | null;
   may_view_detail: boolean;
   /** له جهةٌ ميدانية معتمدة؛ واسمها ومعرّفها ليسا في البطاقة العامّة (20261230120000). */
   org_approved?: boolean;
