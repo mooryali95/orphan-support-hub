@@ -422,7 +422,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
     move: (a: string, b: string) => `${a} ← ${b}`,
     world: {
       sect: "دول التجربة",
-      /* the sentence above the list counts the list itself: confirmed presence apart from the
+      /* the sentence under the list counts the list itself: confirmed presence apart from the
          countries the trial alone opens */
       count: (total: string, sites: string, trialOnly: string) =>
         `تفتح التجربة كلّ الدول المرسومة هنا، وعددها ${total}: مقرّ الندوة في الرياض، و${sites}، و${trialOnly}.`,

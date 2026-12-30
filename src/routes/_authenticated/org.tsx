@@ -40,7 +40,7 @@ const ORG_COPY_HEAD = defineCopy("routes/org.head", {
   },
 });
 
-export const ORG_COPY = defineCopy("routes/org", {
+const ORG_COPY = defineCopy("routes/org", {
   ar: {
     ...ORG_COPY_HEAD.ar,
     title: "الجهة الميدانية",

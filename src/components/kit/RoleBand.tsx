@@ -132,9 +132,8 @@ function Figure({ f }: { f: BandFigure }) {
   const body = (
     <>
       {/* سطر الرقم بارتفاعٍ ثابت: الهيكل والرقم والشرطة في المكان نفسه، فلا يتحرّك ما تحت الرأس حين
-          يصل رقمٌ متأخر. وشارة «محاكاة» في السطر نفسه
-          لا فوقه، وتنزل تحته في خليّةٍ أضيق من أن تسعهما. */}
-      <span className="flex min-h-9 flex-wrap items-center justify-between gap-1">
+          يصل رقمٌ متأخر. وشارة «محاكاة» في السطر نفسه، وتنزل سطراً إن ضاقت الخانة (التجربة وحدها) فلا تخرج منها. */}
+      <span className="flex min-h-9 flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
         {f.value === null ? (
           f.waiting ? (
             <Skeleton className="bg-ivory/15 h-7 w-14" aria-hidden="true" />

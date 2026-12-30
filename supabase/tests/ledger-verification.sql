@@ -209,6 +209,42 @@ BEGIN
   RAISE NOTICE 'PASS — الجدول بعد الفتح: دفعةً دفعة، ولا يرى كافلٌ وصول غيره، ولا مستند';
 END $$;
 
+-- خصمُ آخر أيّام الشهر يُقيَّد للشهر الذي يليه، وقد تنتهي الكفالة قبل أن يدخل: شهرُه يظهر بمبلغه وما رُدّ منه،
+-- ومجموعُ الشهور هو المجموع. تاريخُه مكتوبٌ لا يُحسب من اليوم، فيُفحص في كلّ يومٍ لا في آخر الشهر وحده.
+INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, started_at, ended_at)
+VALUES ('f5000000-0000-4000-8000-000000000002', 'f1000000-0000-4000-8000-000000000003',
+        'f3000000-0000-4000-8000-000000000002', 40, 'EUR', 'cancelled', now() - interval '1 month', now());
+INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, refunded_amount, currency, status, paid_at, period_start)
+VALUES ('f5000000-0000-4000-8000-000000000002', 'f1000000-0000-4000-8000-000000000003', 40, 0, 'EUR', 'paid',
+        now() - interval '1 month', date_trunc('month', public.transfer_today() - interval '1 month')::date),
+       ('f5000000-0000-4000-8000-000000000002', 'f1000000-0000-4000-8000-000000000003', 40, 15, 'EUR', 'paid',
+        now() - interval '1 hour', (date_trunc('month', public.transfer_today()) + interval '1 month')::date);
+DO $$
+DECLARE _j JSONB; _m JSONB; _next TEXT := to_char(date_trunc('month', public.transfer_today()) + interval '1 month', 'YYYY-MM');
+BEGIN
+  SET LOCAL ROLE authenticated;
+  SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000003","role":"authenticated"}';
+  _j := public.sponsorship_ledger('f5000000-0000-4000-8000-000000000002');
+  RESET ROLE;
+  SELECT x INTO _m FROM jsonb_array_elements(_j->'months') x WHERE x->>'month' = _next;
+  IF _m IS NULL THEN RAISE EXCEPTION 'FAIL — كفالةٌ انتهت سقط من سجلّها شهرٌ دُفع بعد شهر نهايتها: %', _j->'months'; END IF;
+  IF (_m->>'paid')::numeric <> 40 OR (_m->>'net')::numeric <> 25 OR (_m->>'refunded_amount')::numeric <> 15
+     OR jsonb_array_length(_m->'payments') <> 1 OR _m->>'receipt' IS NULL THEN
+    RAISE EXCEPTION 'FAIL — الشهر المدفوع بعد النهاية بغير مبلغه أو بلا إيصال: %', _m;
+  END IF;
+  -- انتهت: لا «مستحَقّ قادم» فيها.
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(_j->'months') x WHERE (x->>'upcoming')::boolean) THEN
+    RAISE EXCEPTION 'FAIL — كفالةٌ انتهت تنتظر شهراً قادماً: %', _j->'months';
+  END IF;
+  IF (SELECT sum((x->>'net')::numeric) FROM jsonb_array_elements(_j->'months') x) IS DISTINCT FROM (_j->'totals'->>'paid')::numeric
+     OR (_j->'totals'->>'paid')::numeric <> 65 OR (_j->'totals'->>'months_paid')::int <> 2 THEN
+    RAISE EXCEPTION 'FAIL — مجموع الشهور غير المجموع: % %', _j->'totals', _j->'months';
+  END IF;
+  -- ولا يُزاد شهرٌ لم يُدفع فيه شيء: من النهاية إلى آخر شهرٍ دُفع وحده.
+  IF _j->'months'->0->>'month' <> _next THEN RAISE EXCEPTION 'FAIL — السجلّ يمتدّ بعد آخر ما دُفع: %', _j->'months'; END IF;
+  RAISE NOTICE 'PASS — شهرٌ دُفع قبل أن يدخل وانتهت كفالته: يظهر بمبلغه وإيصاله، ومجموع الشهور هو المجموع';
+END $$;
+
 -- الاسم من إعدادٍ واحد: تغييره يغيّر رسالة الترحيب.
 UPDATE public.platform_settings SET brand_name = 'اسمٌ تجريبي' WHERE id;
 INSERT INTO auth.users (id, email, raw_user_meta_data)
